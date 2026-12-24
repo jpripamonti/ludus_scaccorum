@@ -84,7 +84,6 @@
   const TEXT = {
     es: {
       "account.title": "Cuenta y datos",
-      "account.eyebrow": "Tu cuenta",
       "account.heading": "Cuenta",
       "account.sub": "Tus perfiles, tu progreso y, si querés, la sincronización entre dispositivos. Todo vive en este dispositivo salvo que vos decidas otra cosa.",
       "account.unavailable": "Esta parte no está disponible en este momento.",
@@ -259,7 +258,7 @@
       "account.about.engine.value": "Stockfish 18 (GPL-3.0), que corre en tu navegador con WebAssembly.",
       "account.about.credits": "Créditos",
       "account.about.credits.pieces": "Piezas de ajedrez de Colin M. L. Burnett (cburnett), usadas bajo la licencia GPL, versión 2 o posterior: la opción que elegimos entre las que ofrece su autor (también las publica como CC BY-SA 3.0, GFDL y BSD).",
-      "account.about.credits.fonts": "Tipografías Inter y Cormorant, con licencia SIL Open Font.",
+      "account.about.credits.fonts": "Tipografía Inter, con licencia SIL Open Font.",
       "account.about.links": "Más información",
       "account.about.notices": "Avisos de terceros",
       "account.about.licenceText": "Texto de la licencia",
@@ -291,7 +290,6 @@
     },
     en: {
       "account.title": "Account and data",
-      "account.eyebrow": "Your account",
       "account.heading": "Account",
       "account.sub": "Your profiles, your progress and, if you want it, sync between devices. Everything lives on this device unless you decide otherwise.",
       "account.unavailable": "This part is not available right now.",
@@ -466,7 +464,7 @@
       "account.about.engine.value": "Stockfish 18 (GPL-3.0), running in your browser with WebAssembly.",
       "account.about.credits": "Credits",
       "account.about.credits.pieces": "Chess pieces by Colin M. L. Burnett (cburnett), used under the GPL, version 2 or later: the option we chose among those their author offers (he also publishes them as CC BY-SA 3.0, GFDL and BSD).",
-      "account.about.credits.fonts": "Inter and Cormorant typefaces, under the SIL Open Font License.",
+      "account.about.credits.fonts": "Inter typeface, under the SIL Open Font License.",
       "account.about.links": "More information",
       "account.about.notices": "Third-party notices",
       "account.about.licenceText": "License text",
@@ -2122,7 +2120,6 @@
     state.aboutEl = build(buildAbout, "about");
     el.appendChild(h("div", { class: "page account-page" },
       h("header", { class: "account-head" },
-        h("p", { class: "t-eyebrow account-kicker" }, t("account.eyebrow")),
         h("h1", { class: "screen-title account-title", "data-screen-title": "", tabindex: "-1" }, t("account.heading")),
         h("p", { class: "screen-sub account-sub" }, t("account.sub"))),
       h("div", { class: "account-layout" },

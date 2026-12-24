@@ -128,32 +128,17 @@ async function checkBoot(browser) {
     await context.close();
   }
   step("a first visit's boot has no layout shift");
-  // 3. The hero photograph: one request, the right variant, none for a returning visitor.
-  const cases = [
-    [{ w: 1280, h: 800, dpr: 1 }, "maestro-2000.webp"],
-    [{ w: 1280, h: 800, dpr: 2 }, "maestro.webp"],
-    [{ w: 390, h: 844, dpr: 1, touch: true }, "maestro-1280.webp"],
-    [{ w: 390, h: 844, dpr: 2, touch: true }, "maestro-2000.webp"],
-  ];
-  for (const [options, expected] of cases) {
-    const { context, page } = await newPage(browser, Object.assign({ seen: false }, options));
+  // 3. The landing's diagram: one request, none for a returning visitor.
+  for (const seen of [false, true]) {
+    const { context, page } = await newPage(browser, { seen, w: 390, h: 844, dpr: 2, touch: true });
     const hero = [];
     page.on("request", (request) => { if (/assets\/landing\//.test(request.url())) hero.push(request.url().split("/").pop().split("?")[0]); });
     await boot(page);
     await page.waitForTimeout(800);
-    assert.deepStrictEqual(hero, [expected], `${options.w}px @${options.dpr}x requests exactly ${expected}`);
+    assert.deepStrictEqual(hero, seen ? [] : ["board.svg"], seen ? "a returning visitor never downloads the diagram" : "one request");
     await context.close();
   }
-  {
-    const { context, page } = await newPage(browser, { seen: true, w: 390, h: 844, dpr: 2, touch: true });
-    const hero = [];
-    page.on("request", (request) => { if (/assets\/landing\//.test(request.url())) hero.push(request.url()); });
-    await boot(page);
-    await page.waitForTimeout(800);
-    assert.deepStrictEqual(hero, [], "a returning visitor never downloads the hero photograph");
-    await context.close();
-  }
-  step("the hero photograph is requested once, in the variant for the screen, and never by a returning visitor");
+  step("the landing's diagram is requested once, and never by a returning visitor");
   // 4. An unsupported browser.
   for (const lang of ["es", "en"]) {
     const { context, page } = await newPage(browser, { lang, touch: true, w: 390, h: 844 });
@@ -429,7 +414,7 @@ async function checkLegalDots(browser) {
   const util = await browser.newPage();
   const squares = [];
   for (const file of "abcdefgh") for (const rank of "12345678") squares.push(file + rank);
-  for (const [theme, contrast] of [["walnut", "normal"], ["forest", "normal"], ["slate", "normal"], ["contrast", "normal"], ["walnut", "high"], ["forest", "high"]]) {
+  for (const [theme, contrast] of [["diagram", "normal"], ["walnut", "normal"], ["forest", "normal"], ["slate", "normal"], ["contrast", "normal"], ["diagram", "high"], ["walnut", "high"], ["forest", "high"]]) {
     const { context, page } = await newPage(browser, { lang: "en", h: 900 });
     await boot(page);
     await page.evaluate(([t, c]) => { Ludus.Settings.set("board.theme", t); if (c === "high") Ludus.Settings.set("a11y.contrast", "high"); }, [theme, contrast]);
@@ -604,7 +589,7 @@ async function checkWizard(browser) {
     await phone.page.waitForTimeout(400);
     const heading = await phone.page.evaluate(() => { const h2 = document.querySelector("#setup-panel .wizard-header h2"); const lh = parseFloat(getComputedStyle(h2).lineHeight); return { lines: Math.round(h2.getBoundingClientRect().height / lh), font: getComputedStyle(h2).fontFamily, h: h2.getBoundingClientRect().height, lh, text: h2.textContent, w: h2.getBoundingClientRect().width }; });
     assert.strictEqual(heading.lines, 1, `${lang}: the heading fits one line at 390px (no orphan word) ${JSON.stringify(heading)}`);
-    assert.ok(/Cormorant/i.test(heading.font), "in the display face of the other screens");
+    assert.ok(/Ludus Sans/i.test(heading.font), "in the face of the other screens");
     await phone.context.close();
     const desk = await newPage(browser, { w: 1280, h: 800, lang });
     await boot(desk.page);

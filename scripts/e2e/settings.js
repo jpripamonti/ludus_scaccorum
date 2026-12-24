@@ -159,7 +159,7 @@ async function appliesFlow(browser) {
   const { page } = ctx;
   const html = page.locator("html");
   // themes: the page, every mini board and the preview follow
-  for (const theme of ["classic", "ocean", "forest", "slate", "contrast", "walnut"]) {
+  for (const theme of ["classic", "ocean", "forest", "slate", "contrast", "walnut", "diagram"]) {
     await clickTile(page, "board.theme", theme);
     assert.strictEqual(await html.getAttribute("data-board-theme"), theme);
     assert.strictEqual(await page.locator(".settings-preview-board svg.mini-board").getAttribute("data-board-theme"), theme);
@@ -410,7 +410,7 @@ async function resetFlow(browser) {
   await clickTile(page, "scoring.model", "tiers");
   assert.strictEqual(await resetBtn("board").getAttribute("aria-disabled"), null);
   await resetBtn("board").click();
-  assert.strictEqual(await valueOf(page, "board.theme"), "walnut");
+  assert.strictEqual(await valueOf(page, "board.theme"), "diagram");
   assert.strictEqual(await valueOf(page, "board.animation"), "auto");
   assert.strictEqual(await valueOf(page, "scoring.model"), "tiers", "the other section is untouched");
   // QA A11Y-005: the Undo is a notice under the section heading (no timed toast): it is the very next Tab stop after Reset, it is still there
@@ -443,7 +443,7 @@ async function resetFlow(browser) {
   const values = await allValues(page);
   const defaults = await page.evaluate(() => Object.fromEntries(Ludus.Settings.schema.map((spec) => [spec.path, spec.default])));
   assert.deepStrictEqual(values, defaults, "everything is back to the defaults");
-  assert.strictEqual(await page.locator("html").getAttribute("data-board-theme"), "walnut");
+  assert.strictEqual(await page.locator("html").getAttribute("data-board-theme"), "diagram");
   step("reset all asks first, cancels, and restores every default");
   checkProblems("reset", ctx.problems);
   await ctx.context.close();

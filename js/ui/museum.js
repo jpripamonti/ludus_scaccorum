@@ -78,7 +78,6 @@
   const TEXT = {
     es: {
       "museum.title": "Historia",
-      "museum.eyebrow": "El juego más allá del tablero",
       "museum.heading": "Historia y curiosidades",
       "museum.sub": "Una línea de tiempo del ajedrez, curiosidades con su fuente, una pequeña escuela de conceptos y una sala para leer sin apuro.",
       "museum.tabs": "Secciones de Historia",
@@ -159,7 +158,6 @@
     },
     en: {
       "museum.title": "History",
-      "museum.eyebrow": "The game beyond the board",
       "museum.heading": "History and curiosities",
       "museum.sub": "A timeline of chess, curiosities with their sources, a small school of concepts and a room to read at your own pace.",
       "museum.tabs": "History sections",
@@ -1383,7 +1381,6 @@
     });
     container.appendChild(h("div", { class: "museum" },
       h("header", { class: "museum-head" },
-        h("p", { class: "t-eyebrow" }, t("museum.eyebrow")),
         h("h1", { class: "screen-title museum-title", "data-screen-title": "", tabindex: "-1" }, t("museum.heading")),
         h("p", { class: "screen-sub museum-sub" }, t("museum.sub"))),
       tabs,

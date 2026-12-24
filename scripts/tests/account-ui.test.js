@@ -828,8 +828,8 @@ test("delete all: needs the typed word in the current language, then wipes profi
   assert.strictEqual(left.length, 1, "a fresh profile so the app always has one");
   assert.strictEqual(left[0].name, "Player");
   assert.strictEqual(Ludus.Profile.stats(left[0].id).totalPositions, 0);
-  assert.strictEqual(Ludus.Settings.get("board.theme"), "walnut");
-  assert.strictEqual(env.doc.documentElement.getAttribute("data-board-theme"), "walnut");
+  assert.strictEqual(Ludus.Settings.get("board.theme"), "diagram");
+  assert.strictEqual(env.doc.documentElement.getAttribute("data-board-theme"), "diagram");
   assert.ok(!storageMap.has("ludus.classics.mix.v1"));
   assert.ok(storageMap.has("ludus.language"), "the interface language survives");
   assert.ok(storageMap.has("not.ours"), "other sites' keys are not ours to touch");

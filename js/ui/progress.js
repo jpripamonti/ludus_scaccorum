@@ -81,7 +81,6 @@
   const TEXT = {
     es: {
       "progress.title": "Progreso",
-      "progress.eyebrow": "Tu progreso",
       "progress.heading": "Tu progreso",
       "progress.sub": "Tu nivel, tu constancia y dónde estás mejorando, calculados con las posiciones que jugaste en este dispositivo.",
       "progress.unavailable": "El progreso no está disponible en este momento.",
@@ -124,7 +123,7 @@
       "progress.time.s": "{s} s",
 
       "progress.activity.title": "Actividad",
-      "progress.activity.lead": "Tus últimas 12 semanas: cuanto más dorado, más posiciones jugaste ese día.",
+      "progress.activity.lead": "Tus últimas 12 semanas: cuanto más oscuro el cuadro, más posiciones jugaste ese día.",
       "progress.activity.aria": "Actividad de las últimas 12 semanas: {days} de {total} días con práctica y {positions} posiciones.",
       "progress.activity.fact.days": "de {total} días con práctica",
       "progress.activity.fact.positions": "posiciones jugadas",
@@ -254,7 +253,6 @@
     },
     en: {
       "progress.title": "Progress",
-      "progress.eyebrow": "Your progress",
       "progress.heading": "Your progress",
       "progress.sub": "Your level, your consistency and where you are improving, worked out from the positions you played on this device.",
       "progress.unavailable": "Progress is not available right now.",
@@ -297,7 +295,7 @@
       "progress.time.s": "{s} s",
 
       "progress.activity.title": "Activity",
-      "progress.activity.lead": "Your last 12 weeks: the more gold, the more positions you played that day.",
+      "progress.activity.lead": "Your last 12 weeks: the darker the square, the more positions you played that day.",
       "progress.activity.aria": "Activity of the last 12 weeks: {days} of {total} days with practice and {positions} positions.",
       "progress.activity.fact.days": "of {total} days with practice",
       "progress.activity.fact.positions": "positions played",
@@ -930,7 +928,6 @@
   function headNode() {
     return h("header", { class: "progress-head" },
       h("div", { class: "progress-head-text" },
-        h("p", { class: "t-eyebrow" }, t("progress.eyebrow")),
         h("h1", { class: "screen-title progress-title", "data-screen-title": "", tabindex: "-1" }, t("progress.heading")),
         h("p", { class: "screen-sub progress-sub" }, t("progress.sub"))),
       switcherNode());
@@ -1650,7 +1647,6 @@
       // The data is read in show(); until then the screen only has its heading.
       container.appendChild(h("div", { class: "progress-root" }, h("header", { class: "progress-head" },
         h("div", { class: "progress-head-text" },
-          h("p", { class: "t-eyebrow" }, t("progress.eyebrow")),
           h("h1", { class: "screen-title progress-title", "data-screen-title": "", tabindex: "-1" }, t("progress.heading"))))));
       on("language:changed", () => {
         registerText();

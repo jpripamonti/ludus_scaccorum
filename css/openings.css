@@ -15,7 +15,6 @@
 }
 
 .openings-head { max-width: 48rem; }
-.openings-head .t-eyebrow { margin-bottom: var(--space-2); letter-spacing: 0.18em; }
 .openings-title {
   font-size: clamp(2.1rem, 1.5rem + 2.6vw, 3.4rem);
   line-height: 1.02;
@@ -60,9 +59,9 @@
 .openings-stat dd {
   margin: 0;
   color: var(--color-text);
-  font-family: var(--font-display);
+  font-family: var(--font-display); letter-spacing: var(--display-tracking);
   font-size: var(--text-3xl);
-  font-weight: 650;
+  font-weight: var(--display-weight);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -86,9 +85,9 @@
   align-items: center;
   gap: var(--space-3);
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-display); letter-spacing: var(--display-tracking);
   font-size: var(--text-2xl);
-  font-weight: 650;
+  font-weight: var(--display-weight);
   line-height: var(--lh-tight);
 }
 .openings-h2-count { color: var(--color-text-muted); font-family: var(--font-ui); font-size: var(--text-sm); font-weight: 500; }
@@ -117,9 +116,9 @@
 .openings-card-title {
   margin: 0;
   min-width: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-display); letter-spacing: var(--display-tracking);
   font-size: var(--text-xl);
-  font-weight: 650;
+  font-weight: var(--display-weight);
   line-height: var(--lh-tight);
   overflow-wrap: anywhere;
 }
@@ -154,10 +153,10 @@
 .openings-fact.is-warn svg { color: var(--color-dubious); }
 
 .openings-vars { display: grid; gap: var(--space-1); }
-.openings-vars-title { margin: 0; color: var(--color-text-muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.openings-vars-title { margin: 0; color: var(--color-text-muted); font-size: 0.75rem; font-weight: 700; }
 .openings-vars-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .openings-var { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; font-size: var(--text-sm); }
-.openings-var-eco { flex: none; color: var(--color-gold); font-weight: 700; font-variant-numeric: tabular-nums; }
+.openings-var-eco { flex: none; color: var(--color-accent); font-weight: 700; font-variant-numeric: tabular-nums; }
 .openings-var-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .openings-var-n { flex: none; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 

@@ -120,22 +120,26 @@ test("daily: the cycle of Classics.daily is measured and the copy only promises 
   assert.ok(firstRepeat > 0, "the daily position does repeat in the end: the copy must not say it never does");
   // "Months" in the copy needs at least a few months of different positions behind it.
   assert.ok(firstRepeat >= 180, `the first repeat comes after ${firstRepeat} days`);
+  // The sentence lives on the classics screen; home only asks the question.
+  const classics = fs.readFileSync(path.join(repoRoot, "js", "ui", "classics.js"), "utf8");
+  const [bodyEs, bodyEn] = [...classics.matchAll(/"classics\.daily\.body\.pending": "([^"]*)"/g)].map((match) => match[1]);
+  assert.ok(/meses/.test(bodyEs) && /months/.test(bodyEn), "it says how long without repeating, in words");
   const { es, en } = Ludus.Screens.home.TEXT;
-  assert.ok(/meses/.test(es["home.daily.body.pending"]) && /months/.test(en["home.daily.body.pending"]), "it says how long without repeating, in words");
-  assert.ok(!/distinta cada d|siempre distinta|different every day|always different/i.test(`${es["home.daily.body.pending"]} ${en["home.daily.body.pending"]}`));
+  assert.ok(!/distinta cada d|siempre distinta|different every day|always different/i.test([bodyEs, bodyEn, ...Object.values(es), ...Object.values(en)].join(" ")));
   // Tomorrow's position is "another one", not a new one: after the cycle it may be one the person has seen.
   ["home.daily.body.done", "home.daily.already"].forEach((key) => {
     assert.ok(!/nueva|new position/i.test(`${es[key]} ${en[key]}`), `${key} must not promise a new position`);
   });
-  assert.ok(es["home.daily.body.pending"].includes("Encontrá la mejor jugada") && en["home.daily.body.pending"].includes("Find the best move"));
 });
 
-test("daily: the card shows the honest copy in the page, in both languages", async () => {
+test("daily: home asks the question of the position and says which game it comes from, in both languages", async () => {
+  const asks = { es: /^Juegan (blancas|negras)\. ¿Qué harías\?$/, en: /^(White|Black) to move\. What would you play\?$/ };
+  const from = { es: /^.+ – .+, \d{4}\. Jugada \d+\.$/, en: /^.+ – .+, \d{4}\. Move \d+\.$/ };
   for (const language of ["es", "en"]) {
     const env = createEnv({ language });
     const root = await render(env);
-    const body = text(findAll(root, byClass("home-daily-body"))[0]);
-    assert.strictEqual(body, env.Ludus.Screens.home.TEXT[language]["home.daily.body.pending"]);
+    assert.ok(asks[language].test(text(findAll(root, byClass("home-daily-title"))[0])), text(findAll(root, byClass("home-daily-title"))[0]));
+    assert.ok(from[language].test(text(findAll(root, byClass("home-daily-body"))[0])), text(findAll(root, byClass("home-daily-body"))[0]));
   }
 });
 

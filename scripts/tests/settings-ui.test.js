@@ -165,7 +165,7 @@ test("controlKind: switch, tiles, slider, number and select by type; nothing for
   assert.strictEqual(h.controlKind(spec("sound.volume")), "slider");
   assert.strictEqual(h.controlKind(spec("clock.seconds")), "slider");
   assert.strictEqual(h.controlKind({ type: "number", min: 0, max: 100000, step: 1 }), "number");
-  assert.strictEqual(h.controlKind({ type: "enum", options: [1, 2, 3, 4, 5, 6, 7] }), "select");
+  assert.strictEqual(h.controlKind({ type: "enum", options: [1, 2, 3, 4, 5, 6, 7, 8] }), "select");
   assert.strictEqual(h.controlKind({ type: "mystery" }), "none");
   assert.strictEqual(h.controlKind(null), "none");
 });
@@ -318,7 +318,7 @@ test("summaryItems: a short sentence per area, and the changes show up", () => {
   const items = h.summaryItems(values, "en");
   deepEq(items.map((item) => item.id), ["board", "clock", "engine", "scoring", "best", "hints", "sound", "access"]);
   const byId = (id) => items.find((item) => item.id === id).text;
-  assert.strictEqual(byId("board"), "Walnut board");
+  assert.strictEqual(byId("board"), "Diagram board");
   assert.strictEqual(byId("clock"), "1:30 per move");
   assert.ok(byId("engine").includes("Balanced") && byId("engine").includes("1.5 s") && byId("engine").includes("3 lines"), byId("engine"));
   assert.strictEqual(byId("scoring"), "Smooth scoring · Standard");
@@ -406,7 +406,7 @@ test("screen: the theme picker has one tile per theme with a mini board in it, a
   const env = mountAndShow(createEnv({ language: "en" }));
   const { Ludus, el } = env;
   const tiles = qa(row(el, "board.theme"), "label.settings-tile");
-  deepEq(tiles.map((tile) => tile.getAttribute("data-value")), ["walnut", "classic", "ocean", "forest", "slate", "contrast"]);
+  deepEq(tiles.map((tile) => tile.getAttribute("data-value")), ["diagram", "walnut", "classic", "ocean", "forest", "slate", "contrast"]);
   tiles.forEach((tile) => {
     const board = q(tile, "svg.mini-board");
     assert.ok(board, "a mini board in every tile");
@@ -414,14 +414,14 @@ test("screen: the theme picker has one tile per theme with a mini board in it, a
     assert.strictEqual(qa(board, "rect.mb-sq").length, 64);
     assert.strictEqual(q(tile, ".settings-tile-preview").getAttribute("aria-hidden"), "true", "the board is decoration inside the labelled tile");
   });
-  assert.strictEqual(isChecked(el, "board.theme", "walnut"), true);
+  assert.strictEqual(isChecked(el, "board.theme", "diagram"), true);
   assert.strictEqual(isChecked(el, "board.theme", "ocean"), false);
   pick(el, "board.theme", "ocean");
   assert.strictEqual(Ludus.Settings.get("board.theme"), "ocean");
   assert.strictEqual(Ludus.Settings.get("board.theme"), "ocean");
   assert.strictEqual(env.doc.documentElement.getAttribute("data-board-theme"), "ocean", "the theme applies to the page at once");
   assert.strictEqual(isChecked(el, "board.theme", "ocean"), true);
-  assert.strictEqual(isChecked(el, "board.theme", "walnut"), false);
+  assert.strictEqual(isChecked(el, "board.theme", "diagram"), false);
   // the large preview follows the theme
   assert.strictEqual(q(el, ".settings-preview-board svg.mini-board").getAttribute("data-board-theme"), "ocean");
   assert.ok(text(q(el, ".settings-chips")).includes("Ocean board"));
@@ -732,7 +732,7 @@ test("screen: reset section restores the defaults and offers an undo; a section 
   assert.strictEqual(resetBtn("board").hasAttribute("aria-disabled"), false, "the button wakes up once something changed");
   assert.strictEqual(resetBtn("judge").hasAttribute("aria-disabled"), false);
   resetBtn("board").click();
-  assert.strictEqual(Ludus.Settings.get("board.theme"), "walnut");
+  assert.strictEqual(Ludus.Settings.get("board.theme"), "diagram");
   assert.strictEqual(Ludus.Settings.get("board.animation"), "auto");
   assert.strictEqual(Ludus.Settings.get("scoring.model"), "tiers", "another section is untouched");
   // QA A11Y-005: no five-second toast any more: a notice under the section heading that stays until it is used, closed or made unsafe.
@@ -753,7 +753,7 @@ test("screen: reset section restores the defaults and offers an undo; a section 
   assert.ok(notice(), "a second reset offers it again");
   q(notice(), "[data-action=\"dismiss-undo\"]").click();
   assert.ok(!notice(), "the close button dismisses it");
-  assert.strictEqual(Ludus.Settings.get("board.theme"), "walnut", "closing is not undoing");
+  assert.strictEqual(Ludus.Settings.get("board.theme"), "diagram", "closing is not undoing");
   assert.strictEqual(env.doc.activeElement, resetBtn("board"), "focus goes back to Reset, never to the page top");
   pick(el, "board.theme", "forest");
   pick(el, "board.animation", "off");
@@ -791,7 +791,7 @@ test("screen: reset all asks first, does nothing on cancel and restores everythi
   q(el, "#settings-reset-all").click();
   await Promise.resolve();
   await Promise.resolve();
-  assert.strictEqual(Ludus.Settings.get("board.theme"), "walnut");
+  assert.strictEqual(Ludus.Settings.get("board.theme"), "diagram");
   assert.strictEqual(Ludus.Settings.get("a11y.textScale"), 1);
   assert.strictEqual(env.doc.documentElement.style.props["--text-scale"], "1");
   assert.strictEqual(toasts.length, 1);

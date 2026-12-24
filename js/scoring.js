@@ -100,7 +100,7 @@
   ]);
 
   const QUALITY_META = Object.freeze({
-    brilliant: Object.freeze({ order: 0, colorToken: "--color-gold", glyph: "!!" }),
+    brilliant: Object.freeze({ order: 0, colorToken: "--color-accent", glyph: "!!" }),
     great: Object.freeze({ order: 1, colorToken: "--color-perfect", glyph: "!" }),
     perfect: Object.freeze({ order: 2, colorToken: "--color-perfect", glyph: "★" }),
     very_good: Object.freeze({ order: 3, colorToken: "--color-perfect", glyph: "✓" }),

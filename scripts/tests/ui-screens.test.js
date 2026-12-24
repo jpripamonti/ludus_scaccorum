@@ -213,7 +213,6 @@ test("home: first run is designed (greeting, five modes, disabled review, daily,
   await flush();
   const root = els.homeEl;
   assert.strictEqual(text(findAll(root, byClass("home-greeting"))[0]), "¡Hola! ¿Empezamos?");
-  assert.ok(text(root).includes("Elegí cómo querés entrenar"), "first-run sub line in rioplatense");
   const modes = findAll(root, (el) => el.hasAttribute("data-mode"));
   assert.deepStrictEqual(modes.map((el) => el.getAttribute("data-mode")), ["own", "openings", "classics", "review", "duel"]);
   const review = modes.find(byData("data-mode", "review"));
@@ -232,35 +231,31 @@ test("home: first run is designed (greeting, five modes, disabled review, daily,
   findAll(root, (el) => el.tagName === "SECTION" && el !== root).forEach((section) => assert.ok(section.getAttribute("aria-labelledby") || section.getAttribute("aria-label"), "every section is named"));
 });
 
-test("home: a first run is a greeting and ONE primary action; the empty meters come with the first round", async () => {
+test("home: the daily position is THE primary action, before everything else; the empty meters come with the first round", async () => {
   const { Ludus, els, calls } = createEnv();
   Ludus.Screens.home.mount(els.homeEl);
   Ludus.router.show("home");
   await flush();
   const root = els.homeEl;
-  const hero = findAll(root, byClass("home-hero"))[0];
-  assert.ok(hero.classList.contains("home-hero-first"));
-  const play = findAll(hero, byData("data-fkey", "hero-play"))[0];
-  assert.ok(play && play.classList.contains("btn-primary"), "the primary action is in the hero, above everything else");
-  assert.ok(text(play).includes("Jugar la posición de hoy"));
-  assert.ok(findAll(hero, byClass("home-stats")).length === 0 && findAll(hero, byClass("home-level")).length === 0, "no empty streak / XP block");
-  assert.strictEqual(findAll(hero, (el) => el.tagName === "BUTTON").length, 2, "one primary and one quiet secondary action");
-  play.click();
+  const primary = findAll(root, (el) => el.tagName === "BUTTON" && el.classList.contains("btn-primary"));
+  assert.strictEqual(primary.length, 1, "one primary action on the whole screen");
+  assert.strictEqual(primary[0], findAll(root, (el) => el.tagName === "BUTTON")[0], "and it is the first button of the page");
+  assert.ok(text(primary[0]).includes("Jugar la posición de hoy"));
+  assert.ok(findAll(root, byClass("home-stats")).length === 0 && findAll(root, byClass("home-level")).length === 0, "no empty streak / XP block");
+  primary[0].click();
   await flush();
   assert.strictEqual(calls.sessions.length, 1);
   assert.strictEqual(calls.sessions[0].kind, "daily", "the first position is today's challenge");
-  // After the first round the hero is the full one again.
   seedRounds(Ludus, 1);
   await flush();
-  const after = findAll(root, byClass("home-hero"))[0];
-  assert.ok(!after.classList.contains("home-hero-first"));
-  assert.ok(findAll(after, byClass("home-stats")).length === 1 && findAll(after, byClass("home-level")).length === 1);
+  assert.ok(findAll(root, byClass("home-stats")).length === 1 && findAll(root, byClass("home-level")).length === 1);
+  assert.ok(findAll(root, byClass("home-hero-level")).length === 1, "the level is next to the greeting");
   // English.
   const en = createEnv({ language: "en" });
   en.Ludus.Screens.home.mount(en.els.homeEl);
   en.Ludus.router.show("home");
   await flush();
-  assert.ok(text(en.els.homeEl).includes("Play today's position") && text(en.els.homeEl).includes("See other ways to train"));
+  assert.ok(text(en.els.homeEl).includes("Play today's position") && text(en.els.homeEl).includes("What would you play?"));
 });
 
 test("home: a long name wraps inside the greeting (a class the stylesheet can break), no markup from the name", async () => {

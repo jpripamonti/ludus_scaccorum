@@ -342,7 +342,7 @@ uses the same round/session events and records.
 Persisted at `ludus.settings.v2` (migrates `ludus.setup.v1`). Paths:
 
 ```
-board.theme        "walnut"|"classic"|"ocean"|"forest"|"slate"|"contrast"
+board.theme        "diagram"|"walnut"|"classic"|"ocean"|"forest"|"slate"|"contrast"
 board.coords       boolean          board.legalDots  boolean      board.lastMove boolean
 board.animation    "auto"|"on"|"off"        board.drag  boolean
 notation.style     "auto"|"english"|"spanish"   (piece letters of written moves, group "board"; `Ludus.chess.localizeSan`)
@@ -626,7 +626,7 @@ this section lists the differences that matter to integrators. Per-module detail
   Perfect / Very good / Good / Inaccuracy / Dubious / Mistake / Serious mistake, codes unchanged) and the legacy `quality.*`
   strings were removed from `app.js`;
   `assess(input, options)` takes `options.isSacrifice`; extra fields `needsEvaluation`, `isMasterMove`, `hintCost`.
-  `Scoring.compatQuality(code)` maps to the 8 legacy CSS/quality codes. Colour tokens used: `--color-gold`, `--color-perfect`,
+  `Scoring.compatQuality(code)` maps to the 8 legacy CSS/quality codes. Colour tokens used: `--color-accent`, `--color-perfect`,
   `--color-good`, `--color-dubious`, `--color-blunder`, `--color-text-muted`.
 * **Engine**: `Engine.create({createTransport?, hashMb?, ...})` defaults to a Worker on
   `vendor/stockfish-18-lite-single.js`; results carry `aborted`, `timedOut`, `terminal`; `analyze` accepts `newGame`.
@@ -950,24 +950,24 @@ the learner's move is searched on the best line's terms) and `gate.js`.
 
 (Numbered 20 because section 19 was taken by the game-core notes; the design-system brief called it "section 19".)
 
-Direction: a scholarly study. Deep ink/navy surfaces, one warm gold accent, Cormorant (display) + Inter (UI), hairline
-borders, soft layered shadows, restrained motion. Always dark (`color-scheme: dark`). Load order in `index.html`:
+Direction: a printed chess periodical. Light paper, one strong blue (header, question of the day, links), red only for the one
+primary action (`--color-action`), Inter in its heaviest cut for headings, flat surfaces, hairlines instead of cards, and the
+annotation marks of chess notes (`??`, `!`) as the big graphic of a verdict. Always light (`color-scheme: light`). Load order in `index.html`:
 `styles.css` (tokens + base) -> `css/system.css` (components) -> `css/shell.css` -> screen CSS. `css/system.css` opens with a
 comment block listing every component class; this section is the short version.
 
 ### Tokens (`styles.css :root`, never redefine them in a screen file)
 
 * **Fonts** (self-hosted, `assets/fonts/`, licences in `THIRD_PARTY_NOTICES.md`): `--font-display` (titles, wordmark, big
-  section headings; use weight 600-650, it is thin below 20px) and `--font-ui` (everything else), `--font-mono`. Body text uses lining
+  section headings; weight `--display-weight`, tracking `--display-tracking`) and `--font-ui` (everything else), `--font-mono`. Body text uses lining
   figures (`font-variant-numeric: lining-nums` on `body`).
 * **Type scale** in rem (it follows `a11y.textScale`, which sets `--text-scale` and scales `html`): `--text-xs` 12px, `-sm` 13, `-base` 15,
   `-md` 16 (body), `-lg` 18, `-xl` 20, `-2xl` 24, `-3xl` 32, `-4xl` 44, `-5xl` 60, `--text-display` (fluid hero size),
   `--lh-tight|snug|normal|loose`. Do not write `px` font sizes in new CSS.
 * **Colour**: surface ramp `--color-bg` < `--color-surface` < `-surface-2` < `-surface-3` < `-surface-4`; `--color-border` /
   `--color-border-mid` are for things the user must find (inputs, buttons: 3:1), `--color-hairline` / `--color-hairline-strong` are
-  decorative edges; `--color-text`, `--color-text-muted` (5.6:1 on `-surface-2`); gold ramp `--gold-100..-800` with
-  `--color-gold` (400), `--color-gold-dim` (600), `--color-gold-bg` (900), `--color-on-gold` (ink on a gold fill),
-  `--gold-gradient`; focus ring `--focus-ring` (+ `-width`, `-offset`), `--color-info` is the focus colour.
+  decorative edges; `--color-text`, `--color-text-muted` (5.6:1 on `-surface-2`); accent `--color-accent`,
+  `--color-accent-strong|-mid|-bg`, `--color-on-accent`; primary action `--color-action`, `--color-action-strong`, `--color-on-action`; focus ring `--focus-ring` (+ `-width`, `-offset`), `--color-info` is the focus colour.
 * **Verdicts**, the ten quality codes: `--q-<code>`, `--q-<code>-bg`, `--q-<code>-bd` for `brilliant great perfect very-good good
   interesting dubious bad blunder no-move` (underscore -> hyphen). Built on `--color-brilliant|great|very-good|interesting|bad`
   (new) and the existing `--color-perfect|good|dubious|blunder`. Status aliases `--color-success|warning|danger`. Colour is never the
@@ -976,7 +976,7 @@ comment block listing every component class; this section is the short version.
   **elevation** `--shadow-1..3` (+ legacy `--shadow-board|panel|float`), **motion** `--ease-out|-in-out|-spring`, `--dur-1|2|3`
   (120 / 220 / 420 ms), **z-index** `--z-header 40, -tabbar 45, -popover 60, -overlay 90, -modal 110, -toast 130`, **layout**
   `--page-max`, `--page-gutter`, `--header-h`, `--tabbar-h`, `--hit` (44px).
-* **Board themes**: `[data-board-theme="walnut|classic|ocean|forest|slate|contrast"]` (set on `<html>` by Settings, or on any
+* **Board themes**: `[data-board-theme="diagram|walnut|classic|ocean|forest|slate|contrast"]` (set on `<html>` by Settings, or on any
   element) define `--board-light`, `--board-dark`, `--board-hl`, `--board-coord-on-light|dark` (and the legacy
   `--color-board-light|dark`). `Ludus.ui.miniBoard` reads them.
 * **Accessibility hooks on `<html>`**: `data-contrast="high"` (stronger borders and text: tokens are overridden),
@@ -1061,11 +1061,9 @@ go through `Classics.localizeQuotedMoves` like the museum's.
   without the hash route: `frame-ancestors` cannot be sent from a meta CSP and top navigation is blocked, so hiding is the defence that works,
   sandboxed frames included; `bustFraming()` in `app.js` is now redundant but harmless) and `data-unsupported` (no `:has()` or container queries, which
   are also the proxy for the JavaScript syntax the other files use: a browser older than Safari 16 / Chrome 105 / Firefox 121 gets a bilingual
-  "too old" notice instead of a blank page; WebAssembly is NOT probed here, the engine has a fallback and `app.js` reports SIMD). For first-time
-  visitors only it injects the hero preload (`imagesrcset` + `media`, the very candidates of `.ld-hero-bg` in `css/home.css`: keep the two lists in
-  step). `scripts/tests/_load.js` leaves it out of the modules it loads; `scripts/tests/boot.test.js` runs it in a bare context.
-* **Hero photograph**: `assets/landing/maestro-1280.webp` (phones at 1x), `maestro-2000.webp` (desktop at 1x, phones at 2x) and the original
-  `maestro.webp` (2596 px, cropped from the 2816 px original to remove the generator's corner mark: 2x desktops, 3x phones); the JPEG stays the fallback. `sw.js` still precaches only `maestro.webp`.
+  "too old" notice instead of a blank page; WebAssembly is NOT probed here, the engine has a fallback and `app.js` reports SIMD).  `scripts/tests/_load.js` leaves it out of the modules it loads; `scripts/tests/boot.test.js` runs it in a bare context.
+* **Landing diagram**: `assets/landing/board.svg`, drawn by `scripts/build-landing-board.js` from the pieces of the app; `loading="lazy"` keeps returning
+  visitors from downloading it.
 * **Storage warning**: `Ludus.shell` paints a persistent, dismissible banner (`#shell-banner`, a polite live region that exists from the start, hidden
   on the landing and on the play screen) when `Profile.storageStatus().ok` is false, from `storage:failed` and from every shell repaint: "blocked"
   (nothing is ever saved: private tab, site data blocked) or "quota" (full: with a way to Account to download a copy). A dismissed reason stays

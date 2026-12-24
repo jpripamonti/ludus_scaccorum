@@ -5,65 +5,67 @@
    ============================================================ */
 
 :root {
-  /* The whole interface is painted dark; declaring it lets the browser draw its
+  /* The whole interface is painted light; declaring it lets the browser draw its
      own controls (number spinners, scrollbars, text selection) to match. */
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* ── Color: Neutrals (Dark Theme) ── */
-  /* Hex fallbacks first: a browser without CSS Color 4 support treats an
-     oklch() value as invalid at paint time, which would otherwise drop
-     background, text, borders and every state colour at once (see the
-     @supports block below, which is the only place oklch() is applied). */
-  --color-bg:          #04080e;
-  --color-surface:     #0b1118;
-  --color-surface-2:   #151a21;
-  --color-surface-3:   #22272d;
+  /* ── Color: Neutrals ── */
+  --color-bg:          #f4f5f3;
+  --color-surface:     #ffffff;
+  --color-surface-2:   #eef0f5;
+  --color-surface-3:   #e0e4ee;
   /* Borders are the only outline most controls have, so they need at least
      3:1 against every surface they sit on (WCAG 1.4.11). */
-  --color-border:      #636a72;
-  --color-border-mid:  #7a818a;
-  --color-text:        #e5e8ec;
-  --color-text-muted:  #8a9097;
-  --color-text-dim:    #43484e;
+  --color-border:      #747c8e;
+  --color-border-mid:  #565e70;
+  --color-text:        #12151c;
+  --color-text-muted:  #4c5363;
+  --color-text-dim:    #8d94a3;
 
-  /* ── Color: Accent — Gold ── */
-  --color-gold:        #dda734;
-  --color-gold-dim:    #926e24;
-  --color-gold-bg:     #251500;
+  /* ── Color: Accent — the blue of printed chess notes ── */
+  --color-accent:        #1d3fd0;
+  --color-accent-mid:    #6c83e2;
+  --color-accent-bg:     #e6ebfd;
+
+  --color-accent-strong: #142d9a;
+  /* The one thing to press on a screen (and nothing else) is red. */
+  --color-action:        #d4331c;
+  --color-action-strong: #b32713;
+  --color-on-action:     #ffffff;
 
   /* ── Color: Verdict semantic ── */
-  --color-perfect:     #0fa44d;
-  --color-perfect-bg:  #001901;
-  --color-perfect-bd:  #003b0e;
-  --color-good:        #3792fd;
-  --color-good-bg:     #000f33;
-  --color-good-bd:     #002c63;
-  --color-dubious:     #e87f25;
-  --color-dubious-bg:  #2c0400;
-  --color-dubious-bd:  #572000;
-  --color-blunder:     #e94f55;
-  --color-blunder-bg:  #2f0001;
-  --color-blunder-bd:  #5c010f;
+  --color-perfect:     #0b7238;
+  --color-perfect-bg:  #e2f4e9;
+  --color-perfect-bd:  #8ccba5;
+  --color-good:        #175fb8;
+  --color-good-bg:     #e4effb;
+  --color-good-bd:     #92bbea;
+  --color-dubious:     #985000;
+  --color-dubious-bg:  #fdf0df;
+  --color-dubious-bd:  #e9b67c;
+  --color-blunder:     #c42a17;
+  --color-blunder-bg:  #fdeae6;
+  --color-blunder-bd:  #efa294;
 
   /* ── Color: Focus ring ── */
-  /* A blue that is not the brand gold and not any of the four verdict colours,
-     so a focus ring can never be mistaken for feedback about a move. */
-  --color-info:        #53cdff;
+  /* Ink: not the accent and not any of the verdict colours, so a focus ring can
+     never be mistaken for feedback about a move. White on blue (css/shell.css). */
+  --color-info:        #12151c;
 
   /* ── Color: Board ── */
-  --color-board-light:        #f0d9b5;
-  --color-board-dark:         #b58863;
+  --color-board-light:        #ffffff;
+  --color-board-dark:         #b9c5ee;
   --color-board-hl-best-from: rgba(30,190,100,0.30);
   --color-board-hl-best-to:   rgba(30,190,100,0.70);
   --color-board-hl-user-from: rgba(70,150,230,0.28);
   --color-board-hl-user-to:   rgba(70,150,230,0.60);
 
   /* ── Typography ── */
-  /* Self-hosted variable fonts (assets/fonts, @font-face in css/system.css).
-     "Ludus Display" is Cormorant (titles, numbers of a hero, brand); "Ludus Sans"
-     is Inter (everything you read or press). The fallbacks keep the layout
-     usable while the files load (font-display: swap) or if they fail. */
-  --font-display: 'Ludus Display', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  /* Self-hosted variable font (assets/fonts, @font-face in css/system.css): "Ludus
+     Sans" is Inter. Headings are the same family in its heaviest cut. */
+  --font-display: var(--font-ui);
+  --display-weight: 850;
+  --display-tracking: -0.03em;
   --font-ui:      'Ludus Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono:    ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace;
 
@@ -104,23 +106,21 @@
   /* ── Radii ── */
   --radius-xs:   4px;
   --radius-sm:   7px;
-  --radius-md:  10px;
-  --radius-lg:  12px;
-  --radius-xl:  14px;
-  --radius-2xl: 16px;
-  --radius-3xl: 22px;
+  --radius-md:   8px;
+  --radius-lg:   8px;
+  --radius-xl:   8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 12px;
   --radius-pill: 999px;
 
   /* ── Elevation ── */
-  /* Three steps of layered, low-opacity shadows: a tight contact shadow plus a
-     wide soft one. On a dark surface a shadow alone is nearly invisible, so
-     --shadow-1..3 also carry a 1px top highlight (an inset white hairline). */
-  --shadow-1: 0 1px 2px rgba(0,0,0,0.30), 0 2px 8px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.04);
-  --shadow-2: 0 2px 4px rgba(0,0,0,0.30), 0 10px 28px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.05);
-  --shadow-3: 0 4px 8px rgba(0,0,0,0.34), 0 24px 60px rgba(0,0,0,0.52), inset 0 1px 0 rgba(255,255,255,0.06);
-  --shadow-board: 0 22px 64px rgba(0,0,0,0.50);
-  --shadow-panel: 0 16px 40px rgba(0,0,0,0.36);
-  --shadow-float: 0 24px 48px rgba(0,0,0,0.45);
+  /* Paper is flat: only what floats (menus, dialogs, toasts) casts a shadow. */
+  --shadow-1: none;
+  --shadow-2: 0 2px 10px rgba(18,21,28,0.10);
+  --shadow-3: 0 12px 36px rgba(18,21,28,0.22);
+  --shadow-board: none;
+  --shadow-panel: none;
+  --shadow-float: 0 12px 36px rgba(18,21,28,0.22);
 
   /* ── Motion ── */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -171,7 +171,7 @@
   --text:           var(--color-text);
   --text-muted:     var(--color-text-muted);
   --brand:          var(--color-good);
-  --brand-strong:   oklch(50% 0.180 255);
+  --brand-strong:   #142d9a;
   --brand-soft:     var(--color-good-bg);
   --warning:        var(--color-dubious);
   --good:           var(--color-perfect);
@@ -185,51 +185,12 @@
   --shadow-strong:  var(--shadow-board);
 }
 
-/* The real palette: richer, more saturated colours than the hex fallbacks
-   above can reach in sRGB. Only applied where the browser can actually
-   parse and paint oklch(), so unsupported browsers keep the safe hex set. */
-@supports (color: oklch(50% 0.1 0)) {
-  :root {
-    --color-bg:          oklch(13%   0.018 255);
-    --color-surface:     oklch(17.5% 0.018 255);
-    --color-surface-2:   oklch(21.5% 0.016 255);
-    --color-surface-3:   oklch(27%   0.014 255);
-    --color-border:      oklch(52%   0.016 255);
-    --color-border-mid:  oklch(60%   0.016 255);
-    --color-text:        oklch(93%   0.006 255);
-    /* Lifted from 60% to 65% lightness so 13px summary text stays above a
-       4.5:1 contrast ratio against --color-surface-2 (was ~4.44:1). */
-    --color-text-muted:  oklch(65%   0.012 255);
-    --color-text-dim:    oklch(40%   0.012 255);
-
-    --color-gold:        oklch(76%   0.140 82);
-    --color-gold-dim:    oklch(56%   0.100 82);
-    --color-gold-bg:     oklch(21%   0.055 82);
-
-    --color-perfect:     oklch(63%   0.170 150);
-    --color-perfect-bg:  oklch(18%   0.070 150);
-    --color-perfect-bd:  oklch(30%   0.100 150);
-    --color-good:        oklch(66%   0.180 255);
-    --color-good-bg:     oklch(18%   0.080 255);
-    --color-good-bd:     oklch(30%   0.110 255);
-    --color-dubious:     oklch(70%   0.160 55);
-    --color-dubious-bg:  oklch(19%   0.080 55);
-    --color-dubious-bd:  oklch(32%   0.100 55);
-    --color-blunder:     oklch(64%   0.190 22);
-    --color-blunder-bg:  oklch(18%   0.090 22);
-    --color-blunder-bd:  oklch(30%   0.120 22);
-
-    --color-info:        oklch(80%   0.130 230);
-  }
-}
-
 /* The landing photograph is declared in css/home.css (a url() inside a custom
    property resolves against the stylesheet that uses it, not the one that
    defines it, so a token here would point at the wrong folder). */
 
 /* ============================================================
    DESIGN SYSTEM TOKENS
-   Hex first, oklch() only inside @supports (same rule as above).
    Components that use these live in css/system.css.
    ============================================================ */
 :root {
@@ -237,25 +198,18 @@
   /* bg < surface < surface-2 < surface-3 < surface-4: each step is one layer
      closer to the viewer. Cards sit on --color-bg as --color-surface, controls
      inside a card use --color-surface-2, hover/pressed use the next one up. */
-  --color-surface-4:      #30363e;
+  --color-surface-4:      #c9cfdd;
   /* Hairlines are decorative separators between layers (card edges, dividers).
      Anything the user must find (an input, a button) keeps --color-border,
      which is designed for 3:1 against the surfaces (WCAG 1.4.11). */
-  --color-hairline:        rgba(255,255,255,0.09);
-  --color-hairline-strong: rgba(255,255,255,0.16);
-  --color-scrim:           rgba(3,6,12,0.74);
+  --color-hairline:        #d3d8e2;
+  --color-hairline-strong: #b4bbc9;
+  --color-scrim:           rgba(18,21,28,0.62);
 
   /* ── Gold ramp (brand accent), 100 lightest .. 900 darkest ── */
-  --gold-100: #f5e7c3;
-  --gold-200: #eed18f;
-  --gold-300: #e4bb5f;
-  /* --color-gold is step 400 and --color-gold-dim step 600 (defined above) */
-  --gold-500: #c28e24;
-  --gold-700: #63480d;
-  --gold-800: #3d2a02;
-  /* --color-gold-bg is step 900 (defined above) */
-  --color-on-gold: #1f1401;   /* ink for text on a gold fill: 8.3:1 */
-  --gold-gradient: linear-gradient(180deg, var(--gold-300) 0%, var(--color-gold) 55%, var(--gold-500) 100%);
+  /* --color-accent is step 400 and --color-accent-mid step 600 (defined above) */
+  /* --color-accent-bg is step 900 (defined above) */
+  --color-on-accent: #ffffff;   /* text on an accent fill: 8.5:1 */
 
   /* ── Verdicts: the ten quality codes ── */
   /* Scoring.qualityMeta(code) names a colour token per code; these --q-*
@@ -263,21 +217,21 @@
      (foreground / tinted background / border). Underscores become hyphens
      (very_good -> --q-very-good). The colour is NEVER the only signal: pair it
      with the glyph and the label (see .badge.q-<code> in css/system.css). */
-  --color-brilliant:    #35c9c2;
-  --color-brilliant-bg: #001816;
-  --color-brilliant-bd: #003c39;
-  --color-great:        #5fbcf4;
-  --color-great-bg:     #001428;
-  --color-great-bd:     #003558;
-  --color-very-good:    #87c749;
-  --color-very-good-bg: #051700;
-  --color-very-good-bd: #193700;
-  --color-interesting:    #be95ec;
-  --color-interesting-bg: #1b082c;
-  --color-interesting-bd: #3f225b;
-  --color-bad:    #f16935;
-  --color-bad-bg: #300000;
-  --color-bad-bd: #5b1300;
+  --color-brilliant:    #00706e;
+  --color-brilliant-bg: #def4f3;
+  --color-brilliant-bd: #80c9c6;
+  --color-great:        #07658f;
+  --color-great-bg:     #e0f1fa;
+  --color-great-bd:     #8bc4e0;
+  --color-very-good:    #456f0c;
+  --color-very-good-bg: #ebf5dc;
+  --color-very-good-bd: #adcf80;
+  --color-interesting:    #7238bb;
+  --color-interesting-bg: #f1e9fb;
+  --color-interesting-bd: #c4a8e6;
+  --color-bad:    #ac3d14;
+  --color-bad-bg: #fdece3;
+  --color-bad-bd: #eeac8d;
 
   --q-brilliant: var(--color-brilliant);   --q-brilliant-bg: var(--color-brilliant-bg);   --q-brilliant-bd: var(--color-brilliant-bd);
   --q-great: var(--color-great);           --q-great-bg: var(--color-great-bg);           --q-great-bd: var(--color-great-bd);
@@ -309,47 +263,30 @@
   --board-dot-on-dark: rgba(10, 7, 3, 0.78);
 }
 
-@supports (color: oklch(50% 0.1 0)) {
-  :root {
-    --color-surface-4:  oklch(33% 0.016 256);
-    --gold-100: oklch(93% 0.05 90);
-    --gold-200: oklch(87% 0.09 87);
-    --gold-300: oklch(81% 0.12 85);
-    --gold-500: oklch(68% 0.13 80);
-    --gold-700: oklch(42% 0.08 82);
-    --gold-800: oklch(30% 0.06 82);
-    --color-on-gold: oklch(20% 0.04 80);
-
-    --color-brilliant:    oklch(76% 0.12 190);
-    --color-brilliant-bg: oklch(18% 0.05 190);
-    --color-brilliant-bd: oklch(31% 0.08 190);
-    --color-great:        oklch(76% 0.12 238);
-    --color-great-bg:     oklch(18% 0.06 238);
-    --color-great-bd:     oklch(31% 0.09 238);
-    --color-very-good:    oklch(76% 0.17 132);
-    --color-very-good-bg: oklch(18% 0.07 132);
-    --color-very-good-bd: oklch(30% 0.10 132);
-    --color-interesting:    oklch(74% 0.13 305);
-    --color-interesting-bg: oklch(19% 0.07 305);
-    --color-interesting-bd: oklch(32% 0.10 305);
-    --color-bad:    oklch(68% 0.18 40);
-    --color-bad-bg: oklch(19% 0.085 40);
-    --color-bad-bd: oklch(31% 0.11 40);
-  }
-}
-
 /* ── Board themes ──
    Settings.applyToDocument() puts data-board-theme on <html>; the attribute
    also works on any element (Ludus.ui.miniBoard sets it on its own <svg>), so
-   these rules are written without :root. walnut is the default (= the values
-   the board always had). The legacy aliases --color-board-light/dark are
+   these rules are written without :root. diagram is the default (a printed
+   diagram: white and pale blue). The legacy aliases --color-board-light/dark are
    redefined too because styles.css reads them. */
 :root,
+[data-board-theme="diagram"] {
+  --board-light: #ffffff;
+  --board-dark:  #b9c5ee;
+  --color-board-light: #ffffff;
+  --color-board-dark:  #b9c5ee;
+  --board-hl: rgba(255,200,40,0.55);
+  --board-coord-on-light: #33448f;
+  --board-coord-on-dark: #1a2a66;
+}
 [data-board-theme="walnut"] {
   --board-light: #f0d9b5;
   --board-dark:  #b58863;
   --color-board-light: #f0d9b5;
   --color-board-dark:  #b58863;
+  --board-hl: rgba(255,214,80,0.50);
+  --board-coord-on-light: #5b3c20;
+  --board-coord-on-dark: #2a190b;
 }
 [data-board-theme="classic"] {
   --board-light: #eeeed2;
@@ -405,12 +342,14 @@
 /* ── High contrast (a11y.contrast = "high", data-contrast on <html>) ──
    Stronger edges and text everywhere the tokens are used. */
 :root[data-contrast="high"] {
-  --color-border:      #9aa2ab;
-  --color-border-mid:  #b6bdc5;
-  --color-text:        #ffffff;
-  --color-text-muted:  #cfd4da;
-  --color-hairline:        rgba(255,255,255,0.30);
-  --color-hairline-strong: rgba(255,255,255,0.55);
+  --color-border:      #3d4453;
+  --color-border-mid:  #12151c;
+  --color-text:        #000000;
+  --color-text-muted:  #2c323f;
+  --color-hairline:        #747c8e;
+  --color-hairline-strong: #4c5363;
+  --color-accent:          #142d9a;
+  --color-action:          #a82310;
   --focus-ring-width: 4px;
   --board-dot-on-light: rgba(10, 7, 3, 0.85);
   --board-dot-on-dark: rgba(10, 7, 3, 0.95);
@@ -444,15 +383,13 @@ body {
   color: var(--color-text);
   /* A soft pool of light at the top: enough depth to read as "a room", not
      enough to compete with content. */
-  background:
-    radial-gradient(1100px 520px at 50% -140px, rgba(60,80,120,0.20), transparent 70%),
-    var(--color-bg);
+  background: var(--color-bg);
   padding: 0 0 var(--space-9);
   overflow-y: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  /* Cormorant's default figures are old-style (a "0" that looks like an "o");
+  /* Some fallback faces' default figures are old-style (a "0" that looks like an "o");
      scores, dates and counts must read as numbers, so lining figures everywhere. */
   font-variant-numeric: lining-nums;
 }
@@ -483,8 +420,8 @@ body.playing-mode { --page-gutter: 0px; }
   z-index: var(--z-toast);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  background: var(--color-gold);
-  color: var(--color-on-gold);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-weight: 700;
   text-decoration: none;
 }
@@ -519,8 +456,6 @@ body.playing-mode { --page-gutter: 0px; }
   font-family: var(--font-ui);
   font-size: var(--text-xs);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   cursor: pointer;
   transition: color var(--dur-1) ease;
 }
@@ -529,11 +464,11 @@ body.playing-mode { --page-gutter: 0px; }
 
 .language-switch-btn[aria-checked="true"] {
   background: transparent;
-  color: var(--color-gold);
+  color: var(--color-accent);
   border: 0;
 }
 
-/* The selected language is a gold pill drawn behind the label, inset so the
+/* The selected language is a pill drawn behind the label, inset so the
    button itself keeps its full 44px hit area. */
 .language-switch-btn::before {
   content: "";
@@ -546,8 +481,8 @@ body.playing-mode { --page-gutter: 0px; }
   transition: background var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
 }
 .language-switch-btn[aria-checked="true"]::before {
-  background: var(--color-gold-bg);
-  border-color: var(--color-gold-dim);
+  background: var(--color-accent-bg);
+  border-color: var(--color-accent-mid);
 }
 .language-switch { isolation: isolate; }
 
@@ -596,7 +531,7 @@ body.landing-active {
   font-family: var(--font-display);
   font-size: 28px;
   line-height: 1.02;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--display-tracking);
   color: var(--color-text);
 }
 
@@ -667,8 +602,8 @@ input:hover, select:hover { border-color: var(--color-border-mid); }
 
 input:focus, select:focus {
   outline: none;
-  border-color: var(--color-gold-dim);
-  box-shadow: 0 0 0 3px oklch(21% 0.055 82 / 0.4);
+  border-color: var(--color-accent-mid);
+  box-shadow: 0 0 0 3px rgba(29,63,208,0.18);
 }
 
 input::placeholder {
@@ -729,7 +664,7 @@ input[type="file"]::file-selector-button {
   width: 0;
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--color-gold);
+  background: var(--color-accent);
   transition: width 0.18s ease;
 }
 
@@ -744,14 +679,14 @@ input[type="file"]::file-selector-button {
 
 /* ── Buttons ── */
 .wizard-primary {
-  border-color: var(--color-gold-dim);
-  background: var(--color-gold-bg);
-  color: var(--color-gold);
+  border-color: var(--color-accent-mid);
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
 }
 
 .wizard-primary:hover {
-  border-color: var(--color-gold);
-  background: oklch(24% 0.070 82);
+  border-color: var(--color-accent);
+  background: var(--color-surface-3);
 }
 
 button {
@@ -798,13 +733,13 @@ button:disabled {
 }
 
 #analyze-btn {
-  border-color: var(--color-gold-dim);
-  background: var(--color-gold-bg);
-  color: var(--color-gold);
+  border-color: var(--color-accent-mid);
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
 }
 
 #analyze-btn:hover {
-  border-color: var(--color-gold);
+  border-color: var(--color-accent);
 }
 
 /* ── Board ── the board (squares, pieces, highlights, coordinates, arrows, promotion picker) is styled in css/board.css;
@@ -849,10 +784,10 @@ button:disabled {
 
 .consent-overlay-title {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-display); letter-spacing: var(--display-tracking);
   font-size: clamp(19px, 1.7vw, 24px);
   line-height: 1.15;
-  font-weight: 800;
+  font-weight: var(--display-weight);
   color: var(--color-text);
 }
 
@@ -893,9 +828,9 @@ button:disabled {
 }
 
 .consent-overlay-accept-btn {
-  border-color: var(--color-gold-dim);
-  background: var(--color-gold-bg);
-  color: var(--color-gold);
+  border-color: var(--color-accent-mid);
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
   font-weight: 700;
 }
 
@@ -930,8 +865,6 @@ button:disabled {
 .wizard-title {
   margin: 0;
   font-size: var(--text-xs);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   color: var(--color-text-muted);
   font-weight: 700;
 }
@@ -941,9 +874,9 @@ button:disabled {
   font-family: var(--font-display);
   font-size: clamp(20px, 2.6vw, 28px);
   line-height: 1.05;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--display-tracking);
   color: var(--color-text);
-  font-weight: 800;
+  font-weight: var(--display-weight);
 }
 
 .wizard-step-indicator {
@@ -964,7 +897,7 @@ button:disabled {
   width: 25%;
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--color-gold);
+  background: var(--color-accent);
   transition: width var(--dur-base) var(--ease-out);
 }
 
@@ -1064,9 +997,9 @@ button:disabled {
 }
 
 .wizard-choice-card.is-selected {
-  border-color: var(--color-gold-dim);
-  background: var(--color-gold-bg);
-  color: var(--color-gold);
+  border-color: var(--color-accent-mid);
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
 }
 
 .wizard-inline-form {
@@ -1157,9 +1090,9 @@ button:disabled {
 }
 
 .wizard-secondary-btn.revealed-state {
-  border-color: var(--color-gold-dim);
-  background: var(--color-gold-bg);
-  color: var(--color-gold);
+  border-color: var(--color-accent-mid);
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
   font-weight: 700;
 }
 
@@ -1199,9 +1132,9 @@ button:disabled {
 }
 
 .wizard-size-chip.is-selected {
-  border-color: var(--color-gold-dim);
-  background: var(--color-gold-bg);
-  color: var(--color-gold);
+  border-color: var(--color-accent-mid);
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
 }
 
 .wizard-timer-grid { grid-template-columns: repeat(3, minmax(96px, 1fr)); }
@@ -1294,15 +1227,15 @@ button:disabled {
 
 .wizard-footer #wizard-next-btn,
 .wizard-footer #analyze-btn {
-  border-color: var(--color-gold-dim);
-  background: var(--color-gold-bg);
-  color: var(--color-gold);
+  border-color: var(--color-accent-mid);
+  background: var(--color-accent-bg);
+  color: var(--color-accent);
 }
 
 .wizard-footer #wizard-next-btn:hover,
 .wizard-footer #analyze-btn:hover {
-  border-color: var(--color-gold);
-  background: oklch(24% 0.070 82);
+  border-color: var(--color-accent);
+  background: var(--color-surface-3);
 }
 
 .wizard-compat { display: none; }

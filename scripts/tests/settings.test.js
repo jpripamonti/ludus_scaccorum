@@ -106,7 +106,7 @@ function make(options = {}) {
     "engine.multiPv", "scoring.model", "scoring.strictness", "scoring.bestMode", "scoring.tolerancePct", "hints.enabled",
     "mistakes.sensitivity", "a11y.textScale", "a11y.contrast", "a11y.motion",
   ].forEach((expected) => ok(paths.includes(expected), `schema has ${expected}`));
-  same(schema.find((spec) => spec.path === "board.theme").options.map((option) => option.value), ["walnut", "classic", "ocean", "forest", "slate", "contrast"]);
+  same(schema.find((spec) => spec.path === "board.theme").options.map((option) => option.value), ["diagram", "walnut", "classic", "ocean", "forest", "slate", "contrast"]);
   same(schema.find((spec) => spec.path === "a11y.textScale").options.map((option) => option.value), [1, 1.15, 1.3]);
   eq(schema.find((spec) => spec.path === "clock.seconds").showWhen.path, "clock.mode", "dependent controls declare showWhen");
   // UX-018, A11Y-003, PERF-018: the guard rails against a slipping finger and the keyboard shortcuts are settings,
@@ -164,7 +164,7 @@ function make(options = {}) {
   eq(s.get("board.theme.deeper"), undefined);
   const tree = s.get();
   tree.board.theme = "hacked";
-  eq(s.get("board.theme"), "walnut", "the returned tree is a copy");
+  eq(s.get("board.theme"), "diagram", "the returned tree is a copy");
   ok(Object.isFrozen(Settings.DEFAULTS) && Object.isFrozen(Settings.DEFAULTS.board), "DEFAULTS is frozen");
 }
 
@@ -275,7 +275,7 @@ function make(options = {}) {
   s.reset("board");
   const resetPaths = events.slice(before).map((event) => event.path).sort();
   same(resetPaths, ["board.coords", "board.drag", "board.theme"], "reset emits one event per path that actually changed");
-  eq(s.get("board.theme"), "walnut");
+  eq(s.get("board.theme"), "diagram");
   eq(s.get("sound.enabled"), false, "reset(group) leaves other groups alone");
   s.reset("sound.enabled");
   eq(s.get("sound.enabled"), true, "reset(leaf) restores one path");
@@ -343,7 +343,7 @@ function make(options = {}) {
 
   const wrongVersion = memoryStorage();
   wrongVersion.map.set("ludus.settings.v2", JSON.stringify({ v: 3, values: { "board.theme": "ocean" } }));
-  eq(make({ storage: wrongVersion }).s.get("board.theme"), "walnut", "an unknown blob version is not trusted");
+  eq(make({ storage: wrongVersion }).s.get("board.theme"), "diagram", "an unknown blob version is not trusted");
   ["null", "42", "\"text\"", "[]", "{\"v\":2,\"values\":[]}", "{\"v\":2}", "not json"].forEach((raw) => {
     const garbage = memoryStorage();
     garbage.map.set("ludus.settings.v2", raw);
@@ -469,12 +469,12 @@ function make(options = {}) {
   const doc = fakeDoc();
   const { s } = make({ doc });
   eq(s.applyToDocument(), true);
-  eq(doc.attrs.get("data-board-theme"), "walnut");
+  eq(doc.attrs.get("data-board-theme"), "diagram");
   eq(doc.attrs.get("data-contrast"), "normal");
   eq(doc.attrs.get("data-motion"), "auto");
   eq(doc.style.get("--text-scale"), "1");
   s.set("board.theme", "contrast");
-  eq(doc.attrs.get("data-board-theme"), "walnut", "an instance without autoApply does not touch the document by itself");
+  eq(doc.attrs.get("data-board-theme"), "diagram", "an instance without autoApply does not touch the document by itself");
   s.applyToDocument();
   eq(doc.attrs.get("data-board-theme"), "contrast");
 

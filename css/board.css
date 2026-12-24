@@ -36,7 +36,7 @@
 
    Tokens used (styles.css): --board-light --board-dark --board-hl
    --board-coord-on-light --board-coord-on-dark (per [data-board-theme]),
-   --color-gold, --focus-ring*, --radius-xl, --shadow-*, --ease-out.
+   --color-accent, --focus-ring*, --radius-xl, --shadow-*, --ease-out.
    ========================================================================== */
 
 /* Colours of the arrows and the result marks. They are brighter than the verdict
@@ -44,11 +44,11 @@
    carry a dark edge and the game move is dashed, so colour is never the only
    signal. On :root because the arrows svg is a sibling of #board, not inside it. */
 :root {
-  --bd-best: #34c176;
-  --bd-user: #4d9fe8;
-  --bd-user-alt: #b48be6;
-  --bd-game: var(--color-gold, #dda734);
-  --bd-hint: var(--gold-300, #e4bb5f);
+  --bd-best: #0b7238;
+  --bd-user: #a84800;
+  --bd-user-alt: #7238bb;
+  --bd-game: var(--color-accent);
+  --bd-hint: var(--color-accent-strong);
 }
 
 .board {
@@ -180,26 +180,26 @@
 .square.user-alt-to {
   --bd-ring: var(--bd-user-alt);
   --bd-ring-w: var(--bd-rw-to);
-  --bd-w-mark: linear-gradient(rgba(180, 139, 230, 0.3), rgba(180, 139, 230, 0.3));
+  --bd-w-mark: linear-gradient(rgba(114, 56, 187, 0.24), rgba(114, 56, 187, 0.24));
 }
 .square.user-from { --bd-ring: var(--bd-user); --bd-ring-w: var(--bd-rw-from); }
 .square.user-to {
   --bd-ring: var(--bd-user);
   --bd-ring-w: var(--bd-rw-to);
-  --bd-w-mark: linear-gradient(rgba(77, 159, 232, 0.34), rgba(77, 159, 232, 0.34));
+  --bd-w-mark: linear-gradient(rgba(226, 112, 24, 0.38), rgba(226, 112, 24, 0.38));
 }
 /* The game move is dashed (outline) so it differs from the others without colour. */
 .square.game-from { --bd-out: var(--bd-game); --bd-out-w: var(--bd-rw-game-from); --bd-out-style: dashed; }
 .square.game-to {
   --bd-out: var(--bd-game);
   --bd-out-w: var(--bd-rw-game-to);
-  --bd-w-mark: linear-gradient(rgba(221, 167, 52, 0.28), rgba(221, 167, 52, 0.28));
+  --bd-w-mark: linear-gradient(rgba(29, 63, 208, 0.28), rgba(29, 63, 208, 0.28));
 }
 .square.best-from { --bd-ring: var(--bd-best); --bd-ring-w: var(--bd-rw-from); }
 .square.best-to {
   --bd-ring: var(--bd-best);
   --bd-ring-w: var(--bd-rw-to);
-  --bd-w-mark: linear-gradient(rgba(52, 193, 118, 0.32), rgba(52, 193, 118, 0.32));
+  --bd-w-mark: linear-gradient(rgba(22, 150, 76, 0.34), rgba(22, 150, 76, 0.34));
 }
 
 /* Hints. Level 1 lights the piece to move like a spotlight; level 2 also opens a
@@ -298,7 +298,7 @@
   pointer-events: none;
   -webkit-user-drag: none;
   user-select: none;
-  filter: drop-shadow(0 1.5px 1.2px rgba(0, 0, 0, 0.34));
+
 }
 .bd-piece.bd-moving { z-index: 6; }
 .bd-piece.bd-leaving { z-index: 1; }
@@ -339,7 +339,7 @@
   user-select: none;
   -webkit-user-drag: none;
   will-change: transform;
-  filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.36)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.34));
+
 }
 body.bd-drag-active,
 body.bd-drag-active * {
@@ -352,7 +352,7 @@ body.bd-drag-active * {
    every theme. #board beats the global [tabindex]:focus-visible rule of styles.css. */
 #board .square:focus-visible {
   z-index: 5;
-  outline: var(--focus-ring-width, 3px) solid var(--color-info, #53cdff);
+  outline: var(--focus-ring-width, 3px) solid var(--color-info);
   outline-offset: calc(var(--focus-ring-width, 3px) * -1);
   box-shadow: inset 0 0 0 calc(var(--focus-ring-width, 3px) + 2px) rgba(8, 12, 20, 0.88);
 }
@@ -371,7 +371,7 @@ body.bd-drag-active * {
 .bd-arrow {
   --bd-c: var(--bd-best);
   opacity: 0.88;
-  filter: drop-shadow(0 0 2.5px rgba(0, 0, 0, 0.55));
+
 }
 .bd-arrow .board-arrow-line {
   stroke: var(--bd-c);
@@ -422,7 +422,7 @@ body.bd-drag-active * {
   padding: 0;
   border: 1px solid var(--color-hairline-strong, rgba(255, 255, 255, 0.16));
   border-radius: var(--radius-lg, 12px);
-  background: var(--color-surface-2, #151a21);
+  background: var(--color-surface-2);
   box-shadow: var(--shadow-3, 0 24px 60px rgba(0, 0, 0, 0.52));
   overflow: hidden;
 }
@@ -447,8 +447,8 @@ body.bd-drag-active * {
 }
 .promotion-choice + .promotion-choice { border-top: 1px solid var(--color-hairline, rgba(255, 255, 255, 0.09)); }
 .promotion-picker[data-edge="bottom"] .promotion-choice + .promotion-choice { border-top: 0; border-bottom: 1px solid var(--color-hairline, rgba(255, 255, 255, 0.09)); }
-.promotion-choice:hover { background: var(--color-gold-bg, #251500); }
-.promotion-choice:active { background: var(--color-surface-3, #22272d); }
+.promotion-choice:hover { background: var(--color-accent-bg); }
+.promotion-choice:active { background: var(--color-surface-3); }
 /* Inside the button (the panel clips what sticks out). The ring is the global one (styles.css); its offset is a custom property
    because an `outline-offset` here only tied with the global rule (0,3,0 against 0,3,0) and won by file order alone. */
 .promotion-picker .promotion-choice:focus-visible {
@@ -460,7 +460,7 @@ body.bd-drag-active * {
   height: 100%;
   object-fit: contain;
   pointer-events: none;
-  filter: drop-shadow(0 1.5px 1.2px rgba(0, 0, 0, 0.4));
+
 }
 
 /* ── Contrast, forced colours and reduced motion ── */

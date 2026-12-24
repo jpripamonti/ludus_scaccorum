@@ -77,7 +77,6 @@
   const TEXT = {
     es: {
       "notebook.title": "Cuaderno",
-      "notebook.eyebrow": "Cuaderno de errores",
       "notebook.heading": "Tu cuaderno de errores",
       "notebook.sub": "Cada posición en la que te equivocaste vuelve a intervalos cada vez más largos, hasta que la jugás bien varias veces seguidas.",
       "notebook.unavailable": "El cuaderno no está disponible en este momento.",
@@ -118,7 +117,7 @@
       "notebook.stat.new": "Nuevas",
       "notebook.stat.new.hint": "Todavía sin repasar",
       "notebook.boxes.title": "Cajas de repaso",
-      "notebook.boxes.caption": "Cuántas tarjetas hay en cada caja y cada cuánto vuelven. Las de oro ya están superadas.",
+      "notebook.boxes.caption": "Cuántas tarjetas hay en cada caja y cada cuánto vuelven. Las azules ya están superadas.",
       "notebook.boxes.new": "Nueva",
       "notebook.boxes.day": "{n} d",
       "notebook.boxes.aria": "Caja {n}: {count}, vuelve {interval}",
@@ -250,7 +249,6 @@
     },
     en: {
       "notebook.title": "Notebook",
-      "notebook.eyebrow": "Mistake notebook",
       "notebook.heading": "Your mistake notebook",
       "notebook.sub": "Every position you got wrong comes back at growing intervals, until you play it well several times in a row.",
       "notebook.unavailable": "The notebook is not available right now.",
@@ -291,7 +289,7 @@
       "notebook.stat.new": "New",
       "notebook.stat.new.hint": "Not reviewed yet",
       "notebook.boxes.title": "Review boxes",
-      "notebook.boxes.caption": "How many cards sit in each box and how often they come back. The gold ones are cleared.",
+      "notebook.boxes.caption": "How many cards sit in each box and how often they come back. The blue ones are cleared.",
       "notebook.boxes.new": "New",
       "notebook.boxes.day": "{n} d",
       "notebook.boxes.aria": "Box {n}: {count}, comes back {interval}",
@@ -1878,7 +1876,6 @@
 
   function headNode() {
     return h("header", { class: "notebook-head" },
-      h("p", { class: "t-eyebrow" }, t("notebook.eyebrow")),
       h("h1", { class: "screen-title notebook-title", "data-screen-title": "", tabindex: "-1" }, t("notebook.heading")),
       h("p", { class: "screen-sub notebook-sub" }, t("notebook.sub")));
   }

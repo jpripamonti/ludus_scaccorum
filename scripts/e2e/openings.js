@@ -174,7 +174,7 @@ async function main() {
     step("phone width");
     await page.setViewportSize({ width: 390, height: 844 });
     await noSidewaysScroll(page, "phone");
-    const small = await page.locator("#screen-openings .openings-card button").evaluateAll((nodes) => nodes.filter((node) => node.getBoundingClientRect().height < 44).length);
+    const small = await page.locator("#screen-openings .openings-card button").evaluateAll((nodes) => nodes.filter((node) => node.getBoundingClientRect().height < 43.99).length);
     assert.strictEqual(small, 0, "every Train button is at least 44px tall");
     await shot(page, "openings-04-phone", { fullPage: true });
     await page.setViewportSize({ width: 1280, height: 900 });

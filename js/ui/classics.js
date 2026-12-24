@@ -77,7 +77,6 @@
   const TEXT = {
     es: {
       "classics.title": "Partidas clásicas",
-      "classics.eyebrow": "Aprendé de los maestros",
       "classics.sub": "Jugá las posiciones clave de las grandes partidas de la historia. Te puntuamos según cuánto te acerques a la mejor jugada del motor y después te mostramos qué jugó el maestro.",
       "classics.stat.games": "partidas",
       "classics.stat.games.one": "partida",
@@ -254,7 +253,6 @@
     },
     en: {
       "classics.title": "Classic games",
-      "classics.eyebrow": "Learn from the masters",
       "classics.sub": "Play the key positions of the great games in history. You are scored by how close you get to the engine's best move, then we show you what the master played.",
       "classics.stat.games": "games",
       "classics.stat.games.one": "game",
@@ -1939,7 +1937,6 @@
     }
     return h("header", { class: "classics-head" },
       h("div", { class: "classics-head-text" },
-        h("p", { class: "t-eyebrow" }, t("classics.eyebrow")),
         h("h1", { class: "screen-title classics-title", "data-screen-title": "", tabindex: "-1" }, t("classics.title")),
         h("p", { class: "screen-sub classics-sub" }, t("classics.sub"))),
       stats.length ? h("ul", { class: "classics-stats" }, stats) : null);

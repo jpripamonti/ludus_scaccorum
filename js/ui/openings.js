@@ -66,7 +66,6 @@
   const TEXT = {
     es: {
       "openings.title": "Tus aperturas",
-      "openings.eyebrow": "Tus aperturas",
       "openings.heading": "Cómo te va en la apertura",
       "openings.sub": "Las aperturas de tus partidas descargadas, con el nombre del libro: cuántas jugaste, cómo te fue, dónde salís del libro y en cuáles te equivocás temprano.",
       "openings.loading": "Leyendo tus partidas…",
@@ -109,7 +108,6 @@
     },
     en: {
       "openings.title": "Your openings",
-      "openings.eyebrow": "Your openings",
       "openings.heading": "How your openings go",
       "openings.sub": "The openings of your downloaded games, with their book names: how often you played each one, how it went, where you leave the book and where you go wrong early.",
       "openings.loading": "Reading your games…",
@@ -308,7 +306,6 @@
 
   function headNode() {
     return h("header", { class: "openings-head" },
-      h("p", { class: "t-eyebrow" }, t("openings.eyebrow")),
       h("h1", { class: "screen-title openings-title", "data-screen-title": "", tabindex: "-1" }, t("openings.heading")),
       h("p", { class: "screen-sub openings-sub" }, t("openings.sub")));
   }

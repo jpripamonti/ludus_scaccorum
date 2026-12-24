@@ -2,6 +2,6 @@
 	"appId": "io.github.jpripamonti.ludusscaccorum",
 	"appName": "Ludus Scaccorum",
 	"webDir": "public",
-	"backgroundColor": "#0b1118",
+	"backgroundColor": "#f4f5f3",
 	"packageClassList": []
 }

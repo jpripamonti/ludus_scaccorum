@@ -19,13 +19,25 @@
   position: sticky;
   top: 0;
   z-index: var(--z-header);
-  border-bottom: 1px solid var(--color-hairline);
-  background: rgba(9, 16, 25, 0.82);
-  -webkit-backdrop-filter: saturate(140%) blur(14px);
-  backdrop-filter: saturate(140%) blur(14px);
+  background: var(--color-accent);
 }
 
+/* On the blue bar the shared tokens turn into their light-on-blue values, so every control in it (chip, language
+   switch, nav) works without rules of its own; the menu that drops from it is paper again. */
 .sh-inner {
+  --color-text: #ffffff;
+  --color-text-muted: #dbe2fb;
+  --color-accent: #ffffff;
+  --color-accent-mid: #9fb0f2;
+  --color-accent-bg: rgba(255, 255, 255, 0.16);
+  --color-on-accent: #1d3fd0;
+  --color-surface-2: transparent;
+  --color-surface-3: rgba(255, 255, 255, 0.14);
+  --color-surface-4: rgba(255, 255, 255, 0.3);
+  --color-border: #9fb0f2;
+  --color-hairline-strong: #9fb0f2;
+  --focus-ring: var(--focus-ring-width) solid #ffffff;
+  color: var(--color-text);
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -53,23 +65,20 @@
   flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 6px 14px -6px rgba(0, 0, 0, 0.7);
 }
 .sh-brand-word {
   display: none;
   font-family: var(--font-display);
-  font-size: 1.45rem;
-  font-weight: 650;
+  font-size: 1.2rem;
+  font-weight: var(--display-weight);
   line-height: 1;
-  letter-spacing: 0.01em;
+  letter-spacing: var(--display-tracking);
   white-space: nowrap;
   /* The wordmark (not the link: its keyboard ring must not be clipped) gives way first. */
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.sh-brand-word span { color: var(--color-gold); }
 
 /* ── Primary navigation (desktop / tablet) ── */
 .sh-nav {
@@ -103,7 +112,7 @@
   cursor: pointer;
   transition: color var(--dur-1) ease, background-color var(--dur-1) ease;
 }
-.sh-nav-link:hover { background: rgba(255, 255, 255, 0.055); color: var(--color-text); }
+.sh-nav-link:hover { background: var(--color-surface-3); color: var(--color-text); }
 .sh-nav-link.is-active { color: var(--color-text); }
 .sh-nav-link::after {
   content: "";
@@ -111,7 +120,7 @@
   inset: auto 8px 3px;
   height: 2px;
   border-radius: 2px;
-  background: var(--color-gold);
+  background: var(--color-accent);
   transform: scaleX(0);
   transition: transform var(--dur-2) var(--ease-out);
 }
@@ -143,11 +152,11 @@
   font-variant-numeric: tabular-nums;
   text-decoration: none;
 }
-.sh-streak:hover { background: rgba(255, 255, 255, 0.055); color: var(--color-text); }
-.sh-streak.is-lit { color: var(--color-gold); }
+.sh-streak:hover { background: var(--color-surface-3); color: var(--color-text); }
+.sh-streak.is-lit { color: var(--color-accent); }
 .sh-streak.is-risk { box-shadow: inset 0 0 0 1px var(--color-dubious); }
 .sh-streak .ui-icon { flex: none; }
-.sh-streak.is-lit .ui-icon { fill: rgba(221, 167, 52, 0.22); }
+.sh-streak.is-lit .ui-icon { fill: rgba(255, 255, 255, 0.3); }
 
 .sh-icon-btn {
   display: inline-grid;
@@ -160,8 +169,8 @@
   text-decoration: none;
   transition: color var(--dur-1) ease, background-color var(--dur-1) ease;
 }
-.sh-icon-btn:hover { background: rgba(255, 255, 255, 0.07); color: var(--color-text); }
-.sh-icon-btn.is-active { color: var(--color-gold); }
+.sh-icon-btn:hover { background: var(--color-surface-3); color: var(--color-text); }
+.sh-icon-btn.is-active { color: var(--color-accent); }
 
 /* ── Profile chip and popover ── */
 .sh-profile { position: relative; }
@@ -182,8 +191,8 @@
   cursor: pointer;
   transition: border-color var(--dur-1) ease, background-color var(--dur-1) ease;
 }
-.sh-profile-chip:hover { border-color: var(--color-gold-dim); background: var(--color-surface-3); }
-.sh-profile-chip[aria-expanded="true"] { border-color: var(--color-gold); }
+.sh-profile-chip:hover { border-color: var(--color-accent-mid); background: var(--color-surface-3); }
+.sh-profile-chip[aria-expanded="true"] { border-color: var(--color-accent); }
 .sh-profile-text { display: none; min-width: 0; gap: 1px; }
 .sh-profile-name {
   display: block;
@@ -213,10 +222,23 @@
   background: var(--color-surface-4);
   overflow: hidden;
 }
-.sh-xp-bar { display: block; height: 100%; border-radius: 3px; background: var(--gold-gradient); }
+.sh-xp-bar { display: block; height: 100%; border-radius: 3px; background: var(--color-accent); }
 .sh-profile-caret { display: none; color: var(--color-text-muted); padding-right: 4px; }
 
 .sh-pop {
+  --color-text: #12151c;
+  --color-text-muted: #4c5363;
+  --color-accent: #1d3fd0;
+  --color-accent-mid: #6c83e2;
+  --color-accent-bg: #e6ebfd;
+  --color-on-accent: #ffffff;
+  --color-surface-2: #ffffff;
+  --color-surface-3: #e0e4ee;
+  --color-surface-4: #c9cfdd;
+  --color-border: #747c8e;
+  --color-hairline-strong: #b4bbc9;
+  --focus-ring: var(--focus-ring-width) solid var(--color-info);
+  color: var(--color-text);
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
@@ -235,8 +257,6 @@
   color: var(--color-text-muted);
   font-size: var(--text-xs);
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 .sh-pop-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .sh-pop-row {
@@ -256,11 +276,11 @@
   transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease;
 }
 .sh-pop-row:hover { background: var(--color-surface-3); border-color: var(--color-hairline-strong); }
-.sh-pop-row.is-active { border-color: var(--color-gold-dim); background: var(--color-gold-bg); }
+.sh-pop-row.is-active { border-color: var(--color-accent-mid); background: var(--color-accent-bg); }
 .sh-pop-who { display: grid; flex: 1 1 auto; min-width: 0; }
 .sh-pop-name { overflow: hidden; font-size: var(--text-md); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .sh-pop-level { color: var(--color-text-muted); font-size: var(--text-sm); }
-.sh-pop-check { display: inline-flex; color: var(--color-gold); }
+.sh-pop-check { display: inline-flex; color: var(--color-accent); }
 .sh-pop-xp { margin: var(--space-3) var(--space-2) 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 .sh-pop-actions {
   display: flex;
@@ -298,7 +318,7 @@
   cursor: pointer;
 }
 .sh-more-item:hover { background: var(--color-surface-3); border-color: var(--color-border-mid); }
-.sh-more-icon { display: inline-grid; color: var(--color-gold); }
+.sh-more-icon { display: inline-grid; color: var(--color-accent); }
 .sh-more-label { flex: 1 1 auto; }
 .sh-more-go { display: inline-grid; color: var(--color-text-muted); }
 
@@ -316,7 +336,6 @@ body[data-screen="game"] .sh-banner-region { display: none; }
   gap: var(--space-2) var(--space-3);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-dubious-bd);
-  border-left: 4px solid var(--color-dubious);
   border-radius: var(--radius-lg);
   background: var(--color-dubious-bg);
   color: var(--color-text);
@@ -379,6 +398,7 @@ body[data-screen="game"] .sh-banner-region { display: none; }
   .sh-profile-caret { display: none; }
   .sh-profile-chip { padding: 3px; }
   .sh-inner { gap: var(--space-2); }
+  .sh-brand { gap: 6px; }
   .sh-right { gap: var(--space-2); }
 
   /* The popover becomes a card under the header, as wide as the screen allows. */
@@ -398,9 +418,7 @@ body[data-screen="game"] .sh-banner-region { display: none; }
     grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: 0 max(4px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px));
     border-top: 1px solid var(--color-hairline-strong);
-    background: rgba(9, 16, 25, 0.94);
-    -webkit-backdrop-filter: saturate(140%) blur(16px);
-    backdrop-filter: saturate(140%) blur(16px);
+    background: var(--color-surface);
   }
   .sh-tab {
     flex-direction: column;
@@ -423,11 +441,11 @@ body[data-screen="game"] .sh-banner-region { display: none; }
     width: 28px;
     height: 3px;
     border-radius: 0 0 3px 3px;
-    background: var(--color-gold);
+    background: var(--color-accent);
     transform: translateX(-50%) scaleX(0);
     transition: transform var(--dur-2) var(--ease-out);
   }
-  .sh-tab.is-active { color: var(--color-gold); }
+  .sh-tab.is-active { color: var(--color-accent); }
   .sh-tab.is-active::before { transform: translateX(-50%) scaleX(1); }
   .sh-tab:hover { background: transparent; }
   .sh-tab .sh-nav-icon { position: relative; }
@@ -471,7 +489,7 @@ body[data-screen="game"] .sh-banner-region { display: none; }
    any width from there up. */
 @media (max-width: 719px) {
   @container sh (min-width: 24rem) {
-    .sh-brand-word { display: inline; font-size: 1.3rem; }
+    .sh-brand-word { display: inline; font-size: 1.08rem; }
   }
 }
 @container sh (min-width: 24rem) {
@@ -488,15 +506,13 @@ html:not([data-returning]) body:not([data-shell]) .sh-header {
   inset: 0 0 auto;
   border-bottom-color: transparent;
   background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 body[data-shell="minimal"] .sh-nav,
 body[data-shell="minimal"] .sh-status,
 html:not([data-returning]) body:not([data-shell]) .sh-nav,
 html:not([data-returning]) body:not([data-shell]) .sh-status { display: none; }
 body[data-shell="minimal"] .language-switch,
-html:not([data-returning]) body:not([data-shell]) .language-switch { background: rgba(9, 16, 25, 0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+html:not([data-returning]) body:not([data-shell]) .language-switch { background: transparent; }
 
 /* ── Hidden on the play screen ── */
 body[data-shell="off"] .sh-header,

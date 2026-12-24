@@ -90,7 +90,6 @@
       "home.greet.afternoon": "Buenas tardes, {name}",
       "home.greet.evening": "Buenas noches, {name}",
       "home.greet.anon": "¡Hola! ¿Empezamos?",
-      "home.sub.first": "Elegí cómo querés entrenar. Con tu primera posición empezamos a armar tu progreso.",
       "home.sub.risk": "Tu racha de {n} días depende de que entrenes hoy.",
       "home.sub.risk.one": "Tu racha de 1 día depende de que entrenes hoy.",
       "home.sub.due": "Tenés {n} posiciones para repasar en tu cuaderno de errores.",
@@ -131,23 +130,18 @@
       "home.tile.museum.body": "Datos, hitos y anécdotas del ajedrez.",
       "home.tile.settings.title": "Ajustes",
       "home.tile.settings.body": "Tablero, sonido, reloj y accesibilidad.",
-      "home.daily.eyebrow": "Desafío diario",
       "home.daily.title.pending": "La posición de hoy",
       "home.daily.title.done": "¡Desafío de hoy completado!",
-      "home.daily.body.pending": "Una posición de una partida clásica cada día, sin repetirse durante meses. Encontrá la mejor jugada.",
       "home.daily.body.done": "Tu precisión fue {accuracy}%. Volvé mañana: te espera otra posición.",
-      "home.daily.turn": "Juegan las {side}",
+      "home.daily.ask": "Juegan {side}. ¿Qué harías?",
+      "home.daily.source": "{game}. Jugada {n}.",
       "home.daily.streak": "Racha del desafío: {n} días",
       "home.daily.streak.one": "Racha del desafío: 1 día",
       "home.daily.risk": "Completalo hoy para no perder tu racha de {n} días.",
       "home.daily.risk.one": "Completalo hoy para no perder tu racha de 1 día.",
-      "home.daily.play": "Jugar ahora",
       "home.daily.more": "Seguir con clásicos",
-      "home.daily.done.badge": "Completado",
       "home.first.play": "Jugar la posición de hoy",
-      "home.first.more": "Ver otras formas de entrenar",
       "home.daily.already": "Ya hiciste el desafío de hoy. Mañana te espera otra posición; mientras tanto, practicá con las partidas clásicas.",
-      "home.daily.pending.badge": "Pendiente",
       "home.daily.board": "Posición del desafío diario",
       "home.daily.loading": "Cargando el desafío de hoy",
       "home.daily.error": "No pudimos cargar el desafío de hoy. Revisá tu conexión e intentá de nuevo.",
@@ -191,7 +185,6 @@
       "ld.cta": "Empezar a entrenar",
       "ld.how": "Cómo funciona",
       "ld.assure": "Sin registro obligatorio. Tus datos quedan en tu dispositivo.",
-      "ld.steps.eyebrow": "Cómo funciona",
       "ld.steps.title": "Tres pasos para aprender de cada posición",
       "ld.step": "Paso {n}",
       "ld.step1.title": "Mirá la posición",
@@ -207,13 +200,11 @@
       "ld.step3.days": "{n} d",
       "ld.step3.label": "Volvés a verla",
       "ld.step3.today": "Hoy",
-      "ld.source.eyebrow": "Dos fuentes de posiciones",
       "ld.source.title": "Aprendé de tus partidas y de los maestros",
       "ld.own.title": "Tus propias partidas",
       "ld.own.body": "Traemos tus partidas públicas de Lichess o Chess.com, buscamos dónde te equivocaste y las convertimos en ejercicios a tu medida. Solo se descargan con tu permiso.",
       "ld.classic.title": "Las partidas clásicas",
       "ld.classic.body": "Posiciones clave de grandes partidas de la historia, con la jugada del maestro y el veredicto del motor. Aprendé cómo pensaban.",
-      "ld.private.eyebrow": "Privado por diseño",
       "ld.private.title": "Tu ajedrez es tuyo",
       "ld.private.a.title": "Sin cuenta obligatoria",
       "ld.private.a.body": "Abrís la página y entrenás. No hace falta registrarse; si querés, podés iniciar sesión con Google para sincronizar entre dispositivos.",
@@ -241,7 +232,6 @@
       "home.greet.afternoon": "Good afternoon, {name}",
       "home.greet.evening": "Good evening, {name}",
       "home.greet.anon": "Hello! Shall we start?",
-      "home.sub.first": "Pick how you want to train. Your first position starts building your progress.",
       "home.sub.risk": "Your {n}-day streak depends on training today.",
       "home.sub.risk.one": "Your 1-day streak depends on training today.",
       "home.sub.due": "You have {n} positions to review in your mistake notebook.",
@@ -282,23 +272,18 @@
       "home.tile.museum.body": "Facts, milestones and stories from chess.",
       "home.tile.settings.title": "Settings",
       "home.tile.settings.body": "Board, sound, clock and accessibility.",
-      "home.daily.eyebrow": "Daily challenge",
       "home.daily.title.pending": "Today's position",
       "home.daily.title.done": "Today's challenge is complete!",
-      "home.daily.body.pending": "A position from a classic game every day, with no repeats for months. Find the best move.",
       "home.daily.body.done": "Your accuracy was {accuracy}%. Come back tomorrow: another position is waiting.",
-      "home.daily.turn": "{side} to move",
+      "home.daily.ask": "{side} to move. What would you play?",
+      "home.daily.source": "{game}. Move {n}.",
       "home.daily.streak": "Challenge streak: {n} days",
       "home.daily.streak.one": "Challenge streak: 1 day",
       "home.daily.risk": "Complete it today to keep your {n}-day streak.",
       "home.daily.risk.one": "Complete it today to keep your 1-day streak.",
-      "home.daily.play": "Play now",
       "home.daily.more": "Keep going with classics",
-      "home.daily.done.badge": "Completed",
       "home.first.play": "Play today's position",
-      "home.first.more": "See other ways to train",
       "home.daily.already": "You already played today's challenge. Another position is waiting tomorrow; meanwhile, practice with the classic games.",
-      "home.daily.pending.badge": "Pending",
       "home.daily.board": "Daily challenge position",
       "home.daily.loading": "Loading today's challenge",
       "home.daily.error": "We could not load today's challenge. Check your connection and try again.",
@@ -342,7 +327,6 @@
       "ld.cta": "Start training",
       "ld.how": "How it works",
       "ld.assure": "No sign-up required. Your data stays on your device.",
-      "ld.steps.eyebrow": "How it works",
       "ld.steps.title": "Three steps to learn from every position",
       "ld.step": "Step {n}",
       "ld.step1.title": "See the position",
@@ -358,13 +342,11 @@
       "ld.step3.days": "{n} d",
       "ld.step3.label": "You see it again",
       "ld.step3.today": "Today",
-      "ld.source.eyebrow": "Two sources of positions",
       "ld.source.title": "Learn from your own games and from the masters",
       "ld.own.title": "Your own games",
       "ld.own.body": "We fetch your public games from Lichess or Chess.com, find where you went wrong and turn them into exercises made for you. They are only downloaded with your permission.",
       "ld.classic.title": "The classic games",
       "ld.classic.body": "Key positions from great games in history, with the master's move and the engine's verdict. Learn how they thought.",
-      "ld.private.eyebrow": "Private by design",
       "ld.private.title": "Your chess is yours",
       "ld.private.a.title": "No account required",
       "ld.private.a.body": "Open the page and train. There is nothing you have to sign up for; if you want, you can sign in with Google to sync between devices.",
@@ -742,7 +724,6 @@
 
     const steps = h("section", { class: "ld-section ld-steps", id: "ld-how", "aria-labelledby": "ld-steps-title" },
       h("div", { class: "ld-section-head" },
-        h("p", { class: "t-eyebrow" }, t("ld.steps.eyebrow")),
         h("h2", { class: "ld-h2", id: "ld-steps-title" }, t("ld.steps.title"))),
       h("ol", { class: "ld-step-list" },
         ldStep(1, visual1, t("ld.step1.title"), t("ld.step1.body")),
@@ -751,7 +732,6 @@
 
     const sources = h("section", { class: "ld-section ld-sources", "aria-labelledby": "ld-sources-title" },
       h("div", { class: "ld-section-head" },
-        h("p", { class: "t-eyebrow" }, t("ld.source.eyebrow")),
         h("h2", { class: "ld-h2", id: "ld-sources-title" }, t("ld.source.title"))),
       h("div", { class: "ld-feature-grid" },
         ldFeature("download", t("ld.own.title"), t("ld.own.body")),
@@ -767,7 +747,6 @@
     const privacy = h("section", { class: "ld-section ld-private", "aria-labelledby": "ld-private-title" },
       h("div", { class: "ld-private-panel" },
         h("div", { class: "ld-section-head" },
-          h("p", { class: "t-eyebrow" }, t("ld.private.eyebrow")),
           h("h2", { class: "ld-h2", id: "ld-private-title" }, t("ld.private.title"))),
         h("ul", { class: "ld-private-list" }, privateItems)));
 
@@ -853,7 +832,6 @@
     const stats = data.stats;
     const total = stats ? stats.totalPositions : 0;
     const streak = stats && stats.streak ? stats.streak : null;
-    if (!total) return t("home.sub.first");
     if (streak && streak.atRisk && streak.current > 0) return tCount("home.sub.risk", streak.current);
     if (data.counts.due > 0) return tCount("home.sub.due", data.counts.due);
     return t("home.sub.default");
@@ -881,75 +859,51 @@
     return { title: level.title || "", text, progress: Math.max(0, Math.min(1, level.progress || 0)) };
   }
 
+  // The strip over the question: who is playing and at what level.
   function renderHero(data) {
-    const ui = L().ui;
     const profile = data.profile;
-    const stats = data.stats;
-    const defaultName = t("profile.defaultName");
-    const totalPlayed = stats ? stats.totalPositions : 0;
+    const total = data.stats ? data.stats.totalPositions : 0;
     // Someone who never renamed the default profile and has not played yet is
     // greeted without a name ("Hola, Jugador" would read as a placeholder).
-    const anonymous = !profile || !profile.name || (totalPlayed === 0 && profile.name === defaultName);
+    const anonymous = !profile || !profile.name || (total === 0 && profile.name === t("profile.defaultName"));
     const greeting = anonymous
       ? t("home.greet.anon")
       : t(`home.greet.${greetingPart(new Date().getHours())}`, { name: profile.name });
     const level = levelLine(data);
-    const streak = stats && stats.streak ? stats.streak.current : 0;
-    const total = stats ? stats.totalPositions : 0;
-    const accuracy = stats && stats.overallAccuracy !== null && stats.overallAccuracy !== undefined ? Math.round(stats.overallAccuracy) : null;
-
-    const statNodes = [];
-    statNodes.push(ui.stat({
-      label: t("home.stat.streak"),
-      value: formatNumber(streak),
-      hint: streak === 1 ? t("home.stat.streak.hint.one") : t("home.stat.streak.hint"),
-      icon: "flame",
-      tone: streak > 0 ? "gold" : null,
-    }));
-    if (total > 0) {
-      statNodes.push(ui.stat({ label: t("home.stat.positions"), value: formatNumber(total), icon: "target" }));
-      if (accuracy !== null) statNodes.push(ui.stat({ label: t("home.stat.accuracy"), value: `${accuracy}%`, hint: t("home.stat.accuracy.hint"), icon: "chart" }));
-    }
-
-    // A profile that has not played yet has no level, streak or XP worth a card: the hero is a greeting and ONE
-    // primary action (on a phone that is the whole first screen), and the empty meters appear with the first round.
-    if (!total) {
-      return h("section", { class: "home-hero home-hero-first card card-accent", "aria-labelledby": "home-greeting" },
-        h("div", { class: "home-hero-main" },
-          h("p", { class: "t-eyebrow" }, todayLabel()),
-          h("h1", { class: "home-greeting", id: "home-greeting", "data-screen-title": "" }, greeting),
-          h("p", { class: "home-sub" }, heroSubline(data)),
-          h("div", { class: "home-hero-actions" },
-            h("button", { type: "button", class: "btn btn-primary btn-lg", "data-fkey": "hero-play", onclick: () => { startDaily(); } }, icon("play", { size: 20 }), h("span", { class: "btn-label" }, t("home.first.play"))),
-            h("button", { type: "button", class: "btn btn-ghost btn-lg", "data-fkey": "hero-more", onclick: scrollToModes }, h("span", { class: "btn-label" }, t("home.first.more"))))));
-    }
-
-    return h("section", { class: "home-hero card card-accent", "aria-labelledby": "home-greeting" },
+    return h("section", { class: "home-hero", "aria-labelledby": "home-greeting" },
       h("div", { class: "home-hero-main" },
-        h("p", { class: "t-eyebrow" }, todayLabel()),
-        h("h1", { class: "home-greeting", id: "home-greeting", "data-screen-title": "" }, greeting),
-        h("p", { class: "home-sub" }, heroSubline(data)),
-        h("div", { class: "home-level" },
-          h("div", { class: "home-level-head" },
-            profile ? ui.avatar(profile, { size: 32 }) : null,
-            level.title ? ui.levelBadge(stats.level) : null),
-          ui.progress(level.progress, { size: "lg" }),
-          h("p", { class: "home-level-text" }, level.text))),
-      h("div", { class: "home-stats" }, statNodes));
+        h("h1", { class: "home-greeting", id: "home-greeting", "data-screen-title": "" }, greeting)),
+      total && level.title ? h("p", { class: "home-hero-level" }, level.title) : null);
   }
 
-  // "See other ways to train": brings the mode cards into view and puts the focus on the first one.
-  function scrollToModes() {
-    const slot = homeState.slots && homeState.slots.modes;
-    if (!slot) return;
-    const reduce = L().ui && L().ui.reducedMotion ? L().ui.reducedMotion() : false;
-    try {
-      slot.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    } catch (error) {
-      if (typeof slot.scrollIntoView === "function") slot.scrollIntoView();
-    }
-    const first = typeof slot.querySelector === "function" ? slot.querySelector("button, a[href]") : null;
-    if (first && typeof first.focus === "function") first.focus({ preventScroll: true });
+  // Level, streak and totals. A profile that has not played yet has none of it: the block comes with the first round.
+  function renderStatus(data) {
+    const ui = L().ui;
+    const stats = data.stats;
+    const total = stats ? stats.totalPositions : 0;
+    if (!total) return null;
+    const level = levelLine(data);
+    const streak = stats.streak ? stats.streak.current : 0;
+    const accuracy = stats.overallAccuracy !== null && stats.overallAccuracy !== undefined ? Math.round(stats.overallAccuracy) : null;
+    return h("section", { class: "home-status", "aria-labelledby": "home-status-title" },
+      h("h2", { class: "home-h2", id: "home-status-title" }, t("home.tile.progress.title")),
+      h("div", { class: "home-level" },
+        h("div", { class: "home-level-head" },
+          data.profile ? ui.avatar(data.profile, { size: 32 }) : null,
+          level.title ? ui.levelBadge(stats.level) : null),
+        ui.progress(level.progress, { size: "lg" }),
+        h("p", { class: "home-level-text" }, level.text),
+        h("p", { class: "home-level-text" }, heroSubline(data))),
+      h("div", { class: "home-stats" },
+        ui.stat({
+          label: t("home.stat.streak"),
+          value: formatNumber(streak),
+          hint: streak === 1 ? t("home.stat.streak.hint.one") : t("home.stat.streak.hint"),
+          icon: "flame",
+          tone: streak > 0 ? "gold" : null,
+        }),
+        ui.stat({ label: t("home.stat.positions"), value: formatNumber(total), icon: "target" }),
+        accuracy !== null ? ui.stat({ label: t("home.stat.accuracy"), value: `${accuracy}%`, hint: t("home.stat.accuracy.hint"), icon: "chart" }) : null));
   }
 
   // ----- Daily challenge -----
@@ -1017,14 +971,6 @@
     return run();
   }
 
-  function dailyHead(done) {
-    return h("div", { class: "home-daily-head" },
-      h("p", { class: "t-eyebrow" }, t("home.daily.eyebrow")),
-      done
-        ? h("span", { class: "badge badge-success" }, icon("check", { size: 12 }), t("home.daily.done.badge"))
-        : h("span", { class: "badge badge-gold" }, t("home.daily.pending.badge")));
-  }
-
   function renderDaily(data) {
     const ui = L().ui;
     const state = homeState.daily;
@@ -1033,20 +979,23 @@
     const streakN = status ? status.streak : 0;
 
     if (state.status === "loading" || state.status === "idle") {
-      return h("section", { class: "home-daily card", "aria-busy": "true", "aria-label": t("home.daily.loading") },
+      return h("section", { class: "home-daily", "aria-busy": "true", "aria-label": t("home.daily.loading") },
         h("div", { class: "home-daily-skel" }, ui.skeleton({ kind: "card" }), ui.skeleton({ kind: "title" }), ui.skeleton({ lines: 3 })));
     }
     if (state.status === "error") {
-      return h("section", { class: "home-daily card", "aria-labelledby": "home-daily-title" },
-        dailyHead(false),
+      return h("section", { class: "home-daily is-error", "aria-labelledby": "home-daily-title" },
         h("h2", { class: "home-daily-title", id: "home-daily-title" }, t("home.daily.title.pending")),
-        h("p", { class: "home-daily-body" }, t("home.daily.error")),
-        h("div", { class: "home-daily-actions" },
+        h("div", { class: "home-daily-main" },
+          h("p", { class: "home-daily-body" }, t("home.daily.error")),
           h("button", { type: "button", class: "btn btn-secondary", "data-fkey": "daily-retry", onclick: () => loadDaily(true) }, icon("refresh", { size: 18 }), h("span", { class: "btn-label" }, t("home.retry")))));
     }
 
     const position = state.position;
     const side = sideOfFen(position.fen);
+    const meta = position.meta || {};
+    const Classics = L().Classics;
+    const nameOf = (raw) => (Classics && typeof Classics.displayName === "function" ? Classics.displayName(raw, lang()) : raw);
+    const players = String(meta.players || "").split(" vs ").map((name) => nameOf(name.trim())).join(" – ");
     const board = ui.miniBoard(position.fen, {
       size: 200,
       orientation: side,
@@ -1056,23 +1005,21 @@
     const atRisk = Boolean(status && status.atRisk);
     const body = done
       ? t("home.daily.body.done", { accuracy: status.accuracy === null || status.accuracy === undefined ? "—" : Math.round(status.accuracy) })
-      : t("home.daily.body.pending");
+      : t("home.daily.source", { game: [players, meta.year].filter(Boolean).join(", "), n: meta.moveNumber });
     const notes = [];
-    notes.push(h("li", { class: "home-daily-note" }, icon("flag", { size: 16 }), t("home.daily.turn", { side: t(`ui.side.${side}`) })));
     if (streakText) notes.push(h("li", { class: "home-daily-note" }, icon("flame", { size: 16 }), streakText));
     if (!done && atRisk && streakN > 0) notes.push(h("li", { class: "home-daily-note is-risk" }, icon("alert", { size: 16 }), tCount("home.daily.risk", streakN)));
 
     const actions = done
       ? h("button", { type: "button", class: "btn btn-secondary", "data-fkey": "daily-more", onclick: () => go("classics") }, h("span", { class: "btn-label" }, t("home.daily.more")), icon("arrow-right", { size: 18 }))
-      : h("button", { type: "button", class: "btn btn-primary btn-lg", "data-fkey": "daily-play", onclick: () => { startDaily(); } }, icon("play", { size: 20 }), h("span", { class: "btn-label" }, t("home.daily.play")));
+      : h("button", { type: "button", class: "btn btn-primary btn-lg", "data-fkey": "daily-play", onclick: () => { startDaily(); } }, icon("play", { size: 20 }), h("span", { class: "btn-label" }, t("home.first.play")));
 
-    return h("section", { class: `home-daily card${done ? " is-done" : ""}`, "aria-labelledby": "home-daily-title" },
+    return h("section", { class: `home-daily${done ? " is-done" : ""}`, "aria-labelledby": "home-daily-title" },
+      h("h2", { class: "home-daily-title", id: "home-daily-title" }, done ? t("home.daily.title.done") : t("home.daily.ask", { side: t(`ui.side.${side}`) })),
       h("div", { class: "home-daily-visual" }, board),
       h("div", { class: "home-daily-main" },
-        dailyHead(done),
-        h("h2", { class: "home-daily-title", id: "home-daily-title" }, done ? t("home.daily.title.done") : t("home.daily.title.pending")),
         h("p", { class: "home-daily-body" }, body),
-        h("ul", { class: "home-daily-notes" }, notes),
+        notes.length ? h("ul", { class: "home-daily-notes" }, notes) : null,
         h("div", { class: "home-daily-actions" }, actions)));
   }
 
@@ -1091,10 +1038,10 @@
   function modeCard(options) {
     const { key, iconName, title, body, onClick, extra, tone, disabled } = options;
     if (disabled) {
-      return h("div", { class: "home-mode card card-flat is-disabled", "data-mode": key },
+      return h("div", { class: "home-mode is-disabled", "data-mode": key },
         ...modeCardBody(iconName, title, body, null));
     }
-    return h("button", { type: "button", class: `home-mode card${tone ? ` home-mode-${tone}` : ""}`, "data-mode": key, "data-fkey": `mode-${key}`, onclick: onClick },
+    return h("button", { type: "button", class: `home-mode${tone ? ` home-mode-${tone}` : ""}`, "data-mode": key, "data-fkey": `mode-${key}`, onclick: onClick },
       ...modeCardBody(iconName, title, body, extra || h("span", { class: "home-mode-go", "aria-hidden": "true" }, icon("arrow-right", { size: 20 }))));
   }
 
@@ -1156,7 +1103,7 @@
   }
 
   function tile(id, iconName, title, body) {
-    return h("button", { type: "button", class: "home-tile card", "data-fkey": `tile-${id}`, onclick: () => go(id) },
+    return h("button", { type: "button", class: "home-tile", "data-fkey": `tile-${id}`, onclick: () => go(id) },
       h("span", { class: "home-tile-icon", "aria-hidden": "true" }, icon(iconName, { size: 22 })),
       h("span", { class: "home-tile-title" }, title),
       h("span", { class: "home-tile-body" }, body));
@@ -1196,7 +1143,7 @@
     const factText = fact && Facts && typeof Facts.text === "function" ? quotedText(Facts.text(fact, currentLang), currentLang) : "";
     const category = fact && Facts && typeof Facts.categoryLabel === "function" ? Facts.categoryLabel(fact.cat, currentLang) : "";
     const year = fact && Facts && typeof Facts.formatYear === "function" ? Facts.formatYear(fact, currentLang) : "";
-    const box = h("section", { class: "home-fact card", "aria-labelledby": "home-fact-title" },
+    const box = h("section", { class: "home-fact", "aria-labelledby": "home-fact-title" },
       h("div", { class: "home-fact-head" },
         h("span", { class: "home-fact-icon", "aria-hidden": "true" }, icon("lightbulb", { size: 22 })),
         h("h2", { class: "home-fact-title", id: "home-fact-title" }, t("home.fact.title"))),
@@ -1249,6 +1196,7 @@
 
     const slots = {
       hero: h("div", { class: "home-slot-hero" }, renderHero(data)),
+      status: h("div", { class: "home-slot-status" }, renderStatus(data)),
       daily: h("div", { class: "home-slot-daily" }, renderDaily(data)),
       modes: h("div", { class: "home-slot-modes" }, renderModes(data)),
       tiles: h("div", { class: "home-slot-tiles" }, renderTiles()),
@@ -1256,8 +1204,9 @@
     };
     homeState.slots = slots;
     container.appendChild(h("div", { class: "home" },
-      slots.hero,
-      h("div", { class: "home-main" }, slots.daily, slots.modes),
+      h("div", { class: "home-top" }, slots.hero, slots.daily),
+      slots.modes,
+      data.stats && data.stats.totalPositions ? slots.status : null,
       slots.tiles,
       slots.fact));
     if (hadFocus) restoreFocus(hadFocus);

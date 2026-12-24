@@ -381,7 +381,7 @@ test("miniBoard: highlights, arrows, coordinates, theme, invalid input", () => {
   const evilTheme = ui.miniBoard(START_FEN, { theme: 'x" onload="alert(1)' });
   assert.strictEqual(evilTheme.getAttribute("data-board-theme"), null);
   const unsafeArrow = ui.miniBoard(START_FEN, { arrows: [{ from: "e2", to: "e4", color: "red; x:url(a)" }] });
-  assert.strictEqual(findAll(unsafeArrow, byClass("mb-arrow"))[0].style.props["--mb-c"], "var(--color-gold)");
+  assert.strictEqual(findAll(unsafeArrow, byClass("mb-arrow"))[0].style.props["--mb-c"], "var(--color-accent)");
   const invalid = ui.miniBoard("not a fen");
   assert.strictEqual(findAll(invalid, byClass("mb-sq")).length, 64);
   assert.strictEqual(findAll(invalid, byClass("mb-piece")).length, 0);

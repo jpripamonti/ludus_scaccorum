@@ -82,7 +82,6 @@
   const TEXT = {
     es: {
       "settings.title": "Ajustes",
-      "settings.eyebrow": "Preferencias",
       "settings.heading": "Ajustes",
       "settings.sub": "Todo se guarda en este dispositivo y se aplica al instante, sin botón de guardar.",
       "settings.ui.nav": "Secciones de Ajustes",
@@ -248,7 +247,6 @@
     },
     en: {
       "settings.title": "Settings",
-      "settings.eyebrow": "Preferences",
       "settings.heading": "Settings",
       "settings.sub": "Everything is saved on this device and applies instantly, with no save button.",
       "settings.ui.nav": "Settings sections",
@@ -539,7 +537,7 @@
   function controlKind(spec) {
     if (!spec) return "none";
     if (spec.type === "boolean") return "switch";
-    if (spec.type === "enum") return Array.isArray(spec.options) && spec.options.length > 6 ? "select" : "tiles";
+    if (spec.type === "enum") return Array.isArray(spec.options) && spec.options.length > 7 ? "select" : "tiles";
     if (spec.type === "number") {
       const span = Number(spec.max) - Number(spec.min);
       const step = Number(spec.step) > 0 ? Number(spec.step) : 1;
@@ -1072,7 +1070,7 @@
   function buildBoardPreview() {
     const ui = L().ui;
     const values = snapshot();
-    const theme = values["board.theme"] || "walnut";
+    const theme = values["board.theme"] || "diagram";
     const spec = specOf("board.theme");
     const themeName = optionLabel(spec, theme);
     const highlight = [];
@@ -1848,7 +1846,6 @@
 
     el.appendChild(h("div", { class: "page settings-page" },
       h("header", { class: "settings-head" },
-        h("p", { class: "t-eyebrow settings-kicker" }, t("settings.eyebrow")),
         h("h1", { class: "screen-title settings-title", "data-screen-title": "", tabindex: "-1" }, t("settings.heading")),
         h("p", { class: "screen-sub settings-sub" }, t("settings.sub"))),
       schema.length ? buildSummary() : null,

@@ -91,14 +91,7 @@ function run(options = {}) {
   assert.ok(!root.hasAttribute("data-returning"), "a first visit is not flagged as returning");
   assert.ok(!root.hasAttribute("data-framed") && !root.hasAttribute("data-unsupported"));
   assert.strictEqual(body.children.length, 0, "no notice on a supported, unframed page");
-  // The hero photograph is preloaded for first-time visitors only, one link per layout (phone / desktop), via media.
-  assert.strictEqual(head.children.length, 2, "two preload links (phone and desktop candidates)");
-  head.children.forEach((link) => {
-    assert.strictEqual(link.rel, "preload");
-    assert.strictEqual(link.as, "image");
-    assert.ok(/^\((min|max)-width: \d+px\)$/.test(link.media), "each preload is tied to a media query");
-    assert.ok(/maestro.*\.webp 1x/.test(link.getAttribute("imagesrcset")), "density descriptors mirror css/home.css");
-  });
+  assert.strictEqual(head.children.length, 0, "the boot script requests nothing by itself");
 }
 
 // ---------- a returning visitor ----------
@@ -106,7 +99,7 @@ function run(options = {}) {
 {
   const { root, head } = run({ stored: { "ludus.seen.v1": "1" } });
   assert.ok(root.hasAttribute("data-returning"), "ludus.seen.v1 flags a returning visitor");
-  assert.strictEqual(head.children.length, 0, "a returning visitor never requests the hero photograph");
+  assert.strictEqual(head.children.length, 0, "and nothing for a returning visitor either");
   ["0", "false", "null", ""].forEach((value) => {
     assert.ok(!run({ stored: { "ludus.seen.v1": value } }).root.hasAttribute("data-returning"), `the stored value ${JSON.stringify(value)} is not a visit`);
   });
@@ -288,12 +281,9 @@ function run(options = {}) {
   ["html[data-returning] body:not([data-screen]) #landing-screen", "html[data-framed] body > :not(#boot-notice)", "html[data-unsupported] body > :not(#boot-notice)"].forEach((selector) => {
     assert.ok(css.includes(selector), `css/system.css reacts to the flag: ${selector}`);
   });
-  // The hero variants boot.js preloads are the ones the stylesheet uses.
-  const home = fs.readFileSync(path.join(repoRoot, "css", "home.css"), "utf8");
-  ["maestro-1280.webp", "maestro-2000.webp", "maestro.webp"].forEach((file) => {
-    assert.ok(source.includes(file) && home.includes(file), `${file} is referenced by boot.js and css/home.css`);
-    assert.ok(fs.existsSync(path.join(repoRoot, "assets", "landing", file)), `${file} exists`);
-  });
+  // The landing's diagram: lazy, so a returning visitor (whose landing is never displayed) does not download it.
+  assert.ok(/<img class="ld-hero-board" src="assets\/landing\/board\.svg"[^>]*loading="lazy"/.test(html));
+  assert.ok(fs.existsSync(path.join(repoRoot, "assets", "landing", "board.svg")));
 }
 
 console.log("boot tests passed");

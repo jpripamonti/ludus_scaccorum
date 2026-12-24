@@ -17,13 +17,13 @@ final class SafeAreaContainerViewController: UIViewController {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    override var childForStatusBarStyle: UIViewController? { content }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent } // white on the blue bar
     override var childForStatusBarHidden: UIViewController? { content }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor(red: 11 / 255, green: 17 / 255, blue: 24 / 255, alpha: 1) // --bg of the page
-        overrideUserInterfaceStyle = .dark // the page is always dark: keyboard and share sheet match it
+        view.backgroundColor = UIColor(red: 29 / 255, green: 63 / 255, blue: 208 / 255, alpha: 1) // --color-accent, the blue of the header
+        overrideUserInterfaceStyle = .light // the page is always light: keyboard and share sheet match it
         addChild(content)
         content.view.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(content.view)

@@ -71,7 +71,7 @@
   }
 
   const SCHEMA = Object.freeze([
-    entry("board", "board.theme", "enum", "walnut", { options: ["walnut", "classic", "ocean", "forest", "slate", "contrast"] }),
+    entry("board", "board.theme", "enum", "diagram", { options: ["diagram", "walnut", "classic", "ocean", "forest", "slate", "contrast"] }),
     entry("board", "board.coords", "boolean", true),
     entry("board", "board.legalDots", "boolean", true),
     entry("board", "board.lastMove", "boolean", true),
@@ -248,7 +248,7 @@
 
   const OPTION_TEXT = {
     "board.theme": {
-      walnut: ["Nogal", "Walnut"], classic: ["Clásico", "Classic"], ocean: ["Océano", "Ocean"],
+      diagram: ["Diagrama", "Diagram"], walnut: ["Nogal", "Walnut"], classic: ["Clásico", "Classic"], ocean: ["Océano", "Ocean"],
       forest: ["Bosque", "Forest"], slate: ["Pizarra", "Slate"], contrast: ["Alto contraste", "High contrast"],
     },
     "board.animation": { auto: ["Automática", "Automatic"], on: ["Activada", "On"], off: ["Desactivada", "Off"] },

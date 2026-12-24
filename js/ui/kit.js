@@ -704,7 +704,7 @@
 
   const FILES = "abcdefgh";
   const PIECE_ORDER = "KQRBNP";
-  const ARROW_COLORS = { best: "var(--color-perfect)", user: "var(--color-good)", game: "var(--color-brilliant)", warn: "var(--color-dubious)", bad: "var(--color-blunder)", gold: "var(--color-gold)" };
+  const ARROW_COLORS = { best: "var(--color-perfect)", user: "var(--color-good)", game: "var(--color-brilliant)", warn: "var(--color-dubious)", bad: "var(--color-blunder)", gold: "var(--color-accent)" };
 
   // Returns { board: [{ file, rank, piece }], turn } or null. Only the first two
   // FEN fields matter for drawing; anything malformed gives null.

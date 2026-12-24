@@ -96,9 +96,9 @@
         var box = document.createElement("div");
         box.id = "boot-notice";
         box.setAttribute("role", kind === "framed" ? "note" : "alert");
-        box.style.cssText = "box-sizing:border-box;max-width:36rem;margin:0 auto;padding:48px 20px;color:#e5e8ec;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:center";
+        box.style.cssText = "box-sizing:border-box;max-width:36rem;margin:0 auto;padding:48px 20px;color:#12151c;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-align:center";
         var title = document.createElement("h1");
-        title.style.cssText = "margin:0 0 12px;font-size:22px;line-height:1.25;color:#dda734";
+        title.style.cssText = "margin:0 0 12px;font-size:22px;line-height:1.25;color:#1d3fd0";
         title.appendChild(document.createTextNode(copy[kind + "Title"]));
         var body = document.createElement("p");
         body.style.cssText = "margin:0 0 20px";
@@ -110,7 +110,7 @@
           a.href = link;
           a.target = "_blank";
           a.rel = "noopener";
-          a.style.cssText = "display:inline-block;padding:12px 20px;border-radius:10px;background:#dda734;color:#1f1401;font-weight:700;text-decoration:none";
+          a.style.cssText = "display:inline-block;padding:12px 20px;border-radius:10px;background:#d4331c;color:#ffffff;font-weight:700;text-decoration:none";
           a.appendChild(document.createTextNode(copy.framedLink));
           box.appendChild(a);
         }
@@ -148,28 +148,6 @@
     }, 12000);
   }
 
-  // A first-time visitor's largest paint is the landing photograph, which the stylesheet only discovers late (it is a
-  // CSS background); start fetching it now. The candidates and media queries repeat css/home.css (.ld-hero-bg), so the
-  // preload is the very request the stylesheet will make. Returning visitors never see the hero: no request at all.
-  function preloadHero() {
-    var base = "assets/landing/";
-    var sets = [
-      ["(min-width: 900px)", base + "maestro-2000.webp", base + "maestro-2000.webp 1x, " + base + "maestro.webp 2x"],
-      ["(max-width: 899px)", base + "maestro-1280.webp", base + "maestro-1280.webp 1x, " + base + "maestro-2000.webp 2x, " + base + "maestro.webp 3x"]
-    ];
-    for (var i = 0; i < sets.length; i += 1) {
-      var link = document.createElement("link");
-      link.rel = "preload";
-      link.as = "image";
-      link.type = "image/webp";
-      link.media = sets[i][0];
-      link.href = sets[i][1];
-      link.setAttribute("imagesrcset", sets[i][2]);
-      link.setAttribute("fetchpriority", "high");
-      document.head.appendChild(link);
-    }
-  }
-
   // ---- Browser baseline ---------------------------------------------------
   var supported = false;
   try {
@@ -179,7 +157,5 @@
   if (!supported) {
     flag("unsupported");
     showNotice("unsupported", "");
-  } else if (!returning) {
-    try { preloadHero(); } catch (error) { /* an optimisation only */ }
   }
 })();

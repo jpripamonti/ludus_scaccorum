@@ -65,7 +65,7 @@ const RESULT_TIMEOUT_MS = 60000;
 const MATE_FEN = "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4";
 const PROMO_FEN = "7k/P7/8/8/8/8/8/K7 w - - 0 1";
 const CASTLE_FEN = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1";
-const THEMES = ["walnut", "classic", "ocean", "forest", "slate", "contrast"];
+const THEMES = ["diagram", "walnut", "classic", "ocean", "forest", "slate", "contrast"];
 
 // ---------- helpers ----------
 
@@ -533,12 +533,12 @@ async function settingsScenario(browser) {
   assert.ok(await page.locator("#board .bd-can-drag").count() > 0, "live: drag is back");
   step("theme (board.theme) changes the squares at once");
   const dark = () => page.evaluate(() => getComputedStyle(document.querySelector('#board [data-square="a1"]')).backgroundColor);
-  const walnut = await dark();
+  const first = await dark();
   await setSetting(page, "board.theme", "ocean");
-  assert.notStrictEqual(await dark(), walnut);
+  assert.notStrictEqual(await dark(), first);
   assert.strictEqual(await page.evaluate(() => document.documentElement.getAttribute("data-board-theme")), "ocean");
-  await setSetting(page, "board.theme", "walnut");
-  assert.strictEqual(await dark(), walnut);
+  await setSetting(page, "board.theme", "diagram");
+  assert.strictEqual(await dark(), first);
   step("last move (board.lastMove) off removes the wash");
   await square(page, "h5").click();
   await square(page, "f7").click();
