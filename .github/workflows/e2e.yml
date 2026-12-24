@@ -57,7 +57,8 @@ permissions:
 
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    # Fixed on purpose: Playwright 1.56.1 has no Chromium for newer Ubuntu images.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Checkout
