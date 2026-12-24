@@ -668,7 +668,7 @@ test("reading room: the real carousel starts, restarts on a topic, stops on leav
   q(root, ".rd-next").click();
   assert.strictEqual(text(q(root, ".museum-room-counter")), "Fact 2 of 126");
   // A topic restarts it with that category only.
-  const mind = findAll(root, (n) => n.getAttribute("data-cat") === "mind")[0];
+  const mind = findAll(root, (n) => n.tagName.toLowerCase() === "button" && n.getAttribute("data-cat") === "mind")[0];
   const before = controller();
   mind.click();
   assert.notStrictEqual(controller(), before, "a new carousel");
@@ -733,7 +733,7 @@ test("language: every tab is redrawn in place and keeps its state", async () => 
   Ludus.Screens.museum.mount(el);
   Ludus.router.show("museum", { tab: "curiosities" });
   const root = () => panel(el, "curiosities");
-  findAll(root(), (n) => n.getAttribute("data-cat") === "rules")[0].click();
+  findAll(root(), (n) => n.tagName.toLowerCase() === "button" && n.getAttribute("data-cat") === "rules")[0].click();
   Ludus.i18n.setLanguage("en", { persist: false });
   assert.ok(text(el).includes("History and curiosities"));
   assert.strictEqual(tabButton(el, "curiosities").getAttribute("aria-selected"), "true");
