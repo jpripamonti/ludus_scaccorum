@@ -9,6 +9,10 @@ Stockfish under GPL-3.0-or-later, like the website.
    Run it again after any change to the web files.
 2. Open `ios/App/App.xcodeproj`, scheme `App`, and run. For a real iPhone write your team in
    `ios/local.xcconfig` (git-ignored): `DEVELOPMENT_TEAM = <team id>`.
+3. Or install it from the command line, with the Mac unlocked (locked, `xcodebuild` cannot read the Apple account and says
+   "No Accounts"). `<udid>` comes from `xcrun devicectl list devices`:
+   `xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination "id=<udid>" -derivedDataPath <dir> -allowProvisioningUpdates DEVELOPMENT_TEAM=<team id> build`,
+   then `xcrun devicectl device install app --device <udid> <dir>/Build/Products/Release-iphoneos/App.app`.
 
 There is no npm dependency: Xcode fetches Capacitor through Swift Package Manager. Its version is pinned in
 `ios/App/CapApp-SPM/Package.swift` (8.7.2: on 2026-12-24 version 9 had no Swift package yet).
