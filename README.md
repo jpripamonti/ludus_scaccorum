@@ -1,4 +1,4 @@
-# Ludus Scaccorum
+# Black Pawn
 
 A chess **trainer** for one or two people. You are shown a position, you play the move you think is best, and you are scored by how close your move is to the engine's best move: the closer, the more points; the further, the fewer. Positions come from your own Lichess / Chess.com games (where you actually went wrong), from a library of classic games, from a spaced-repetition notebook of your past mistakes, and from a daily challenge.
 

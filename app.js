@@ -273,7 +273,7 @@ const CHESSCOM_DOWNLOAD_BUDGET_MS = 75000;
 const SUPPORTED_LANGUAGES = ["es", "en"];
 const TRANSLATIONS = {
   es: {
-    "meta.title": "Ludus Scaccorum - Entrenamiento de Errores",
+    "meta.title": "Black Pawn - Entrenamiento de Errores",
     "landing.description": "Entrená cálculo, evaluación y toma de decisiones encontrando mejores jugadas en posiciones reales.",
     "buttons.start": "Empezar",
     "buttons.backHome": "Volver al inicio",
@@ -565,7 +565,7 @@ const TRANSLATIONS = {
     "difficulty.high": "alta",
   },
   en: {
-    "meta.title": "Ludus Scaccorum - Mistake Training",
+    "meta.title": "Black Pawn - Mistake Training",
     "landing.description": "Train calculation, evaluation, and decision-making by finding better moves in real positions.",
     "buttons.start": "Start",
     "buttons.backHome": "Back to home",
@@ -10440,12 +10440,12 @@ function registerPwaText() {
     if (!i18n || typeof i18n.register !== "function") return;
     i18n.register({
       es: {
-        "pwa.update.ready": "Hay una versión nueva de Ludus Scaccorum lista.",
+        "pwa.update.ready": "Hay una versión nueva de Black Pawn lista.",
         "pwa.update.reload": "Recargar",
         "pwa.offline.ready": "Lista para usar sin conexión (el motor fuerte se guarda la primera vez que jugás con conexión).",
       },
       en: {
-        "pwa.update.ready": "A new version of Ludus Scaccorum is ready.",
+        "pwa.update.ready": "A new version of Black Pawn is ready.",
         "pwa.update.reload": "Reload",
         "pwa.offline.ready": "Ready to use offline (the full engine is saved the first time you play online).",
       },

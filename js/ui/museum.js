@@ -1213,10 +1213,10 @@
     });
   }
 
-  // The tab title names the section the person is reading ("Escuela de ajedrez - Historia - Ludus Scaccorum"); the router only knows the screen
+  // The tab title names the section the person is reading ("Escuela de ajedrez - Historia - Black Pawn"); the router only knows the screen
   // (QA A11Y-024, WCAG 2.4.2). Only while the screen is showing, so a hidden museum never rewrites another screen's title.
   function docTitleFor(tab, label, screenTitle) {
-    return [label, screenTitle, "Ludus Scaccorum"].filter(Boolean).join(" - ");
+    return [label, screenTitle, "Black Pawn"].filter(Boolean).join(" - ");
   }
 
   function syncDocTitle() {
@@ -1430,7 +1430,7 @@
   }
 
   const screen = {
-    // Router title (an i18n key): "Historia - Ludus Scaccorum".
+    // Router title (an i18n key): "Historia - Black Pawn".
     titleKey: "museum.title",
     title: "museum.title",
     mount(container) {

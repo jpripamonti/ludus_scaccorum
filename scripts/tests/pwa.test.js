@@ -173,7 +173,7 @@ test("a build waiting at load time: the prompt, and the swap only after the pers
   // English.
   const en = boot({ container: fakeContainer({ controller: worker("activated"), waiting: worker("installed") }), language: "en" });
   await en.fire();
-  ok(/new version of Ludus Scaccorum is ready/.test(en.toasts[0].message));
+  ok(/new version of Black Pawn is ready/.test(en.toasts[0].message));
   eq(en.toasts[0].options.action.label, "Reload");
 });
 

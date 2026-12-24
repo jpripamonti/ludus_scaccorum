@@ -227,7 +227,7 @@ const scenarios = {
     const versions = await page.evaluate(() => [...document.querySelectorAll("script[src],link[rel=stylesheet]")].map((el) => (el.getAttribute("src") || el.getAttribute("href")).match(/\?v=([a-f0-9]+)/)?.[1]));
     assert.ok(versions.every((version) => version === A.version), "every script and stylesheet is build A's");
     const toast = await waitForToast(page, /versión nueva/i);
-    assert.ok(/Ludus Scaccorum/.test(toast));
+    assert.ok(/Black Pawn/.test(toast));
     caches = await cacheState(page);
     assert.ok(caches[`ludus-scaccorum-static-${A.version}`] && caches[`ludus-scaccorum-static-${B.version}`], "both builds are in Cache Storage while B waits");
     const shellB = await page.evaluate(async (name) => (await (await (await caches.open(name)).match("./index.html")).text()).match(/name="ludus-version" content="([a-f0-9]+)"/)[1], `ludus-scaccorum-static-${B.version}`);

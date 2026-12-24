@@ -405,7 +405,7 @@ async function museumScenario(browser) {
     await page.locator("#museum-tab-school").click();
     let now = await where();
     assert.strictEqual(now.tab, "school");
-    assert.match(now.title, /^Chess school - History - Ludus Scaccorum$/, "the tab title names the section");
+    assert.match(now.title, /^Chess school - History - Black Pawn$/, "the tab title names the section");
     assert.strictEqual(now.hash, "#/museum/school");
     await page.goBack();
     await waitFor("museum", "curiosities");
@@ -429,7 +429,7 @@ async function museumScenario(browser) {
     await waitFor("museum", "school");
     assert.strictEqual(await page.locator("#museum-panel-school").isVisible(), true);
     assert.strictEqual(await page.locator("#museum-panel-curiosities").isVisible(), false);
-    assert.strictEqual((await where()).title, "Chess school - History - Ludus Scaccorum");
+    assert.strictEqual((await where()).title, "Chess school - History - Black Pawn");
 
     step("the arrow keys move between tabs and each one is an entry; focus follows Back to the tab that is open");
     await page.locator("#museum-tab-school").focus();
@@ -462,7 +462,7 @@ async function museumScenario(browser) {
     await page.waitForFunction(() => /Escuela de ajedrez/.test(document.title));
     await page.goBack();
     await waitFor("museum", "curiosities");
-    assert.strictEqual((await where()).title, "Curiosidades - Historia - Ludus Scaccorum");
+    assert.strictEqual((await where()).title, "Curiosidades - Historia - Black Pawn");
     assert.match(await page.locator("#museum-tab-curiosities").innerText(), /Curiosidades/);
     await page.evaluate(() => Ludus.i18n.setLanguage("en"));
 

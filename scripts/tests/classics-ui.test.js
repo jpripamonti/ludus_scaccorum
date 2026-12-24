@@ -1326,15 +1326,15 @@ test("tab title: a game page and a history tab name themselves (QA A11Y-024)", a
   Ludus.Screens.classics.mount(el);
   Ludus.router.show("classics");
   await flush();
-  assert.strictEqual(doc.title, "Partidas clásicas - Ludus Scaccorum");
+  assert.strictEqual(doc.title, "Partidas clásicas - Black Pawn");
   Ludus.router.show("classics", { game: "opera-1858" });
   await flush();
-  assert.strictEqual(doc.title, "La Ópera - Partidas clásicas - Ludus Scaccorum", "the game comes first");
+  assert.strictEqual(doc.title, "La Ópera - Partidas clásicas - Black Pawn", "the game comes first");
   Ludus.i18n.setLanguage("en", { persist: false });
   await flush();
-  assert.ok(/ - Classic games - Ludus Scaccorum$/.test(doc.title) && !/^Classic games/.test(doc.title), `the title follows the language: ${doc.title}`);
+  assert.ok(/ - Classic games - Black Pawn$/.test(doc.title) && !/^Classic games/.test(doc.title), `the title follows the language: ${doc.title}`);
   const h = Ludus.Screens.classics.helpers;
-  assert.strictEqual(h.docTitleFor("list", null, "en"), "Classic games - Ludus Scaccorum", "the list view is the plain screen title");
+  assert.strictEqual(h.docTitleFor("list", null, "en"), "Classic games - Black Pawn", "the list view is the plain screen title");
 });
 
 test("degrading: no Ludus.Classics, no Ludus.game, no Ludus.ui: the screen still draws something and never throws", async () => {
@@ -1474,7 +1474,7 @@ test("history: a game page is an entry of the screen; Back and Forward walk the 
   assert.strictEqual(win.entries.length, 3, "opening a game is one more entry");
   deepEq(win.history.state.ludus.sub, { game: "opera-1858", list: 1 }, "marked as opened from the gallery below it");
   assert.strictEqual(win.location.hash, "#/classics/opera-1858", "the entry has its own address");
-  assert.strictEqual(doc.title, "La Ópera - Partidas clásicas - Ludus Scaccorum");
+  assert.strictEqual(doc.title, "La Ópera - Partidas clásicas - Black Pawn");
   // Back: the gallery, the title of the screen, the card that was open is focused again; nothing is written.
   win.history.back();
   advance(5);
@@ -1482,7 +1482,7 @@ test("history: a game page is an entry of the screen; Back and Forward walk the 
   assert.strictEqual(Ludus.router.current(), "classics", "Back stays on the screen");
   assert.strictEqual(screen._state.view, "list");
   assert.strictEqual(cardIds(el).length, LIBRARY_SIZE);
-  assert.strictEqual(doc.title, "Partidas clásicas - Ludus Scaccorum");
+  assert.strictEqual(doc.title, "Partidas clásicas - Black Pawn");
   assert.strictEqual(win.location.hash, "#/classics");
   assert.strictEqual(activeKey(el), "open-opera-1858", "focus is back on the card that was open");
   assert.strictEqual(win.entries.length, 3, "moving through the history writes nothing");
@@ -1501,7 +1501,7 @@ test("history: a game page is an entry of the screen; Back and Forward walk the 
   assert.strictEqual(screen._state.view, "game");
   assert.strictEqual(screen._state.gameId, "opera-1858");
   assert.strictEqual(text(q(el, ".classics-detail-title")), "La Ópera");
-  assert.strictEqual(doc.title, "La Ópera - Partidas clásicas - Ludus Scaccorum");
+  assert.strictEqual(doc.title, "La Ópera - Partidas clásicas - Black Pawn");
   assert.strictEqual(win.location.hash, "#/classics/opera-1858");
   assert.strictEqual(win.entries.length, 3);
   // The page's own "All games" is one step Back (no dead entry stays): the gallery, with the card focused.
@@ -1513,7 +1513,7 @@ test("history: a game page is an entry of the screen; Back and Forward walk the 
   assert.strictEqual(win.entries.length, 3, "and wrote none");
   assert.strictEqual(screen._state.view, "list");
   assert.strictEqual(activeKey(el), "open-opera-1858");
-  assert.strictEqual(doc.title, "Partidas clásicas - Ludus Scaccorum");
+  assert.strictEqual(doc.title, "Partidas clásicas - Black Pawn");
   // Forward returns to the game; the language switch retitles the page and Back still works.
   win.history.forward();
   advance(5);
@@ -1521,12 +1521,12 @@ test("history: a game page is an entry of the screen; Back and Forward walk the 
   assert.strictEqual(screen._state.view, "game");
   Ludus.i18n.setLanguage("en", { persist: false });
   await flush();
-  assert.strictEqual(doc.title, "The Opera Game - Classic games - Ludus Scaccorum");
+  assert.strictEqual(doc.title, "The Opera Game - Classic games - Black Pawn");
   win.history.back();
   advance(5);
   await flush();
   assert.strictEqual(screen._state.view, "list");
-  assert.strictEqual(doc.title, "Classic games - Ludus Scaccorum");
+  assert.strictEqual(doc.title, "Classic games - Black Pawn");
   // Another game from the gallery replaces the forward entry; Back and Forward land on the right ones.
   one(el, byFkey("open-immortal-1851")).dispatch("click", { button: 0 });
   advance(5);
@@ -1599,7 +1599,7 @@ test("history: a game that a route or a typed address opened has no gallery belo
   await flush();
   assert.strictEqual(Ludus.router.current(), "classics");
   assert.strictEqual(screen._state.gameId, "opera-1858", "back on the game the screen was left on");
-  assert.strictEqual(doc.title, "La Ópera - Partidas clásicas - Ludus Scaccorum");
+  assert.strictEqual(doc.title, "La Ópera - Partidas clásicas - Black Pawn");
   assert.strictEqual(win.location.hash, "#/classics/opera-1858", "with its address");
   // The Classics tab on a game page goes back to the gallery and leaves no second gallery entry in the history.
   const at = win.at();

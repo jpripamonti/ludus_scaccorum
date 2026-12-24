@@ -352,7 +352,7 @@ async function dataFlow(browser) {
 
   // export: a real download with a dated name
   const [download] = await Promise.all([page.waitForEvent("download"), page.locator("[data-action=\"export-active\"]").click()]);
-  assert.match(download.suggestedFilename(), /^ludus-scaccorum-ana-maria-\d{4}-\d{2}-\d{2}\.json$/);
+  assert.match(download.suggestedFilename(), /^black-pawn-ana-maria-\d{4}-\d{2}-\d{2}\.json$/);
   const file = path.join(os.tmpdir(), `ludus-e2e-${process.pid}-${Date.now()}.json`);
   await download.saveAs(file);
   const exported = fs.readFileSync(file, "utf8");
@@ -360,7 +360,7 @@ async function dataFlow(browser) {
   assert.strictEqual(doc.kind, "ludus-progress");
   assert.strictEqual(doc.profiles.length, 1);
   assert.strictEqual(doc.profiles[0].data.rounds.length, 5);
-  await page.locator(".toast").filter({ hasText: "Downloaded ludus-scaccorum-ana-maria-" }).waitFor();
+  await page.locator(".toast").filter({ hasText: "Downloaded black-pawn-ana-maria-" }).waitFor();
   step(`export: ${download.suggestedFilename()} (${exported.length} bytes)`);
 
   // wipe (delete all with the typed word), then import the file
@@ -417,7 +417,7 @@ async function dataFlow(browser) {
     assert.strictEqual(await page.locator(".account-import-review").count(), 0);
   };
   await bad("broken.json", "{ nope", /not valid JSON/);
-  await bad("foreign.json", JSON.stringify({ hello: "world" }), /does not look like a Ludus Scaccorum backup/);
+  await bad("foreign.json", JSON.stringify({ hello: "world" }), /does not look like a Black Pawn backup/);
   await bad("newer.json", JSON.stringify({ kind: "ludus-progress", v: 999, profiles: [] }), /newer version|does not look like|contains no profiles/);
   await bad("huge.json", `{"pad":"${"x".repeat(5 * 1024 * 1024 + 10)}"}`, /too large/);
   step("bad files: broken JSON, a foreign JSON, a newer version and an oversized file are explained");

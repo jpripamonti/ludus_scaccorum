@@ -1,4 +1,4 @@
-// Ludus Scaccorum - boot guards. A tiny, synchronous, same-origin classic script
+// Black Pawn - boot guards. A tiny, synchronous, same-origin classic script
 // loaded from <head> BEFORE the stylesheets and the app (CSP: script-src 'self',
 // so no inline script is needed). It runs before the first paint and only sets
 // attributes on <html> that css/system.css and css/shell.css react to:
@@ -71,18 +71,18 @@
 
   var TEXT = {
     es: {
-      unsupportedTitle: "Tu navegador es demasiado viejo para Ludus Scaccorum",
+      unsupportedTitle: "Tu navegador es demasiado viejo para Black Pawn",
       unsupportedBody: "Para entrenar necesitás una versión reciente de Chrome, Edge, Firefox o Safari (Safari 16 o más nuevo, Chrome 105, Firefox 121). Actualizalo y volvé a abrir esta página: tu progreso, si lo hubiera, sigue guardado en este dispositivo.",
-      framedTitle: "Ludus Scaccorum se abre en su propia pestaña",
+      framedTitle: "Black Pawn se abre en su propia pestaña",
       framedBody: "Por seguridad la app no se muestra dentro de otra página.",
-      framedLink: "Abrir Ludus Scaccorum"
+      framedLink: "Abrir Black Pawn"
     },
     en: {
-      unsupportedTitle: "Your browser is too old for Ludus Scaccorum",
+      unsupportedTitle: "Your browser is too old for Black Pawn",
       unsupportedBody: "To train you need a recent version of Chrome, Edge, Firefox or Safari (Safari 16 or newer, Chrome 105, Firefox 121). Update it and open this page again: your progress, if any, is still saved on this device.",
-      framedTitle: "Ludus Scaccorum opens in its own tab",
+      framedTitle: "Black Pawn opens in its own tab",
       framedBody: "For your safety the app is not shown inside another page.",
-      framedLink: "Open Ludus Scaccorum"
+      framedLink: "Open Black Pawn"
     }
   };
 

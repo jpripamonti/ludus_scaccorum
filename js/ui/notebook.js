@@ -1986,7 +1986,7 @@
   }
 
   const screen = {
-    // Router title (an i18n key): "Cuaderno - Ludus Scaccorum".
+    // Router title (an i18n key): "Cuaderno - Black Pawn".
     titleKey: "notebook.title",
     title: "notebook.title",
     mount(container) {

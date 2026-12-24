@@ -700,7 +700,7 @@
 @media (max-width: 719px) {
   .classics { gap: var(--space-6); }
   .classics-quick { grid-template-columns: minmax(0, 1fr); }
-  .classics-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); width: 100%; }
+  .classics-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(min-content, 1fr); gap: var(--space-3); width: 100%; }
   .classics-stat-label { max-width: none; font-size: var(--text-xs); }
   .classics-stat-value { font-size: var(--text-3xl); }
   .classics-card-title { font-size: 1.7rem; }

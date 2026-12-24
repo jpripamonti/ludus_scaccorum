@@ -1,4 +1,4 @@
-# Ludus Scaccorum — architecture and module contract
+# Black Pawn — architecture and module contract
 
 This document is the contract between the modules of the app. It exists so
 that several people (or agents) can build modules in parallel and have them
@@ -7,7 +7,7 @@ change.
 
 ## 1. Product in one paragraph
 
-Ludus Scaccorum is a chess **trainer**. The learner is shown a position, plays
+Black Pawn is a chess **trainer**. The learner is shown a position, plays
 the move they think is best, and is scored by how close that move is to the
 engine's best move: the closer, the more points; the further, the fewer. The
 positions come from (a) the learner's own Lichess / Chess.com games (where they
@@ -1109,7 +1109,7 @@ reading time of a note (`Reader.readingTimeMs`), pauses when the tab is hidden. 
 shuffle -> `startSession({kind:"classic", title, positions, options:{hints}})`; the sentence "you play the master's side..." is on the card.
 The board squares are made non-focusable and the stage is `role=img` with a spoken description of the position.
 QA pass: a load that hangs says so after 6 s ("taking longer than usual") and after 25 s becomes the error state with a retry that re-awaits the same
-`Classics.load()` promise (an in-flight download is never abandoned); `document.title` names the game ("La Ópera - Partidas clásicas - Ludus Scaccorum");
+`Classics.load()` promise (an in-flight download is never abandoned); `document.title` names the game ("La Ópera - Partidas clásicas - Black Pawn");
 every SAN drawn (move list, status, board label) goes through `Ludus.chess.localizeSan` and blurbs / notes through `Ludus.Classics.localizeQuotedMoves`
 (`helpers.shownSan`, `showPly`; the replayed SAN stays English); names and events come from `Ludus.Classics.displayName / displayEvent` (the `names` /
 `events` tables of the data) with local fallback tables only while the data is not loaded (a test keeps them equal to the data); a source link is named by
@@ -1133,7 +1133,7 @@ a year), `curiosities` (category pills with counts, accent-blind search, 24 at a
 `school` (`Concepts.list()`, a miniBoard with the best-move arrow and the move in SAN, "mistakes it helps to avoid" from `Concepts.tags` /
 `Insights.TAGS`, filter by tag) and `room` (`Reader.createCarousel`, created when the tab opens, destroyed when it closes or the screen hides;
 `onlyWhile` keeps it from rotating in the background). `show({ tab })` and the hash `#/museum/<tab>` open a tab. A missing module (Facts,
-Concepts, Insights, Reader, kit) turns that tab into a short notice. `document.title` follows the tab ("Escuela de ajedrez - Historia - Ludus Scaccorum");
+Concepts, Insights, Reader, kit) turns that tab into a short notice. `document.title` follows the tab ("Escuela de ajedrez - Historia - Black Pawn");
 below 18.5 rem of screen width (a 320px phone, or a larger text size: the query is in rem) the four tabs become two rows of two; example moves and moves
 quoted in facts follow the notation setting like the rest (the example move is drawn through `Ludus.chess.localizeSan` and read aloud through `spokenSan`: the drawn
 one is `aria-hidden`, a `.sr-only` span carries the spoken one; the facts of the timeline's "related curiosities" go through `Classics.localizeQuotedMoves`, and the reading room passes it
@@ -1219,7 +1219,7 @@ own `settings.<path>.label|hint|option.<v>` come from `js/settings.js`).
 **account** (`titleKey "account.title"`): profiles as cards (avatar, name, level badge, positions, active marker; create with a name + `Profile.constants.PALETTE`
 colour and an optional switch, rename, switch, delete with the typed name; there is no recolour because `Profile` has no API for it; deleting the last profile
 leaves a fresh empty one through `Profile.ensureActive()`), "Your data" (export through a Blob and `a[download]` named
-`ludus-scaccorum-<name|all-profiles>-YYYY-MM-DD.json`; import through a real file input that is also the drop area: `Profile.importJSON(text, { dryRun: true })`
+`black-pawn-<name|all-profiles>-YYYY-MM-DD.json`; import through a real file input that is also the drop area: `Profile.importJSON(text, { dryRun: true })`
 shows what is in the file, then `merge` (default) or `replace`; errors through `Profile.errorKey`; a 5 MB guard before reading; delete all with a typed word
 (`BORRAR` / `DELETE`) that clears the profiles, the settings, every other `ludus.*` key except the language, the IndexedDB cache of downloaded games and
 the local Google hint; the storage indicator counts the app's own `localStorage` keys), the Google sync card, "Install" and "About".

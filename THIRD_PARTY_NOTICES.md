@@ -67,7 +67,7 @@ Operational requirement: if the fonts are ever replaced or loaded from a remote 
 ## Brand mark and icons
 
 - Files: `assets/brand/logo.svg`, `assets/brand/favicon.svg`, `assets/icons/icon-192.png`, `assets/icons/icon-512.png`, `assets/icons/icon-maskable-512.png`, `assets/icons/apple-touch-icon.png`.
-- Origin: an original mark drawn for this project (a rook inside a laurel wreath, built from plain geometric paths); the PNG icons are rendered from the SVG with Chromium. No third-party artwork or font is embedded in these files (the SVGs contain no text).
+- Origin: an original mark drawn for this project (a crowned, masked pawn, built from plain geometric paths); the PNG icons are rendered from the SVG with Chromium. No third-party artwork or font is embedded in these files (the SVGs contain no text).
 - License: same as the project (GPL-3.0-or-later).
 
 ## Opening names (Lichess chess-openings dataset)

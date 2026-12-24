@@ -141,7 +141,7 @@
       "account.data.lead": "Tu progreso está en este dispositivo. Descargalo cuando quieras: es un archivo que podés cargar en otro dispositivo o guardar como copia de seguridad.",
       "account.storage.title": "Espacio usado",
       "account.storage.used": "Usás {used} de unos {limit} que da el navegador.",
-      "account.storage.aria": "Espacio de almacenamiento usado por Ludus Scaccorum",
+      "account.storage.aria": "Espacio de almacenamiento usado por Black Pawn",
       "account.storage.unavailable": "El almacenamiento del navegador no está disponible (por ejemplo, en una ventana privada): el progreso no se puede guardar.",
       "account.export.title": "Descargar tu progreso",
       "account.export.hint": "El archivo lleva tus jugadas, sesiones, cuaderno y logros. De las partidas que analizaste con tus cuentas de Lichess o Chess.com guarda también los nombres de los jugadores (el tuyo y el de tu rival) y el enlace a cada partida; pensalo antes de compartirlo. No incluye tu cuenta de Google.",
@@ -150,7 +150,7 @@
       "account.export.done": "Descargamos {file}.",
       "account.export.error": "No se pudo generar el archivo.",
       "account.import.title": "Cargar un archivo",
-      "account.import.hint": "Solo archivos .json descargados desde Ludus Scaccorum. Se revisan antes de tocar nada.",
+      "account.import.hint": "Solo archivos .json descargados desde Black Pawn. Se revisan antes de tocar nada.",
       "account.import.drop": "Soltá acá tu archivo de progreso",
       "account.import.drop.or": "o elegilo desde tu dispositivo",
       "account.import.choose": "Elegir un archivo",
@@ -233,7 +233,7 @@
       "account.sync.storedTitle": "Qué se guarda y dónde",
       "account.sync.stored.device": "En este dispositivo: tus perfiles, tu progreso y tus ajustes, en el almacenamiento del navegador.",
       "account.sync.stored.drive": "En tu Google Drive: un solo archivo oculto (ludus-progress-v1.json) en la carpeta privada de esta app, con el progreso del perfil que elijas. Solo esta app puede verlo y no aparece entre tus archivos. Si analizaste partidas de tus cuentas de Lichess o Chess.com, el archivo incluye los nombres de los jugadores (también los de tus rivales) y los enlaces a esas partidas.",
-      "account.sync.stored.nothing": "No se envía nada más a ningún lado: no hay servidor de Ludus Scaccorum, y el permiso de acceso vive solo en la memoria de esta pestaña.",
+      "account.sync.stored.nothing": "No se envía nada más a ningún lado: no hay servidor de Black Pawn, y el permiso de acceso vive solo en la memoria de esta pestaña.",
       "account.sync.stored.merge": "La sincronización une el progreso de tus dispositivos: borrar algo en uno no lo borra en los otros.",
       "account.sync.off.title": "Sincronización con Google",
       "account.sync.off.body": "La sincronización con Google no está disponible en esta versión. Mientras tanto, descargar tu progreso y cargarlo en el otro dispositivo (en «Tus datos», más arriba) lo lleva de un lado al otro.",
@@ -242,14 +242,14 @@
 
       "account.install.title": "Instalar la app",
       "account.install.lead": "Instalada se abre como cualquier app, en su propia ventana y con acceso directo. Después de la primera vez también funciona sin conexión.",
-      "account.install.button": "Instalar Ludus Scaccorum",
+      "account.install.button": "Instalar Black Pawn",
       "account.install.installed": "Ya estás usando la app instalada.",
       "account.install.ios": "En iPhone o iPad: tocá el botón Compartir y elegí «Agregar a pantalla de inicio».",
       "account.install.other": "Tu navegador puede instalarla desde su menú («Instalar app» o «Agregar a la pantalla de inicio») cuando esté disponible.",
       "account.install.accepted": "Listo, se está instalando.",
       "account.install.dismissed": "Sin problema: podés instalarla cuando quieras.",
 
-      "account.about.title": "Acerca de Ludus Scaccorum",
+      "account.about.title": "Acerca de Black Pawn",
       "account.about.lead": "Un entrenador de ajedrez para aprender de tus errores y de las partidas clásicas. Gratis, de código abierto y sin servidor.",
       "account.about.version": "Versión",
       "account.about.version.dev": "desarrollo",
@@ -347,7 +347,7 @@
       "account.data.lead": "Your progress is on this device. Download it whenever you like: it is a file you can load on another device or keep as a backup.",
       "account.storage.title": "Space used",
       "account.storage.used": "You use {used} of about {limit} that the browser allows.",
-      "account.storage.aria": "Storage space used by Ludus Scaccorum",
+      "account.storage.aria": "Storage space used by Black Pawn",
       "account.storage.unavailable": "Browser storage is not available (for example in a private window): progress cannot be saved.",
       "account.export.title": "Download your progress",
       "account.export.hint": "The file holds your moves, sessions, notebook and achievements. For the games you analyzed from your Lichess or Chess.com accounts it also keeps the players' usernames (yours and your opponent's) and a link to each game, so think before sharing it. It does not include your Google account.",
@@ -356,7 +356,7 @@
       "account.export.done": "Downloaded {file}.",
       "account.export.error": "The file could not be created.",
       "account.import.title": "Load a file",
-      "account.import.hint": "Only .json files downloaded from Ludus Scaccorum. They are checked before anything is touched.",
+      "account.import.hint": "Only .json files downloaded from Black Pawn. They are checked before anything is touched.",
       "account.import.drop": "Drop your progress file here",
       "account.import.drop.or": "or pick it from your device",
       "account.import.choose": "Choose a file",
@@ -439,7 +439,7 @@
       "account.sync.storedTitle": "What is stored, and where",
       "account.sync.stored.device": "On this device: your profiles, progress and settings, in the browser's storage.",
       "account.sync.stored.drive": "In your Google Drive: a single hidden file (ludus-progress-v1.json) in this app's private folder, with the progress of the profile you choose. Only this app can see it and it does not show among your files. If you analyzed games from your Lichess or Chess.com accounts, the file includes the players' usernames (your opponents' too) and links to those games.",
-      "account.sync.stored.nothing": "Nothing else is sent anywhere: there is no Ludus Scaccorum server, and the access permission lives only in this tab's memory.",
+      "account.sync.stored.nothing": "Nothing else is sent anywhere: there is no Black Pawn server, and the access permission lives only in this tab's memory.",
       "account.sync.stored.merge": "Sync joins the progress of your devices: deleting something on one does not delete it on the others.",
       "account.sync.off.title": "Sync with Google",
       "account.sync.off.body": "Sync with Google is not available in this version. Meanwhile, downloading your progress and loading it on the other device (under “Your data”, above) moves it from one to the other.",
@@ -448,14 +448,14 @@
 
       "account.install.title": "Install the app",
       "account.install.lead": "Installed, it opens like any app, in its own window with a shortcut. After the first visit it also works without a connection.",
-      "account.install.button": "Install Ludus Scaccorum",
+      "account.install.button": "Install Black Pawn",
       "account.install.installed": "You are already using the installed app.",
       "account.install.ios": "On iPhone or iPad: tap the Share button and choose “Add to Home Screen”.",
       "account.install.other": "Your browser can install it from its menu (“Install app” or “Add to Home screen”) when it is available.",
       "account.install.accepted": "Done, it is being installed.",
       "account.install.dismissed": "No problem: you can install it whenever you like.",
 
-      "account.about.title": "About Ludus Scaccorum",
+      "account.about.title": "About Black Pawn",
       "account.about.lead": "A chess trainer for learning from your mistakes and from classic games. Free, open source and serverless.",
       "account.about.version": "Version",
       "account.about.version.dev": "development",
@@ -533,10 +533,10 @@
     return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, max || 24).replace(/-+$/g, "");
   }
 
-  // "ludus-scaccorum-ana-2026-09-30.json" or "...-all-profiles-...".
+  // "black-pawn-ana-2026-09-30.json" or "...-all-profiles-...".
   function exportFileName(scope, profileName, ts) {
     const middle = scope === "all" ? "all-profiles" : slugify(profileName) || "progress";
-    return `ludus-scaccorum-${middle}-${dateStamp(ts)}.json`;
+    return `black-pawn-${middle}-${dateStamp(ts)}.json`;
   }
 
   function formatBytes(bytes, language) {

@@ -399,7 +399,7 @@ async function deepLinkScenario(browser) {
   await s.page.waitForSelector(`.classics-detail-page[data-game="${GAME}"] .classics-board .square`, { timeout: 10000 });
   assert.strictEqual(await routerCurrent(s.page), "classics");
   assert.match(await visibleText(s.page, ".classics-detail-title"), /Opera Game/);
-  assert.match(await s.page.title(), /Opera Game - Classic games - Ludus Scaccorum/, "the tab title names the game (QA A11Y-024)");
+  assert.match(await s.page.title(), /Opera Game - Classic games - Black Pawn/, "the tab title names the game (QA A11Y-024)");
   step("hashchange to another game and to the plain screen");
   await s.page.evaluate(() => { location.hash = "#/classics/immortal-1851"; });
   await s.page.waitForSelector('.classics-detail-page[data-game="immortal-1851"]');
@@ -449,21 +449,21 @@ async function gameHistoryScenario(browser) {
   await page.locator(`.classics-card-link[data-fkey="open-${GAME}"]`).click();
   await waitFor("game", GAME);
   let now = await where();
-  assert.strictEqual(now.title, "The Opera Game - Classic games - Ludus Scaccorum");
+  assert.strictEqual(now.title, "The Opera Game - Classic games - Black Pawn");
   assert.strictEqual(now.hash, `#/classics/${GAME}`);
   assert.strictEqual(await page.evaluate(() => history.length), lengthBefore + 1, "one entry more");
   await page.goBack();
   await waitFor("list", null);
   await page.waitForSelector(".classics-grid .classics-item");
   now = await where();
-  assert.strictEqual(now.title, "Classic games - Ludus Scaccorum");
+  assert.strictEqual(now.title, "Classic games - Black Pawn");
   assert.strictEqual(now.hash, "#/classics");
   assert.strictEqual(now.focus, `open-${GAME}`, "the card that was open has the focus again");
   await page.goForward();
   await waitFor("game", GAME);
   await page.waitForSelector(".classics-detail .classics-board .square");
   now = await where();
-  assert.strictEqual(now.title, "The Opera Game - Classic games - Ludus Scaccorum");
+  assert.strictEqual(now.title, "The Opera Game - Classic games - Black Pawn");
   assert.strictEqual(now.hash, `#/classics/${GAME}`);
 
   step("the page's own 'All games' is one step Back: no second gallery entry stays behind");
@@ -496,10 +496,10 @@ async function gameHistoryScenario(browser) {
   await page.waitForFunction(() => /^La Inmortal - Partidas clásicas/.test(document.title));
   await page.goBack();
   await waitFor("list", null);
-  assert.strictEqual((await where()).title, "Partidas clásicas - Ludus Scaccorum");
+  assert.strictEqual((await where()).title, "Partidas clásicas - Black Pawn");
   await page.goForward();
   await waitFor("game", "immortal-1851");
-  assert.match((await where()).title, /^La Inmortal - Partidas clásicas - Ludus Scaccorum$/);
+  assert.match((await where()).title, /^La Inmortal - Partidas clásicas - Black Pawn$/);
   await page.evaluate(() => Ludus.i18n.setLanguage("en"));
 
   step("a game that another screen links to has no gallery below it: the button closes it in place");

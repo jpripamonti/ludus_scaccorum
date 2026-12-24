@@ -2965,10 +2965,10 @@
 
   // ---------- Whole screen ----------
 
-  // The tab title says where the person is: the router sets "Partidas clásicas - Ludus Scaccorum"; a game page puts the game first
-  // ("La Ópera - Partidas clásicas - Ludus Scaccorum"). Only while the screen is showing (QA A11Y-024, WCAG 2.4.2).
+  // The tab title says where the person is: the router sets "Partidas clásicas - Black Pawn"; a game page puts the game first
+  // ("La Ópera - Partidas clásicas - Black Pawn"). Only while the screen is showing (QA A11Y-024, WCAG 2.4.2).
   function docTitleFor(view, meta, language) {
-    const site = "Ludus Scaccorum";
+    const site = "Black Pawn";
     const screenTitle = t("classics.title");
     const game = view === "game" && meta ? pickText(meta.title, language) : "";
     return game ? `${game} - ${screenTitle} - ${site}` : `${screenTitle} - ${site}`;
@@ -3010,7 +3010,7 @@
   }
 
   const screen = {
-    // Router title (an i18n key): "Partidas clásicas - Ludus Scaccorum".
+    // Router title (an i18n key): "Partidas clásicas - Black Pawn".
     titleKey: "classics.title",
     title: "classics.title",
     mount(container) {

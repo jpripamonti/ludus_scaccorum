@@ -11,7 +11,7 @@
 
 /* ── Header and tabs ── */
 .museum-head { max-width: 46rem; }
-.museum-title { font-size: var(--text-display); line-height: 1; letter-spacing: -0.02em; }
+.museum-title { font-size: min(var(--text-display), 14vw); line-height: 1; letter-spacing: -0.02em; }
 .museum-title:focus { outline: none; }
 .museum-sub { margin-top: var(--space-3); max-width: 58ch; line-height: 1.55; text-wrap: pretty; }
 

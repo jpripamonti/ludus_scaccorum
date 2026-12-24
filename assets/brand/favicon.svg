@@ -1,12 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Ludus Scaccorum">
-  <rect x="2" y="2" width="124" height="124" rx="28" fill="#1d3fd0"/>
-    <g transform="translate(64 64) scale(1) translate(-64 -64)">
-      
-      <g transform="translate(64 74) scale(1.22)">
-        <path d="M-19 9H19V1L14 -5L12 -33L17 -38V-53H8.5V-46H4.5V-53H-4.5V-46H-8.5V-53H-17V-38L-12 -33L-14 -5L-19 1Z" fill="#ffffff"/>
-        <path d="M-17 -38H17" stroke="#1d3fd0"  stroke-width="1.4"/>
-        <path d="M-14 -5H14" stroke="#1d3fd0"  stroke-width="1.4"/>
-        <path d="M-3.4 -14V-24.5A3.4 3.4 0 0 1 3.4 -24.5V-14Z" fill="#1d3fd0"/>
-      </g>
-    </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="128" height="128" role="img" aria-label="Black Pawn">
+<defs><clipPath id="t"><rect width="512" height="512" rx="100"/></clipPath></defs>
+<g clip-path="url(#t)"><rect width="512" height="512" fill="#ffffff"/>
+<g transform="translate(256 256) scale(1.32) translate(-256 -218)"><g transform="translate(256 269) scale(1) translate(-256 -256)">
+<g fill="#0d0e12"><circle cx="256" cy="246" r="124"/>
+<path d="M190 340C190 400 156 446 84 500H428C356 446 322 400 322 340Z"/></g>
+<path d="M164 160L108 92L178 119L190 62L234 110L256 48L278 110L322 62L334 119L404 92L348 160Q256 116 164 160Z" fill="#0d0e12" stroke="#ffffff" stroke-width="12" stroke-linejoin="round" paint-order="stroke"/>
+<g fill="#0d0e12"><circle cx="108" cy="88" r="14"/><circle cx="189" cy="59" r="14"/><circle cx="256" cy="46" r="15"/><circle cx="323" cy="59" r="14"/><circle cx="404" cy="88" r="14"/></g>
+<path d="M257 262C246 258 240 262 232 274C222 290 200 296 178 286C164 280 153 268 147 252C152 255 157 256 162 256C150 244 142 230 139 212C145 217 151 219 157 219C147 207 141 193 141 176C152 193 168 202 188 206C214 211 238 216 257 232Z" fill="#ffffff"/><path d="M178 246C190 234 212 236 224 254C210 264 190 262 178 246Z" fill="#d4331c"/><g transform="translate(512 0) scale(-1 1)"><path d="M257 262C246 258 240 262 232 274C222 290 200 296 178 286C164 280 153 268 147 252C152 255 157 256 162 256C150 244 142 230 139 212C145 217 151 219 157 219C147 207 141 193 141 176C152 193 168 202 188 206C214 211 238 216 257 232Z" fill="#ffffff"/><path d="M178 246C190 234 212 236 224 254C210 264 190 262 178 246Z" fill="#d4331c"/></g></g></g></g>
 </svg>

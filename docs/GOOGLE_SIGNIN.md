@@ -1,5 +1,8 @@
 # Google sign-in and Drive sync (optional)
 
+> The app is now called Black Pawn. The Google Cloud project was created under the first name, Ludus Scaccorum, so this
+> guide keeps it.
+
 Ludus Scaccorum can sync a player's progress between devices through the
 player's **own** Google Drive. It is off until the site owner pastes a Google
 OAuth Client ID into `config.js`. This page is the one-time setup for the owner

@@ -335,7 +335,7 @@ function screenEl(hidden = true) {
   assert.strictEqual(home.classList.contains("hidden"), true);
   assert.strictEqual(notebook.classList.contains("hidden"), false);
   assert.deepStrictEqual(changes[1], { id: "notebook", prev: "home" });
-  assert.strictEqual(dom.document.title, "Ludus Scaccorum - Mistake Training", "untitled screens fall back to the app title");
+  assert.strictEqual(dom.document.title, "Black Pawn - Mistake Training", "untitled screens fall back to the app title");
 
   // Unknown ids change nothing.
   const before = changes.length;

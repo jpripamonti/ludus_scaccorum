@@ -58,7 +58,7 @@
   const TEXT = {
     es: {
       "shell.skip": "Saltar al contenido",
-      "shell.brand": "Ludus Scaccorum, ir al inicio",
+      "shell.brand": "Black Pawn, ir al inicio",
       "shell.nav.label": "Principal",
       "shell.nav.home": "Inicio",
       "shell.nav.classics": "Clásicos",
@@ -105,7 +105,7 @@
     },
     en: {
       "shell.skip": "Skip to content",
-      "shell.brand": "Ludus Scaccorum, go to home",
+      "shell.brand": "Black Pawn, go to home",
       "shell.nav.label": "Main",
       "shell.nav.home": "Home",
       "shell.nav.classics": "Classics",
@@ -889,8 +889,8 @@
     header = h("header", { class: "sh-header", id: "shell-header" },
       h("div", { class: "sh-inner" },
         h("a", { class: "sh-brand", id: "shell-brand", href: "#/home" },
-          h("img", { class: "sh-brand-mark", src: "assets/brand/logo.svg", alt: "", width: 36, height: 36 }),
-          h("span", { class: "sh-brand-word" }, "Ludus Scaccorum")),
+          h("img", { class: "sh-brand-mark", src: "assets/brand/favicon.svg", alt: "", width: 36, height: 36 }),
+          h("span", { class: "sh-brand-word" }, "Black Pawn")),
         h("nav", { class: "sh-nav", id: "shell-nav" }),
         h("div", { class: "sh-right" }, h("div", { class: "sh-status", id: "shell-status" }))));
     const parent = appEl && appEl.parentNode ? appEl.parentNode : doc.body;

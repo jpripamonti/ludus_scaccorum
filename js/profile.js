@@ -483,7 +483,7 @@
   const IMPORT_ERROR_TEXT = {
     "too-large": ["El archivo es demasiado grande (máximo 5 MB).", "The file is too large (5 MB maximum)."],
     "invalid-json": ["El archivo no es un JSON válido.", "The file is not valid JSON."],
-    "invalid-format": ["El archivo no parece una copia de Ludus Scaccorum.", "This file does not look like a Ludus Scaccorum backup."],
+    "invalid-format": ["El archivo no parece una copia de Black Pawn.", "This file does not look like a Black Pawn backup."],
     "unsupported-version": ["El archivo es de una versión más nueva de la app. Actualizá e intentá de nuevo.", "This file comes from a newer version of the app. Update and try again."],
     "no-profiles": ["El archivo no contiene perfiles.", "The file contains no profiles."],
     "limit": ["No hay lugar para más perfiles (máximo {max}).", "There is no room for more profiles ({max} maximum)."],

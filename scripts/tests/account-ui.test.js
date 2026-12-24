@@ -230,12 +230,12 @@ test("export file name: dated, slugged, never empty, never unsafe", () => {
   const h = Ludus.Screens.account.helpers;
   const ts = new Date(2026, 8, 30, 12, 0, 0).getTime();
   assert.strictEqual(h.dateStamp(ts), "2026-09-30");
-  assert.strictEqual(h.exportFileName("one", "Ana", ts), "ludus-scaccorum-ana-2026-09-30.json");
-  assert.strictEqual(h.exportFileName("all", "Ana", ts), "ludus-scaccorum-all-profiles-2026-09-30.json");
-  assert.strictEqual(h.exportFileName("one", "José María ✓", ts), "ludus-scaccorum-jose-maria-2026-09-30.json");
-  assert.strictEqual(h.exportFileName("one", "../../etc/passwd", ts), "ludus-scaccorum-etc-passwd-2026-09-30.json");
-  assert.strictEqual(h.exportFileName("one", "???", ts), "ludus-scaccorum-progress-2026-09-30.json");
-  assert.strictEqual(h.exportFileName("one", "", ts), "ludus-scaccorum-progress-2026-09-30.json");
+  assert.strictEqual(h.exportFileName("one", "Ana", ts), "black-pawn-ana-2026-09-30.json");
+  assert.strictEqual(h.exportFileName("all", "Ana", ts), "black-pawn-all-profiles-2026-09-30.json");
+  assert.strictEqual(h.exportFileName("one", "José María ✓", ts), "black-pawn-jose-maria-2026-09-30.json");
+  assert.strictEqual(h.exportFileName("one", "../../etc/passwd", ts), "black-pawn-etc-passwd-2026-09-30.json");
+  assert.strictEqual(h.exportFileName("one", "???", ts), "black-pawn-progress-2026-09-30.json");
+  assert.strictEqual(h.exportFileName("one", "", ts), "black-pawn-progress-2026-09-30.json");
   assert.ok(!/[^a-z0-9.-]/.test(h.exportFileName("one", "A/B\\C:D*E?\"<>|", ts)));
   assert.ok(h.exportFileName("one", "x".repeat(200), ts).length < 60);
   assert.strictEqual(h.slugify("  Ñandú  Grande "), "nandu-grande");
@@ -585,7 +585,7 @@ test("delete: the only profile can be deleted (a fresh one takes its place); a c
   const downloadBtn = qa(modal, "button").find((button) => text(button).includes("Download a copy first"));
   downloadBtn.click();
   assert.strictEqual(env.downloads.length, 1, "the copy is offered from inside the dialog");
-  assert.ok(env.downloads[0].getAttribute("download").startsWith("ludus-scaccorum-"));
+  assert.ok(env.downloads[0].getAttribute("download").startsWith("black-pawn-"));
   const input = q(modal, "input[type=\"text\"]");
   input.value = me.name;
   input.dispatch("input");
@@ -626,7 +626,7 @@ test("export: a dated JSON file through a Blob and a[download]; one profile or a
   action(el, "export-active").click();
   assert.strictEqual(env.downloads.length, 1);
   const link = env.downloads[0];
-  assert.match(link.getAttribute("download"), /^ludus-scaccorum-ana-\d{4}-\d{2}-\d{2}\.json$/);
+  assert.match(link.getAttribute("download"), /^black-pawn-ana-\d{4}-\d{2}-\d{2}\.json$/);
   assert.ok(link.getAttribute("href").startsWith("blob:"));
   assert.ok(!link.isConnected, "the temporary link is gone");
   const doc = JSON.parse(env.blobs[0].parts.join(""));
@@ -634,13 +634,13 @@ test("export: a dated JSON file through a Blob and a[download]; one profile or a
   assert.strictEqual(doc.profiles.length, 1);
   assert.strictEqual(doc.profiles[0].data.rounds.length, 4);
   assert.strictEqual(env.blobs[0].type, "application/json");
-  assert.ok(text(q(el, "[data-msg=\"data\"]")).includes("Downloaded ludus-scaccorum-ana-"));
+  assert.ok(text(q(el, "[data-msg=\"data\"]")).includes("Downloaded black-pawn-ana-"));
   assert.strictEqual(toasts.length, 1);
   // two profiles: both buttons
   Ludus.Profile.create({ name: "Bruno" });
   Ludus.Screens.account.render();
   action(el, "export-all").click();
-  assert.match(env.downloads[1].getAttribute("download"), /^ludus-scaccorum-all-profiles-/);
+  assert.match(env.downloads[1].getAttribute("download"), /^black-pawn-all-profiles-/);
   assert.strictEqual(JSON.parse(env.blobs[1].parts.join("")).profiles.length, 2);
 });
 
@@ -658,7 +658,7 @@ test("export: without Blob support the person is told instead of getting nothing
 test("storage indicator: a meter with a name and the words", () => {
   const env = mountAndShow(createEnv({ language: "en" }));
   const meter = q(env.el, ".account-storage [role=\"progressbar\"]");
-  assert.ok(meter && meter.getAttribute("aria-label") === "Storage space used by Ludus Scaccorum");
+  assert.ok(meter && meter.getAttribute("aria-label") === "Storage space used by Black Pawn");
   assert.match(text(q(env.el, ".account-storage")), /You use .* of about 5\.0 MB that the browser allows\./);
   const blocked = mountAndShow(createEnv({ language: "en", storage: require("./_fakedom.js").createThrowingLocalStorage() }));
   assert.strictEqual(q(blocked.el, "[data-storage]").getAttribute("data-storage"), "unavailable");
@@ -773,7 +773,7 @@ test("import: a bad file is explained in words and changes nothing (not JSON, no
   assert.ok(message.classList.contains("is-error") && message.getAttribute("role") === "alert");
   assert.strictEqual(text(message), "The file is not valid JSON.");
   message = await attempt(fileLike("x.json", JSON.stringify({ hello: "world" })));
-  assert.ok(text(message).includes("does not look like a Ludus Scaccorum backup"));
+  assert.ok(text(message).includes("does not look like a Black Pawn backup"));
   message = await attempt(fileLike("big.json", "{}", 6 * 1024 * 1024));
   assert.ok(text(message).includes("too large"));
   message = await attempt({ name: "x.json", size: 2, text: () => Promise.reject(new Error("read failed")) });
@@ -1152,7 +1152,7 @@ test("install: the prompt captured before the screen existed becomes a button; a
   mountAndShow(env);
   const install = card(env, "install");
   const button = action(install, "install");
-  assert.ok(button && text(button).includes("Install Ludus Scaccorum"));
+  assert.ok(button && text(button).includes("Install Black Pawn"));
   assert.ok(!text(install).includes("from its menu"));
   button.click();
   await settle();

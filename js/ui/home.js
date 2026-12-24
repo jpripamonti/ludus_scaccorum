@@ -759,7 +759,7 @@
       h("div", { class: "ld-footer-inner" },
         h("div", { class: "ld-footer-brand" },
           h("img", { class: "ld-footer-mark", src: "assets/brand/logo.svg", alt: "", width: 40, height: 40, loading: "lazy", decoding: "async" }),
-          h("div", null, h("p", { class: "ld-footer-name" }, "Ludus Scaccorum"), h("p", { class: "ld-footer-tag" }, t("ld.footer.tagline")))),
+          h("div", null, h("p", { class: "ld-footer-name" }, "Black Pawn"), h("p", { class: "ld-footer-tag" }, t("ld.footer.tagline")))),
         h("ul", { class: "ld-footer-links" },
           h("li", null, t("ld.footer.version", { version })),
           h("li", null, t("ld.footer.license")),
@@ -1450,7 +1450,7 @@
   }
 
   const home = {
-    // Router title (an i18n key): "Inicio - Ludus Scaccorum".
+    // Router title (an i18n key): "Inicio - Black Pawn".
     title: "home.title",
     mount(container) {
       const doc = getDoc();

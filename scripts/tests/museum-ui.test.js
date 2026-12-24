@@ -415,18 +415,18 @@ test("tab title: every section names itself, in both languages (QA A11Y-024)", a
   const { Ludus, el, doc } = createEnv();
   Ludus.Screens.museum.mount(el);
   Ludus.router.show("museum");
-  assert.strictEqual(doc.title, "Línea de tiempo - Historia - Ludus Scaccorum");
+  assert.strictEqual(doc.title, "Línea de tiempo - Historia - Black Pawn");
   tabButton(el, "school").click();
-  assert.strictEqual(doc.title, "Escuela de ajedrez - Historia - Ludus Scaccorum");
+  assert.strictEqual(doc.title, "Escuela de ajedrez - Historia - Black Pawn");
   tabButton(el, "room").click();
-  assert.strictEqual(doc.title, "Sala de lectura - Historia - Ludus Scaccorum");
+  assert.strictEqual(doc.title, "Sala de lectura - Historia - Black Pawn");
   Ludus.i18n.setLanguage("en", { persist: false });
   Ludus.bus.emit("language:changed", { lang: "en" });
-  assert.strictEqual(doc.title, "Reading room - History - Ludus Scaccorum", "follows the language");
+  assert.strictEqual(doc.title, "Reading room - History - Black Pawn", "follows the language");
   const titles = new Set();
   ["timeline", "curiosities", "school", "room"].forEach((tab) => { tabButton(el, tab).click(); titles.add(doc.title); });
   assert.strictEqual(titles.size, 4, "four sections, four titles");
-  assert.strictEqual(Ludus.Screens.museum.helpers.docTitleFor("school", "School", "History"), "School - History - Ludus Scaccorum");
+  assert.strictEqual(Ludus.Screens.museum.helpers.docTitleFor("school", "School", "History"), "School - History - Black Pawn");
 });
 
 test("timeline: eras, 36 expandable milestones with related facts and sources, nothing but text nodes", async () => {
@@ -927,13 +927,13 @@ test("history: every tab a person opens is an entry; Back and Forward walk them,
   advance(5);
   assert.strictEqual(Ludus.router.current(), "museum", "Back stays on the screen");
   assert.strictEqual(selected(), "curiosities");
-  assert.strictEqual(doc.title, "Curiosidades - Historia - Ludus Scaccorum", "the title follows");
+  assert.strictEqual(doc.title, "Curiosidades - Historia - Black Pawn", "the title follows");
   assert.strictEqual(win.location.hash, "#/museum/curiosities");
   assert.ok(!hidden(panel(el, "curiosities")) && hidden(panel(el, "school")));
   win.history.back();
   advance(5);
   assert.strictEqual(selected(), "timeline");
-  assert.strictEqual(doc.title, "Línea de tiempo - Historia - Ludus Scaccorum");
+  assert.strictEqual(doc.title, "Línea de tiempo - Historia - Black Pawn");
   assert.strictEqual(win.location.hash, "#/museum");
   win.history.back();
   advance(5);
@@ -948,7 +948,7 @@ test("history: every tab a person opens is an entry; Back and Forward walk them,
   win.history.forward();
   advance(5);
   assert.strictEqual(selected(), "school");
-  assert.strictEqual(doc.title, "Escuela de ajedrez - Historia - Ludus Scaccorum");
+  assert.strictEqual(doc.title, "Escuela de ajedrez - Historia - Black Pawn");
   assert.strictEqual(win.entries.length, 4, "moving through the history writes nothing");
   // Arrow keys: one entry per tab, and the focus follows Back to the tab that is open.
   const key = (name) => q(el, '[role="tablist"]').dispatch("keydown", { key: name });
@@ -994,7 +994,7 @@ test("history: a screen in between, the bar the shell rewrites, a typed address 
   advance(5);
   assert.strictEqual(Ludus.router.current(), "museum");
   assert.strictEqual(selected(), "room", "back on the tab the museum was left on");
-  assert.strictEqual(doc.title, "Reading room - History - Ludus Scaccorum");
+  assert.strictEqual(doc.title, "Reading room - History - Black Pawn");
   deepEq(win.history.state.ludus.sub, { tab: "room" }, "the entry still says so");
   assert.strictEqual(win.location.hash, "#/museum/room", "and the address is back");
   // A new visit from another screen starts on the tab the screen was last on, and records it.

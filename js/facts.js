@@ -611,8 +611,8 @@
     },
     {
       id: "culture-name-latin", cat: "culture", year: 1300, approx: true,
-      es: "«Ludus scaccorum» es latín medieval para «juego de ajedrez». La expresión aparece, en formas como «ludo scaccorum», en el título de la obra de Cessolis (hacia 1300) y da nombre a este entrenador.",
-      en: "“Ludus scaccorum” is medieval Latin for “game of chess”. The phrase appears, in forms such as “ludo scaccorum”, in the title of Cessolis's work (around 1300) and gives this trainer its name.",
+      es: "«Ludus scaccorum» es latín medieval para «juego de ajedrez». La expresión aparece, en formas como «ludo scaccorum», en el título de la obra de Cessolis (hacia 1300), y fue el primer nombre de esta app.",
+      en: "“Ludus scaccorum” is medieval Latin for “game of chess”. The phrase appears, in forms such as “ludo scaccorum”, in the title of Cessolis's work (around 1300), and it was this app's first name.",
       source: "Manuscript catalogs (Yale Beinecke, British Library) listing 'Liber de moribus hominum et officiis nobilium super ludo scacchorum'",
     },
     {

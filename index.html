@@ -8,8 +8,8 @@
   <meta name="color-scheme" content="light" />
   <meta name="description" content="Entrenador de ajedrez gratuito y sin registro obligatorio: aprendé de tus errores y de partidas clásicas, y ganá más puntos cuanto más cerca juegues de la mejor jugada del motor." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Scaccorum" />
-  <meta name="ludus-version" content="52b8aa19a2d4" />
+  <meta name="apple-mobile-web-app-title" content="Black Pawn" />
+  <meta name="ludus-version" content="f0c8bf43e71f" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
   <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg" />
@@ -19,31 +19,31 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; worker-src 'self'; connect-src 'self' https://lichess.org https://api.chess.com https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com; frame-src https://accounts.google.com; img-src 'self' data: https://*.googleusercontent.com; font-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <!-- No <meta http-equiv="Permissions-Policy">: browsers only read that, like frame-ancestors and sandbox, from an HTTP header (GitHub Pages cannot send one), so the tag would protect nothing. The app uses none of those features. -->
-  <title>Ludus Scaccorum - Entrenamiento de Errores</title>
+  <title>Black Pawn - Entrenamiento de Errores</title>
   <!-- Boot guards (js/boot.js): a tiny synchronous same-origin script that runs before the first paint. It marks
        returning visitors (no landing flash), hides the app when it is framed and shows a notice on browsers too old
        for the app; it is the only script that is not at the end of <body>. -->
-  <script src="js/boot.js?v=52b8aa19a2d4"></script>
-  <link rel="stylesheet" href="styles.css?v=52b8aa19a2d4" />
-  <link rel="stylesheet" href="css/system.css?v=52b8aa19a2d4" />
-  <link rel="stylesheet" href="css/shell.css?v=52b8aa19a2d4" />
-  <link rel="stylesheet" href="css/board.css?v=52b8aa19a2d4" />
-  <link rel="stylesheet" href="css/coach.css?v=52b8aa19a2d4" />
-  <link rel="stylesheet" href="css/home.css?v=52b8aa19a2d4" />
-  <link rel="stylesheet" href="css/classics.css?v=52b8aa19a2d4" />
-  <link rel="stylesheet" href="css/notebook.css?v=52b8aa19a2d4" />
-  <link rel="stylesheet" href="css/progress.css?v=52b8aa19a2d4" />
-  <link rel="stylesheet" href="css/museum.css?v=52b8aa19a2d4" />
-  <link rel="stylesheet" href="css/settings.css?v=52b8aa19a2d4" />
-  <link rel="stylesheet" href="css/account.css?v=52b8aa19a2d4" />
-  <link rel="stylesheet" href="css/openings.css?v=52b8aa19a2d4" />
+  <script src="js/boot.js?v=f0c8bf43e71f"></script>
+  <link rel="stylesheet" href="styles.css?v=f0c8bf43e71f" />
+  <link rel="stylesheet" href="css/system.css?v=f0c8bf43e71f" />
+  <link rel="stylesheet" href="css/shell.css?v=f0c8bf43e71f" />
+  <link rel="stylesheet" href="css/board.css?v=f0c8bf43e71f" />
+  <link rel="stylesheet" href="css/coach.css?v=f0c8bf43e71f" />
+  <link rel="stylesheet" href="css/home.css?v=f0c8bf43e71f" />
+  <link rel="stylesheet" href="css/classics.css?v=f0c8bf43e71f" />
+  <link rel="stylesheet" href="css/notebook.css?v=f0c8bf43e71f" />
+  <link rel="stylesheet" href="css/progress.css?v=f0c8bf43e71f" />
+  <link rel="stylesheet" href="css/museum.css?v=f0c8bf43e71f" />
+  <link rel="stylesheet" href="css/settings.css?v=f0c8bf43e71f" />
+  <link rel="stylesheet" href="css/account.css?v=f0c8bf43e71f" />
+  <link rel="stylesheet" href="css/openings.css?v=f0c8bf43e71f" />
 </head>
 
 <body class="mode-citizen">
   <noscript>
     <div style="padding: 24px 16px; max-width: 40rem; margin: 0 auto; text-align: center;">
-      <p lang="es">Ludus Scaccorum necesita JavaScript para funcionar. Activalo en tu navegador y recargá la página.</p>
-      <p lang="en">Ludus Scaccorum needs JavaScript to run. Enable it in your browser and reload the page.</p>
+      <p lang="es">Black Pawn necesita JavaScript para funcionar. Activalo en tu navegador y recargá la página.</p>
+      <p lang="en">Black Pawn needs JavaScript to run. Enable it in your browser and reload the page.</p>
     </div>
   </noscript>
   <!-- js/ui/shell.js points it at #app-main once a routed screen is showing; until then (and on the landing) the main landmark is the landing itself. -->
@@ -53,9 +53,9 @@
        ES/EN group stays here because app.js binds its buttons by id). -->
   <header class="sh-header" id="shell-header">
     <div class="sh-inner">
-      <a class="sh-brand" id="shell-brand" href="#/home" aria-label="Ludus Scaccorum, ir al inicio">
-        <img class="sh-brand-mark" src="assets/brand/logo.svg" alt="" width="36" height="36" decoding="async" />
-        <span class="sh-brand-word">Ludus <span>Scaccorum</span></span>
+      <a class="sh-brand" id="shell-brand" href="#/home" aria-label="Black Pawn, ir al inicio">
+        <img class="sh-brand-mark" src="assets/brand/favicon.svg" alt="" width="36" height="36" decoding="async" />
+        <span class="sh-brand-word">Black <span>Pawn</span></span>
       </a>
       <nav class="sh-nav" id="shell-nav" aria-label="Principal"></nav>
       <div class="sh-right">
@@ -76,7 +76,7 @@
     <section class="ld-hero">
       <div class="ld-hero-inner">
         <p class="ld-eyebrow">Entrenador de ajedrez</p>
-        <h1 class="ld-title" id="ld-title">Ludus Scaccorum</h1>
+        <h1 class="ld-title" id="ld-title">Black Pawn</h1>
         <p class="ld-lead">Aprendé ajedrez de tus errores y de las partidas clásicas: cuanto más cerca juegues de la mejor jugada, más puntos ganás.</p>
         <div class="ld-actions">
           <button id="landing-start-btn" type="button" class="btn btn-primary btn-lg ld-cta"><span class="btn-label">Empezar a entrenar</span></button>
@@ -420,35 +420,35 @@
     </div>
   </div>
 
-  <script src="config.js?v=52b8aa19a2d4"></script>
-  <script src="js/ludus.js?v=52b8aa19a2d4"></script>
-  <script src="js/chess.js?v=52b8aa19a2d4"></script>
-  <script src="js/pgn.js?v=52b8aa19a2d4"></script>
-  <script src="js/engine.js?v=52b8aa19a2d4"></script>
-  <script src="js/scoring.js?v=52b8aa19a2d4"></script>
-  <script src="js/insights.js?v=52b8aa19a2d4"></script>
-  <script src="js/concepts.js?v=52b8aa19a2d4"></script>
-  <script src="js/settings.js?v=52b8aa19a2d4"></script>
-  <script src="js/profile.js?v=52b8aa19a2d4"></script>
-  <script src="js/facts.js?v=52b8aa19a2d4"></script>
-  <script src="js/reader.js?v=52b8aa19a2d4"></script>
-  <script src="js/audio.js?v=52b8aa19a2d4"></script>
-  <script src="js/auth.js?v=52b8aa19a2d4"></script>
-  <script src="js/classics.js?v=52b8aa19a2d4"></script>
-  <script src="js/openings.js?v=52b8aa19a2d4"></script>
-  <script src="js/ui/kit.js?v=52b8aa19a2d4"></script>
-  <script src="js/ui/shell.js?v=52b8aa19a2d4"></script>
-  <script src="js/ui/board.js?v=52b8aa19a2d4"></script>
-  <script src="js/ui/coach.js?v=52b8aa19a2d4"></script>
-  <script src="js/ui/home.js?v=52b8aa19a2d4"></script>
-  <script src="js/ui/classics.js?v=52b8aa19a2d4"></script>
-  <script src="js/ui/notebook.js?v=52b8aa19a2d4"></script>
-  <script src="js/ui/progress.js?v=52b8aa19a2d4"></script>
-  <script src="js/ui/museum.js?v=52b8aa19a2d4"></script>
-  <script src="js/ui/settings.js?v=52b8aa19a2d4"></script>
-  <script src="js/ui/account.js?v=52b8aa19a2d4"></script>
-  <script src="js/ui/openings.js?v=52b8aa19a2d4"></script>
-  <script src="app.js?v=52b8aa19a2d4"></script>
+  <script src="config.js?v=f0c8bf43e71f"></script>
+  <script src="js/ludus.js?v=f0c8bf43e71f"></script>
+  <script src="js/chess.js?v=f0c8bf43e71f"></script>
+  <script src="js/pgn.js?v=f0c8bf43e71f"></script>
+  <script src="js/engine.js?v=f0c8bf43e71f"></script>
+  <script src="js/scoring.js?v=f0c8bf43e71f"></script>
+  <script src="js/insights.js?v=f0c8bf43e71f"></script>
+  <script src="js/concepts.js?v=f0c8bf43e71f"></script>
+  <script src="js/settings.js?v=f0c8bf43e71f"></script>
+  <script src="js/profile.js?v=f0c8bf43e71f"></script>
+  <script src="js/facts.js?v=f0c8bf43e71f"></script>
+  <script src="js/reader.js?v=f0c8bf43e71f"></script>
+  <script src="js/audio.js?v=f0c8bf43e71f"></script>
+  <script src="js/auth.js?v=f0c8bf43e71f"></script>
+  <script src="js/classics.js?v=f0c8bf43e71f"></script>
+  <script src="js/openings.js?v=f0c8bf43e71f"></script>
+  <script src="js/ui/kit.js?v=f0c8bf43e71f"></script>
+  <script src="js/ui/shell.js?v=f0c8bf43e71f"></script>
+  <script src="js/ui/board.js?v=f0c8bf43e71f"></script>
+  <script src="js/ui/coach.js?v=f0c8bf43e71f"></script>
+  <script src="js/ui/home.js?v=f0c8bf43e71f"></script>
+  <script src="js/ui/classics.js?v=f0c8bf43e71f"></script>
+  <script src="js/ui/notebook.js?v=f0c8bf43e71f"></script>
+  <script src="js/ui/progress.js?v=f0c8bf43e71f"></script>
+  <script src="js/ui/museum.js?v=f0c8bf43e71f"></script>
+  <script src="js/ui/settings.js?v=f0c8bf43e71f"></script>
+  <script src="js/ui/account.js?v=f0c8bf43e71f"></script>
+  <script src="js/ui/openings.js?v=f0c8bf43e71f"></script>
+  <script src="app.js?v=f0c8bf43e71f"></script>
 </body>
 
 </html>

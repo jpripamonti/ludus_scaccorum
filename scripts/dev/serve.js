@@ -87,6 +87,6 @@ module.exports = { createServer, resolveRequest, HOST, TOP_FILES, TOP_DIRS };
 if (require.main === module) {
   const port = Number(process.argv[2] || process.env.PORT) || DEFAULT_PORT;
   createServer(path.resolve(__dirname, "..", "..")).listen(port, HOST, () => {
-    console.log(`Ludus Scaccorum dev server: http://localhost:${port}/ (listening on ${HOST} only; serves the deploy list, not the repository)`);
+    console.log(`Black Pawn dev server: http://localhost:${port}/ (listening on ${HOST} only; serves the deploy list, not the repository)`);
   });
 }

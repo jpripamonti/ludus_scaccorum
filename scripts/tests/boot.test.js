@@ -135,16 +135,16 @@ function run(options = {}) {
   assert.strictEqual(link.href, "https://example.org/ludus_scaccorum/?x=1", "the link drops the hash: a frame cannot choose the screen");
   assert.strictEqual(link.target, "_blank");
   assert.strictEqual(link.rel, "noopener");
-  assert.ok(framed.textOf(notice).includes("Open Ludus Scaccorum"), "English for an English browser");
+  assert.ok(framed.textOf(notice).includes("Open Black Pawn"), "English for an English browser");
 
   // A top window that cannot even be compared counts as framed (fail closed).
   assert.ok(run({ topThrows: true }).root.hasAttribute("data-framed"), "an unreadable window.top is treated as framed");
 
   // Spanish browsers and the stored choice decide the notice language.
   const es = run({ framed: true, languages: ["es-AR", "en"] });
-  assert.ok(es.textOf(es.body.children[0]).includes("Abrir Ludus Scaccorum"));
+  assert.ok(es.textOf(es.body.children[0]).includes("Abrir Black Pawn"));
   const forced = run({ framed: true, languages: ["es-AR"], stored: { "ludus.language": "en" } });
-  assert.ok(forced.textOf(forced.body.children[0]).includes("Open Ludus Scaccorum"), "a stored language wins");
+  assert.ok(forced.textOf(forced.body.children[0]).includes("Open Black Pawn"), "a stored language wins");
 
   // Before <body> exists the notice waits for DOMContentLoaded.
   const early = run({ framed: true, bodyReady: false });
@@ -198,8 +198,8 @@ function run(options = {}) {
     // The language shows in the notice a framed page gets, the only visible output of boot.js.
     const framed = run({ framed: true, navigator, stored, storageThrows });
     const text = framed.textOf(framed.body.children[0]);
-    if (text.includes("Abrir Ludus Scaccorum")) return "es";
-    if (text.includes("Open Ludus Scaccorum")) return "en";
+    if (text.includes("Abrir Black Pawn")) return "es";
+    if (text.includes("Open Black Pawn")) return "en";
     throw new Error(`no notice language in: ${text}`);
   }
   const nav = (languages, language) => ({ languages, language });

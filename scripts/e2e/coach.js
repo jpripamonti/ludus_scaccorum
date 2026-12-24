@@ -866,7 +866,7 @@ async function classicScenario(browser) {
     await page.locator("#summary-share-btn").click();
     await page.waitForFunction(() => Boolean(window.__copied));
     const copied = await page.evaluate(() => window.__copied);
-    assert.match(copied, /^Ludus Scaccorum\n/);
+    assert.match(copied, /^Black Pawn\n/);
     assert.match(copied, /\/ 30/);
     assert.ok((await page.locator(".toast").count()) >= 1, "a toast says it was copied");
 

@@ -1,4 +1,4 @@
-# Ludus Scaccorum — agent notes
+# Black Pawn — agent notes
 
 Browser chess trainer (no server, Stockfish WebAssembly, GitHub Pages). Purpose: learn chess from your own
 mistakes and from grandmaster positions, gamified (points, levels, spaced-repetition notebook).
@@ -25,6 +25,8 @@ README.md covers features and layout; this file only holds what the code does no
 
 ## Rules
 
+- The app is called Black Pawn (first name: Ludus Scaccorum). Internal ids keep `ludus` (the `Ludus` namespace, storage keys,
+  caches, the `app` field of progress files, the repository): renaming them would lose people's progress.
 - Solo project: commit straight to `main`. Pushing `main` deploys to GitHub Pages, so push only verified work.
 - UI copy is bilingual (es/en): change both languages together.
 - Learning from errors: when you find a bug, note it only in `PENDING.md`; then turn it into a test, a code

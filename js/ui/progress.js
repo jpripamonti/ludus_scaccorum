@@ -1633,7 +1633,7 @@
   }
 
   const screen = {
-    // Router title (an i18n key): "Progreso - Ludus Scaccorum".
+    // Router title (an i18n key): "Progreso - Black Pawn".
     titleKey: "progress.title",
     title: "progress.title",
     mount(container) {

@@ -343,8 +343,8 @@
 
   // Only what the core itself needs (the router's fallback document title).
   i18n.register({
-    es: { "meta.title": "Ludus Scaccorum - Entrenamiento de Errores" },
-    en: { "meta.title": "Ludus Scaccorum - Mistake Training" },
+    es: { "meta.title": "Black Pawn - Entrenamiento de Errores" },
+    en: { "meta.title": "Black Pawn - Mistake Training" },
   });
 
   // ---------- Storage ----------
@@ -846,7 +846,7 @@
         let title = entry && entry.title;
         if (typeof title === "function") title = title();
         title = title ? i18n.t(String(title)) : "";
-        doc.title = title ? `${title} - Ludus Scaccorum` : i18n.t("meta.title");
+        doc.title = title ? `${title} - Black Pawn` : i18n.t("meta.title");
       } catch (error) {
         // Cosmetic only.
       }

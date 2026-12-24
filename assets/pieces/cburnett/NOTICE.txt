@@ -9,12 +9,12 @@ choice: GNU Free Documentation License 1.2 or later, Creative Commons
 Attribution-ShareAlike 3.0, the 3-clause BSD licence, and the GNU General Public
 License version 2 or later.
 
-Ludus Scaccorum redistributes these files, unmodified, under the
+Black Pawn redistributes these files, unmodified, under the
 
     GNU General Public License, version 2 or (at your option) any later version,
 
 and, through that "or later" clause, under version 3 or later of the GPL, which
-is the licence of Ludus Scaccorum itself. The licence text is the file LICENSE
+is the licence of Black Pawn itself. The licence text is the file LICENSE
 at the root of this site and of the project's repository
 (https://www.gnu.org/licenses/gpl-3.0.html).
 
