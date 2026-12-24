@@ -1,15 +1,17 @@
 // Screen "progress": the learner's dashboard, built only from what Ludus.Profile has recorded on this device.
 //   Level        title, XP bar and the XP left for the next level; the streak (current / best, a warning when today
 //                would break it) and the daily challenge streak
-//   Numbers      positions played, average accuracy, points per position and time spent
+//   Improvement  the first saved positions against the last ones, notebook reviews left out (a repeated position is
+//                easier), when there are enough of them
+//   Weak spots   the themes with the worst accuracy (only with a sample big enough to mean something), each with a
+//                button that trains its notebook cards, its lesson and a link to the notebook filtered by that theme
+//   Accuracy     the trend of the last 20 sessions (focusable points, tooltip, table for screen readers)
 //   Activity     a 12 week calendar heatmap (hand written SVG, a list of days as its text alternative)
-//   Accuracy     the trend of the last 20 sessions (focusable points, tooltip, table for screen readers) with the
-//                improvement between the first and the last positions when there are enough of them, accuracy by
-//                phase and by origin, and the quality of the moves as one stacked bar with its legend
-//   Weak themes  the themes with the worst accuracy (only with a sample big enough to mean something), each with
-//                its lesson and a link to the notebook filtered by that theme
-//   Achievements the whole catalogue: unlocked (with the date) and locked (with the progress towards them)
 //   Sessions     the most recent ones: title, date, accuracy, points, duration
+//   Achievements the closest ones and the latest unlocked; "See all" opens the whole catalogue with its filter
+//   More numbers folded: positions played, average accuracy, points and time; accuracy by phase and by origin, and the
+//                quality of the moves as one stacked bar with its legend
+//   Nothing yet  the level, one sentence, the button that starts the first position and the closest achievements
 //   Profiles     a switcher when the device has several: it changes which profile is being LOOKED AT, not the
 //                active profile of the app
 // Contract: docs/ARCHITECTURE.md sections 11, 15 and 20; styles in css/progress.css (prefix .progress-).
@@ -82,7 +84,7 @@
     es: {
       "progress.title": "Progreso",
       "progress.heading": "Tu progreso",
-      "progress.sub": "Tu nivel, tu constancia y dónde estás mejorando, calculados con las posiciones que jugaste en este dispositivo.",
+      "progress.sub": "Cómo venís y qué te conviene entrenar.",
       "progress.unavailable": "El progreso no está disponible en este momento.",
       "progress.profiles": "Ver el progreso de",
 
@@ -149,6 +151,7 @@
       "progress.trend.few": "Con una sesión ya hay un punto; con dos empieza a verse la tendencia.",
       "progress.trend.duels": "Los duelos no se incluyen: su precisión mezcla a los dos jugadores.",
       "progress.trend.scale": "Esta precisión es más exigente que la de Lichess o Chess.com: sirve para compararte con tu propio historial, no con esas cifras.",
+      "progress.trend.how": "Cómo se calcula",
       "progress.trend.point": "Sesión {n} de {total}: {acc}% de precisión, {date}",
       "progress.trend.axis": "Precisión (%)",
       "progress.trend.table": "Precisión de cada sesión",
@@ -159,15 +162,15 @@
       "progress.trend.tip.points": "{a} de {b} puntos",
       "progress.trend.tip.positions": "{n} posiciones",
       "progress.trend.tip.positions.one": "1 posición",
-      "progress.trend.keys": "Con las flechas te movés entre las sesiones.",
+      "progress.trend.keys": "Con las flechas del teclado te movés entre las sesiones.",
       "progress.improve.title": "Tu mejora",
       "progress.improve.up": "Subiste {n} puntos de precisión",
       "progress.improve.up.one": "Subiste 1 punto de precisión",
       "progress.improve.down": "Bajaste {n} puntos de precisión",
       "progress.improve.down.one": "Bajaste 1 punto de precisión",
       "progress.improve.flat": "Tu precisión se mantiene igual",
-      "progress.improve.detail": "De {first}% en tus primeras {window} posiciones a {last}% en las últimas {window}.",
-      "progress.improve.missing": "Para medir tu mejora hacen falta {need} posiciones (comparamos las primeras con las últimas). Llevás {have}.",
+      "progress.improve.detail": "De {first}% en tus primeras {window} posiciones guardadas a {last}% en las últimas {window}, sin contar los repasos del cuaderno.",
+      "progress.improve.missing": "Para medirla hacen falta {need} posiciones, sin contar los repasos del cuaderno. Llevás {have}.",
 
       "progress.phase.title": "Precisión por fase",
       "progress.phase.opening": "Apertura",
@@ -194,14 +197,18 @@
       "progress.quality.aria": "Calidad de {n} jugadas: {list}",
       "progress.quality.share": "{n} ({pct}%)",
       "progress.quality.none": "Todavía no hay jugadas para repartir por calidad.",
+      "progress.more": "Ver más datos",
 
-      "progress.weak.title": "Temas a reforzar",
-      "progress.weak.lead": "Los temas donde tenés menos precisión, con al menos {min} posiciones para que el dato valga.",
+      "progress.weak.title": "Puntos débiles",
+      "progress.weak.lead": "Los temas donde tenés menos precisión.",
       "progress.weak.acc": "{n}% de precisión",
+      "progress.weak.train": "Entrenar",
+      "progress.weak.train.aria": "Entrenar este punto débil: {tag}",
+      "progress.weak.more": "Ver más temas ({n})",
       "progress.weak.lesson": "Ver la lección",
       "progress.weak.lesson.aria": "Ver la lección: {tag}",
       "progress.weak.notebook": "Ver en el cuaderno",
-      "progress.weak.notebook.aria": "Ver en el cuaderno las tarjetas de {tag}",
+      "progress.weak.notebook.aria": "Ver en el cuaderno las posiciones de {tag}",
       "progress.weak.empty": "Todavía no hay temas con datos suficientes. Hacen falta {min} posiciones sobre el mismo tema.",
       "progress.weak.empty.best": "Hacen falta {min} posiciones sobre el mismo tema; el que más tiene llega a {n}.",
       "progress.weak.list": "Temas con peor precisión",
@@ -219,6 +226,8 @@
       "progress.ach.progress.aria": "{name}: {cur} de {target}",
       "progress.ach.empty": "No hay logros en esta vista.",
       "progress.ach.list": "Logros",
+      "progress.ach.show": "Ver los {n} logros",
+      "progress.ach.less": "Ver menos",
 
       "progress.sessions.title": "Sesiones recientes",
       "progress.sessions.list": "Sesiones recientes",
@@ -236,25 +245,13 @@
       "progress.sessions.kind.duel": "Duelo",
       "progress.sessions.untitled": "Sesión",
 
-      "progress.empty.title": "Tu progreso empieza con la primera posición",
-      "progress.empty.body": "Todavía no jugaste ninguna posición en este perfil. Esto es lo que va a aparecer acá y qué hace falta para verlo.",
-      "progress.empty.cta": "Elegir cómo entrenar",
-      "progress.gap.first": "Tu nivel, tu racha y tu actividad",
-      "progress.gap.first.need": "Jugá tu primera posición.",
-      "progress.gap.phase": "Precisión por fase, origen y calidad",
-      "progress.gap.phase.need": "Desde la primera posición; con {min} en cada categoría el dato es confiable.",
-      "progress.gap.trend": "La curva de precisión por sesión",
-      "progress.gap.trend.need": "Completá {need} sesiones (llevás {have}).",
-      "progress.gap.improve": "Tu mejora entre las primeras y las últimas posiciones",
-      "progress.gap.improve.need": "Jugá {need} posiciones (llevás {have}).",
-      "progress.gap.weak": "Los temas a reforzar",
-      "progress.gap.weak.need": "Juntá {min} posiciones sobre el mismo tema (el máximo hoy es {have}).",
-      "progress.gap.done": "Listo",
+      "progress.empty.body": "Con cada posición sumás puntos y subís de nivel. Acá vas a ver tu racha, tu precisión y qué te conviene entrenar.",
+      "progress.empty.cta": "Jugar tu primera posición",
     },
     en: {
       "progress.title": "Progress",
       "progress.heading": "Your progress",
-      "progress.sub": "Your level, your consistency and where you are improving, worked out from the positions you played on this device.",
+      "progress.sub": "How you are doing and what to train next.",
       "progress.unavailable": "Progress is not available right now.",
       "progress.profiles": "See the progress of",
 
@@ -321,6 +318,7 @@
       "progress.trend.few": "One session gives a point; with two the trend starts to show.",
       "progress.trend.duels": "Duels are left out: their accuracy mixes both players.",
       "progress.trend.scale": "This accuracy is stricter than Lichess or Chess.com accuracy: use it to compare yourself with your own history, not with those numbers.",
+      "progress.trend.how": "How it is worked out",
       "progress.trend.point": "Session {n} of {total}: {acc}% accuracy, {date}",
       "progress.trend.axis": "Accuracy (%)",
       "progress.trend.table": "Accuracy of each session",
@@ -338,8 +336,8 @@
       "progress.improve.down": "You lost {n} accuracy points",
       "progress.improve.down.one": "You lost 1 accuracy point",
       "progress.improve.flat": "Your accuracy is unchanged",
-      "progress.improve.detail": "From {first}% over your first {window} positions to {last}% over the last {window}.",
-      "progress.improve.missing": "To measure your improvement we need {need} positions (we compare the first ones with the last ones). You have {have}.",
+      "progress.improve.detail": "From {first}% over your first {window} saved positions to {last}% over the last {window}, not counting notebook reviews.",
+      "progress.improve.missing": "To measure it we need {need} positions, not counting notebook reviews. You have {have}.",
 
       "progress.phase.title": "Accuracy by phase",
       "progress.phase.opening": "Opening",
@@ -366,14 +364,18 @@
       "progress.quality.aria": "Quality of {n} moves: {list}",
       "progress.quality.share": "{n} ({pct}%)",
       "progress.quality.none": "There are no moves to split by quality yet.",
+      "progress.more": "See more numbers",
 
-      "progress.weak.title": "Themes to work on",
-      "progress.weak.lead": "The themes where your accuracy is lowest, with at least {min} positions so the figure means something.",
+      "progress.weak.title": "Weak spots",
+      "progress.weak.lead": "The themes where your accuracy is lowest.",
       "progress.weak.acc": "{n}% accuracy",
+      "progress.weak.train": "Train",
+      "progress.weak.train.aria": "Train this weakness: {tag}",
+      "progress.weak.more": "See more themes ({n})",
       "progress.weak.lesson": "Open the lesson",
       "progress.weak.lesson.aria": "Open the lesson: {tag}",
       "progress.weak.notebook": "See in the notebook",
-      "progress.weak.notebook.aria": "See the notebook cards about {tag}",
+      "progress.weak.notebook.aria": "See the notebook positions about {tag}",
       "progress.weak.empty": "No theme has enough data yet. We need {min} positions about the same theme.",
       "progress.weak.empty.best": "We need {min} positions about the same theme; the one with the most has {n}.",
       "progress.weak.list": "Themes with the lowest accuracy",
@@ -391,6 +393,8 @@
       "progress.ach.progress.aria": "{name}: {cur} of {target}",
       "progress.ach.empty": "There are no achievements in this view.",
       "progress.ach.list": "Achievements",
+      "progress.ach.show": "See all {n} achievements",
+      "progress.ach.less": "Show less",
 
       "progress.sessions.title": "Recent sessions",
       "progress.sessions.list": "Recent sessions",
@@ -408,20 +412,8 @@
       "progress.sessions.kind.duel": "Duel",
       "progress.sessions.untitled": "Session",
 
-      "progress.empty.title": "Your progress starts with the first position",
-      "progress.empty.body": "You have not played any position on this profile yet. Here is what will show up on this screen and what it takes to see it.",
-      "progress.empty.cta": "Choose how to train",
-      "progress.gap.first": "Your level, your streak and your activity",
-      "progress.gap.first.need": "Play your first position.",
-      "progress.gap.phase": "Accuracy by phase, origin and quality",
-      "progress.gap.phase.need": "From the first position; with {min} in each category the figure is reliable.",
-      "progress.gap.trend": "The accuracy curve per session",
-      "progress.gap.trend.need": "Complete {need} sessions (you have {have}).",
-      "progress.gap.improve": "Your improvement between the first and the last positions",
-      "progress.gap.improve.need": "Play {need} positions (you have {have}).",
-      "progress.gap.weak": "The themes to work on",
-      "progress.gap.weak.need": "Gather {min} positions about the same theme (the most today is {have}).",
-      "progress.gap.done": "Done",
+      "progress.empty.body": "Every position earns points toward the next level. Your streak, your accuracy and what to train next will show up here.",
+      "progress.empty.cta": "Play your first position",
     },
   };
 
@@ -437,7 +429,9 @@
   const HEAT_THRESHOLDS = [1, 3, 6, 10];
   const TREND_LIMIT = 20;
   const RECENT_LIMIT = 8;
-  const IMPROVE_MIN_ROUNDS = 20; // Profile compares windows of at least 10: 2 x 10
+  const IMPROVE_WINDOW = 50;
+  const IMPROVE_MIN_ROUNDS = 20; // two windows of at least 10
+  const WEAK_SHOWN = 3;
   const FALLBACK_MIN_SAMPLE = 5;
   const FALLBACK_PASS = 70;
   const ROUND_CAP = 600;
@@ -628,7 +622,7 @@
   }
 
   // The drawing of the accuracy trend as numbers: the plot box, the ticks, one point per session (evenly spaced:
-  // the sessions are the x axis, not the calendar), the line and the area under it.
+  // the sessions are the x axis, not the calendar), the line.
   function trendGeometry(values, options) {
     const o = options || {};
     const width = finite(o.width) ? o.width : 640;
@@ -644,9 +638,6 @@
     const x = (index) => (list.length <= 1 ? (plot.x0 + plot.x1) / 2 : plot.x0 + ((plot.x1 - plot.x0) * index) / (list.length - 1));
     const points = list.map((value, index) => ({ index, value, x: round2(x(index)), y: round2(y(clamp(value, domain.min, domain.max))) }));
     const linePath = points.length > 1 ? `M${points.map((p) => `${p.x} ${p.y}`).join("L")}` : "";
-    const areaPath = points.length > 1
-      ? `M${points[0].x} ${plot.y1}L${points.map((p) => `${p.x} ${p.y}`).join("L")}L${points[points.length - 1].x} ${plot.y1}Z`
-      : "";
     return {
       width,
       height,
@@ -655,7 +646,6 @@
       ticks: domain.ticks.map((value) => ({ value, y: round2(y(value)) })),
       points,
       linePath,
-      areaPath,
     };
   }
 
@@ -723,20 +713,16 @@
     return rows.reduce((best, row) => Math.max(best, finite(row.count) ? row.count : 0), 0);
   }
 
-  // What the dashboard still lacks, for the empty state: { id, have, need, done }.
-  function dataGaps(stats, sessionCount) {
-    const minSample = profileConstants().minSample;
-    const total = stats && finite(stats.totalPositions) ? stats.totalPositions : 0;
-    const windowPositions = stats && finite(stats.windowPositions) ? stats.windowPositions : 0;
-    const sessions = Number(sessionCount) || 0;
-    const tagBest = bestTagSample(stats);
-    return [
-      { id: "first", have: total, need: 1, done: total >= 1 },
-      { id: "phase", have: total, need: 1, done: total >= 1 },
-      { id: "trend", have: sessions, need: 2, done: sessions >= 2 },
-      { id: "improve", have: windowPositions, need: IMPROVE_MIN_ROUNDS, done: windowPositions >= IMPROVE_MIN_ROUNDS },
-      { id: "weak", have: tagBest, need: minSample, done: tagBest >= minSample },
-    ];
+  // The first positions against the last ones, oldest first, without the notebook reviews: those repeat positions whose answer the person
+  // already saw, so they would move the figure on their own. `window` is 0 while there are not enough.
+  function improvementOf(rounds) {
+    const fresh = (Array.isArray(rounds) ? rounds : []).filter((round) => round && round.source !== "notebook" && finite(round.accuracy)).sort((a, b) => a.ts - b.ts);
+    const window = fresh.length < IMPROVE_MIN_ROUNDS ? 0 : Math.min(IMPROVE_WINDOW, Math.floor(fresh.length / 2));
+    if (!window) return { have: fresh.length, window: 0, first: null, last: null, delta: null };
+    const mean = (list) => list.reduce((sum, round) => sum + round.accuracy, 0) / list.length;
+    const first = mean(fresh.slice(0, window));
+    const last = mean(fresh.slice(-window));
+    return { have: fresh.length, window, first: round1(first), last: round1(last), delta: round1(last - first) };
   }
 
   // ----- achievements -----
@@ -778,6 +764,13 @@
       });
   }
 
+  // The short view: the three closest to unlocking and the latest one unlocked (`rows` as achievementRows orders them).
+  function achievementPreview(rows) {
+    const list = Array.isArray(rows) ? rows : [];
+    const closest = list.filter((row) => !row.unlocked).slice(0, 3);
+    return closest.concat(list.filter((row) => row.unlocked).slice(0, closest.length ? 1 : 4));
+  }
+
   function achievementCounts(rows) {
     const list = Array.isArray(rows) ? rows : [];
     return { unlocked: list.filter((row) => row.unlocked).length, total: list.length };
@@ -794,6 +787,8 @@
     viewId: null,
     activeId: null,
     achFilter: "all",
+    achOpen: false,
+    moreOpen: false,
     trendActive: null,
     trendWidth: 640,
     refs: {},
@@ -928,7 +923,7 @@
   function headNode() {
     return h("header", { class: "progress-head" },
       h("div", { class: "progress-head-text" },
-        h("h1", { class: "screen-title progress-title", "data-screen-title": "", tabindex: "-1" }, t("progress.heading")),
+        h("h1", { class: "screen-title is-tab progress-title", "data-screen-title": "", tabindex: "-1" }, t("progress.heading")),
         h("p", { class: "screen-sub progress-sub" }, t("progress.sub"))),
       switcherNode());
   }
@@ -956,26 +951,31 @@
 
   // ----- level and streak -----
 
+  function levelHead(level) {
+    const Profile = L().Profile;
+    const piece = RANK_PIECE[level.rank] || "P";
+    const levels = Profile && Profile.constants && Profile.constants.LEVEL_THRESHOLDS ? Profile.constants.LEVEL_THRESHOLDS.length : 21;
+    return h("div", { class: "progress-level-head" },
+      h("span", { class: `progress-medal${level.rank === "grandmaster" ? " is-gm" : ""}`, "aria-hidden": "true" },
+        h("img", { class: "progress-medal-piece", src: `assets/pieces/cburnett/w${piece}.svg`, alt: "", width: 40, height: 40 })),
+      h("div", { class: "progress-level-text" },
+        h("p", { class: "t-eyebrow" }, t("progress.level.n", { n: level.level || 1, max: levels })),
+        h("h2", { class: "progress-level-title", id: "progress-level-title" }, level.title || "")));
+  }
+
   function levelNode(stats) {
     const Profile = L().Profile;
     const ui = L().ui;
     const level = stats.level || {};
     const info = xpInfo(level);
-    const piece = RANK_PIECE[level.rank] || "P";
     let nextTitle = "";
     try {
       if (!info.max && Profile && typeof Profile.levelFor === "function") nextTitle = Profile.levelFor(level.nextXp).title;
     } catch (error) {
       nextTitle = "";
     }
-    const levels = Profile && Profile.constants && Profile.constants.LEVEL_THRESHOLDS ? Profile.constants.LEVEL_THRESHOLDS.length : 21;
     return h("div", { class: "progress-level" },
-      h("div", { class: "progress-level-head" },
-        h("span", { class: `progress-medal${level.rank === "grandmaster" ? " is-gm" : ""}`, "aria-hidden": "true" },
-          h("img", { class: "progress-medal-piece", src: `assets/pieces/cburnett/w${piece}.svg`, alt: "", width: 40, height: 40 })),
-        h("div", { class: "progress-level-text" },
-          h("p", { class: "t-eyebrow" }, t("progress.level.n", { n: level.level || 1, max: levels })),
-          h("h2", { class: "progress-level-title" }, level.title || ""))),
+      levelHead(level),
       ui && typeof ui.progress === "function" ? ui.progress(info.ratio, { label: t("progress.level.bar"), size: "lg" }) : null,
       h("p", { class: "progress-xp" },
         info.max
@@ -1002,6 +1002,24 @@
       daily.best > 0
         ? h("p", { class: "progress-streak-daily" }, tCount("progress.streak.daily", daily.current || 0, { best: daily.best || 0 }))
         : h("p", { class: "progress-streak-daily" }, t("progress.streak.daily.none")));
+  }
+
+  // Before the first position: no zeros, only where it starts. The button plays as the active profile, so it is left out when another one is
+  // being looked at.
+  function startNode(stats) {
+    const level = stats.level || {};
+    const router = L().router;
+    const start = () => {
+      const home = L().Screens && L().Screens.home;
+      if (home && typeof home.startHero === "function") home.startHero();
+      else if (router && typeof router.show === "function") router.show("home");
+    };
+    return h("section", { class: "card card-accent progress-start", "aria-labelledby": "progress-level-title" },
+      levelHead(level),
+      h("p", { class: "progress-lead" }, t("progress.empty.body")),
+      state.viewId === state.activeId
+        ? h("button", { type: "button", class: "btn btn-primary btn-lg", onclick: start }, icon("play", { size: 22 }), h("span", { class: "btn-label" }, t("progress.empty.cta")))
+        : null);
   }
 
   function heroNode(stats) {
@@ -1114,12 +1132,12 @@
 
   // ----- accuracy trend -----
 
-  function improvementNode(stats) {
-    const improvement = stats.improvement;
-    if (!improvement) {
-      return h("div", { class: "progress-improve is-missing" },
-        h("p", { class: "progress-improve-title" }, icon("info", { size: 16 }), t("progress.improve.title")),
-        h("p", { class: "progress-improve-detail" }, t("progress.improve.missing", { need: IMPROVE_MIN_ROUNDS, have: stats.windowPositions || 0 })));
+  function improvementNode(data) {
+    const improvement = improvementOf(data.rounds);
+    const card = (tone, ...body) => h("section", { class: `card progress-card progress-improve is-${tone}`, "aria-labelledby": "progress-improve-title" },
+      h("h2", { class: "progress-h2", id: "progress-improve-title" }, t("progress.improve.title")), body);
+    if (!improvement.window) {
+      return card("missing", h("p", { class: "progress-improve-detail" }, t("progress.improve.missing", { need: IMPROVE_MIN_ROUNDS, have: improvement.have })));
     }
     const delta = improvement.delta;
     const abs = Math.abs(delta);
@@ -1133,8 +1151,7 @@
       headline = tCount("progress.improve.down", abs === 1 ? 1 : 2, { n: num(abs, 1) });
       tone = "down";
     }
-    return h("div", { class: `progress-improve is-${tone}` },
-      h("p", { class: "progress-improve-title" }, icon(tone === "down" ? "alert" : tone === "up" ? "arrow-right" : "info", { size: 16, className: tone === "up" ? "is-up" : "" }), t("progress.improve.title")),
+    return card(tone,
       h("p", { class: "progress-improve-headline" }, headline),
       h("p", { class: "progress-improve-detail" }, t("progress.improve.detail", { first: num(improvement.first, 1), last: num(improvement.last, 1), window: improvement.window })));
   }
@@ -1186,7 +1203,6 @@
       onkeydown: (event) => onTrendKey(event, total, cross, tip),
     },
     gridLines,
-    geo.areaPath ? h("svg:path", { class: "progress-area", d: geo.areaPath }) : null,
     geo.linePath ? h("svg:path", { class: "progress-line", d: geo.linePath }) : null,
     cross,
     xLabels,
@@ -1295,9 +1311,13 @@
       host.appendChild(trendChart(sessions));
       if (sessions.length < 2) host.appendChild(h("p", { class: "progress-note" }, t("progress.trend.few")));
     }
-    if (hasDuels) host.appendChild(h("p", { class: "progress-note" }, t("progress.trend.duels")));
     // The number is not Lichess's accuracy (same curve, decaying 1.8 times faster: docs/SCORING.md section 4): say it where it is drawn (QA CNT-029).
-    if (sessions.length) host.appendChild(h("p", { class: "progress-note progress-trend-scale" }, t("progress.trend.scale")));
+    if (sessions.length) {
+      host.appendChild(h("details", { class: "progress-list-details progress-trend-how" },
+        h("summary", { class: "progress-list-summary" }, icon("chevron-down", { size: 16 }), t("progress.trend.how")),
+        h("p", { class: "progress-note progress-trend-scale" }, t("progress.trend.scale")),
+        hasDuels ? h("p", { class: "progress-note" }, t("progress.trend.duels")) : null));
+    }
   }
 
   // Draws the chart again at the width its box really has (a viewBox scaled down to a phone would shrink the text).
@@ -1306,7 +1326,7 @@
     if (!plot) return;
     const width = Math.round(plot.clientWidth || 0);
     if (!width || Math.abs(width - state.trendWidth) < 8) return;
-    state.trendWidth = clamp(width, 240, 900);
+    state.trendWidth = clamp(width, 240, 1200);
     paintTrend();
   }
 
@@ -1317,7 +1337,7 @@
       h("header", { class: "progress-card-head" },
         h("h2", { class: "progress-h2", id: "progress-trend-title" }, t("progress.trend.title")),
         sessions.length ? h("p", { class: "progress-lead" }, tCount("progress.trend.lead", sessions.length)) : null),
-      h("div", { class: "progress-trend-layout" }, state.refs.trendMain, improvementNode(data.stats)));
+      state.refs.trendMain);
     paintTrend();
     return node;
   }
@@ -1396,6 +1416,15 @@
     const { minSample } = profileConstants();
     const rows = Array.isArray(stats.weakestTags) ? stats.weakestTags : [];
     const notebook = L().Screens && L().Screens.notebook;
+    // Training takes the notebook cards of the theme, and they are the active profile's: no button without cards or while looking at another one.
+    const canTrain = (tag) => {
+      const Profile = L().Profile;
+      try {
+        return Boolean(notebook && typeof notebook.trainTag === "function" && state.viewId === state.activeId && Profile.notebook.list({ tag }).length);
+      } catch (error) {
+        return false;
+      }
+    };
     const conceptFor = (tag) => {
       const Concepts = L().Concepts;
       try {
@@ -1411,8 +1440,16 @@
         best > 0 ? t("progress.weak.empty.best", { min: minSample, n: best }) : t("progress.weak.empty", { min: minSample }));
     } else {
       const { pass } = profileConstants();
-      body = h("ul", { class: "progress-weak-list", role: "list", "aria-label": t("progress.weak.list") }, rows.map((row) => {
+      const main = rows.find((row) => canTrain(row.tag)); // the one red button of the screen
+      const items = rows.map((row) => {
         const label = tagLabel(row.tag);
+        const trainButton = canTrain(row.tag) ? h("button", {
+          type: "button",
+          class: `btn ${row === main ? "btn-primary" : "btn-secondary"} progress-weak-train`,
+          "data-tag": row.tag,
+          "aria-label": t("progress.weak.train.aria", { tag: label }),
+          onclick: () => { void notebook.trainTag(row.tag, trainButton); },
+        }, icon("target", { size: 18 }), h("span", { class: "btn-label" }, t("progress.weak.train"))) : null;
         const barRowData = barRow(row.tag, { count: row.count, accuracy: row.accuracy }, minSample);
         return h("li", { class: "progress-weak-item" },
           h("div", { class: "progress-weak-main" },
@@ -1420,12 +1457,13 @@
             h("p", { class: "progress-weak-meta" }, t("progress.weak.acc", { n: num(row.accuracy, 1) }), " · ", tCount("progress.bar.n", row.count)),
             h("div", { class: "progress-weak-bar", role: "img", "aria-label": tCount("progress.bar.aria", row.count, { label, acc: num(row.accuracy, 1) }) }, barSvg(barRowData, pass))),
           h("div", { class: "progress-weak-actions" },
+            trainButton,
             conceptFor(row.tag) && notebook && typeof notebook.openConcept === "function"
               ? h("button", {
                 type: "button",
-                class: "btn btn-secondary progress-weak-lesson",
+                class: "btn btn-ghost progress-weak-lesson",
                 "aria-label": t("progress.weak.lesson.aria", { tag: label }),
-                onclick: () => notebook.openConcept(row.tag, { train: false }),
+                onclick: () => notebook.openConcept(row.tag, { train: canTrain(row.tag) }),
               }, icon("lightbulb", { size: 18 }), h("span", { class: "btn-label" }, t("progress.weak.lesson")))
               : null,
             h("button", {
@@ -1437,12 +1475,18 @@
                 if (router && typeof router.show === "function") router.show("notebook", { tag: row.tag });
               },
             }, h("span", { class: "btn-label" }, t("progress.weak.notebook")), icon("arrow-right", { size: 16 }))));
-      }));
+      });
+      body = [h("ul", { class: "progress-weak-list", role: "list", "aria-label": t("progress.weak.list") }, items.slice(0, WEAK_SHOWN)),
+        items.length > WEAK_SHOWN
+          ? h("details", { class: "progress-list-details" },
+            h("summary", { class: "progress-list-summary" }, icon("chevron-down", { size: 16 }), t("progress.weak.more", { n: items.length - WEAK_SHOWN })),
+            h("ul", { class: "progress-weak-list", role: "list", "aria-label": t("progress.weak.list") }, items.slice(WEAK_SHOWN)))
+          : null];
     }
     return h("section", { class: "card progress-card progress-weak", "aria-labelledby": "progress-weak-title" },
       h("header", { class: "progress-card-head" },
         h("h2", { class: "progress-h2", id: "progress-weak-title" }, t("progress.weak.title")),
-        h("p", { class: "progress-lead" }, t("progress.weak.lead", { min: minSample }))),
+        rows.length ? h("p", { class: "progress-lead" }, t("progress.weak.lead")) : null),
       body);
   }
 
@@ -1478,17 +1522,29 @@
         "aria-pressed": String(state.achFilter === filter),
         onclick: () => {
           state.achFilter = filter;
-          Array.from(filterGroup.querySelectorAll("button")).forEach((button) => button.setAttribute("aria-pressed", String(button.getAttribute("data-filter") === filter)));
           paintAchievements();
         },
       }, t(`progress.ach.${filter}`))));
+    const all = h("button", {
+      type: "button",
+      class: "btn btn-secondary progress-ach-all",
+      "aria-expanded": String(state.achOpen),
+      onclick: () => {
+        state.achOpen = !state.achOpen;
+        state.achFilter = "all";
+        paintAchievements();
+      },
+    }, h("span", { class: "btn-label" }));
+    state.refs.achFilter = filterGroup;
+    state.refs.achAll = all;
     const node = h("section", { class: "card progress-card progress-ach-card", "aria-labelledby": "progress-ach-title" },
       h("header", { class: "progress-card-head progress-ach-head" },
         h("div", null,
           h("h2", { class: "progress-h2", id: "progress-ach-title" }, t("progress.ach.title")),
           h("p", { class: "progress-lead" }, t("progress.ach.count", { n: counts.unlocked, total: counts.total }))),
         filterGroup),
-      list);
+      list,
+      all);
     paintAchievements();
     return node;
   }
@@ -1498,7 +1554,15 @@
     const data = state.data;
     if (!list || !data) return;
     clear(list);
-    const rows = achievementRows(data.catalog, data.unlocked, data.progress, state.achFilter);
+    const open = state.achOpen;
+    const { achFilter, achAll } = state.refs;
+    setHidden(achFilter, !open);
+    Array.from(achFilter.querySelectorAll("button")).forEach((button) => button.setAttribute("aria-pressed", String(button.getAttribute("data-filter") === state.achFilter)));
+    achAll.setAttribute("aria-expanded", String(open));
+    achAll.firstChild.textContent = open ? t("progress.ach.less") : t("progress.ach.show", { n: data.catalog.length });
+    const found = achievementRows(data.catalog, data.unlocked, data.progress, open ? state.achFilter : "all");
+    const rows = open ? found : achievementPreview(found);
+    list.classList.toggle("is-preview", !open);
     if (!rows.length) {
       list.appendChild(h("li", { class: "progress-empty-note" }, icon("info", { size: 16 }), t("progress.ach.empty")));
       return;
@@ -1545,30 +1609,18 @@
       body);
   }
 
-  // ----- empty state -----
+  // ----- more numbers -----
 
-  function emptyNode(data) {
-    const ui = L().ui;
-    const router = L().router;
-    const stats = data.stats;
-    const { minSample } = profileConstants();
-    const gaps = dataGaps(stats, trendSessions(data.sessions, 1000).length);
-    const rows = gaps.map((gap) => {
-      const params = { need: gap.need, have: gap.have, min: minSample };
-      return h("li", { class: `progress-gap${gap.done ? " is-done" : ""}` },
-        h("span", { class: "progress-gap-mark", "aria-hidden": "true" }, gap.done ? icon("check", { size: 16 }) : icon("clock", { size: 16 })),
-        h("div", { class: "progress-gap-text" },
-          h("h3", { class: "progress-gap-title" }, t(`progress.gap.${gap.id}`)),
-          h("p", { class: "progress-gap-need" }, gap.done ? t("progress.gap.done") : t(`progress.gap.${gap.id}.need`, params))));
-    });
-    return h("section", { class: "card progress-card progress-empty", "aria-labelledby": "progress-empty-title" },
-      h("header", { class: "progress-card-head" },
-        h("h2", { class: "progress-h2", id: "progress-empty-title" }, t("progress.empty.title")),
-        h("p", { class: "progress-lead" }, t("progress.empty.body"))),
-      h("ul", { class: "progress-gaps", role: "list" }, rows),
-      ui && typeof ui.button === "function"
-        ? h("div", { class: "progress-empty-actions" }, ui.button(t("progress.empty.cta"), { kind: "primary", icon: "play", onClick: () => { if (router && typeof router.show === "function") router.show("home"); } }))
-        : null);
+  function moreNode(stats) {
+    const more = h("details", { class: "progress-more", open: state.moreOpen, ontoggle: () => { state.moreOpen = Boolean(more.open); } },
+      h("summary", { class: "progress-list-summary" }, icon("chevron-down", { size: 16 }), t("progress.more")),
+      h("div", { class: "progress-more-body" },
+        statsRow(stats),
+        h("div", { class: "progress-breakdowns" },
+          breakdownCard("phase", "progress.phase.title", phaseRows(stats), (key) => t(`progress.phase.${key}`)),
+          breakdownCard("source", "progress.source.title", sourceRows(stats), (key) => t(`progress.source.${key}`)),
+          qualityNode(stats))));
+    return more;
   }
 
   // ---------- The screen ----------
@@ -1584,19 +1636,9 @@
     }
     const data = state.data;
     const stats = data.stats;
-    const nodes = [headNode(), heroNode(stats)];
-    if (!stats.totalPositions && !data.sessions.length) {
-      nodes.push(emptyNode(data));
-    } else {
-      nodes.push(statsRow(stats), activityNode(data), trendNode(data),
-        h("div", { class: "progress-breakdowns" },
-          breakdownCard("phase", "progress.phase.title", phaseRows(stats), (key) => t(`progress.phase.${key}`)),
-          breakdownCard("source", "progress.source.title", sourceRows(stats), (key) => t(`progress.source.${key}`)),
-          qualityNode(stats)),
-        weakNode(stats));
-    }
-    nodes.push(achievementsNode(data));
-    if (data.sessions.length) nodes.push(sessionsNode(data));
+    const nodes = !stats.totalPositions && !data.sessions.length
+      ? [headNode(), startNode(stats), achievementsNode(data)]
+      : [headNode(), heroNode(stats), improvementNode(data), weakNode(stats), trendNode(data), activityNode(data), sessionsNode(data), achievementsNode(data), moreNode(stats)];
     container.appendChild(h("div", { class: "progress-root" }, nodes));
     fitTrend();
     if (state.pendingFocus) {
@@ -1647,7 +1689,7 @@
       // The data is read in show(); until then the screen only has its heading.
       container.appendChild(h("div", { class: "progress-root" }, h("header", { class: "progress-head" },
         h("div", { class: "progress-head-text" },
-          h("h1", { class: "screen-title progress-title", "data-screen-title": "", tabindex: "-1" }, t("progress.heading"))))));
+          h("h1", { class: "screen-title is-tab progress-title", "data-screen-title": "", tabindex: "-1" }, t("progress.heading"))))));
       on("language:changed", () => {
         registerText();
         if (state.visible) refresh();
@@ -1732,8 +1774,9 @@
       phaseRows,
       sourceRows,
       bestTagSample,
-      dataGaps,
+      improvementOf,
       achievementRows,
+      achievementPreview,
       achievementCounts,
     },
     TEXT,

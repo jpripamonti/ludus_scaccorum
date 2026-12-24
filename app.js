@@ -58,8 +58,10 @@ const wizardPlatformGroupEl = document.getElementById("wizard-platform-group");
 const wizardProviderLichessBtn = document.getElementById("wizard-provider-lichess");
 const wizardProviderChessComBtn = document.getElementById("wizard-provider-chesscom");
 const wizardPlatformGroupEls = [wizardProviderLichessBtn, wizardProviderChessComBtn].filter(Boolean);
-const wizardSizeChipEls = Array.from(document.querySelectorAll(".wizard-size-chip[data-size]"));
-const wizardTimerChipEls = Array.from(document.querySelectorAll(".wizard-timer-chip[data-seconds]"));
+const wizardSizeChipEls = Array.from(document.querySelectorAll("#wizard-step-3 [data-size]"));
+const wizardTimerChipEls = Array.from(document.querySelectorAll("#wizard-step-3 [data-seconds]"));
+const wizardSizeCustomEl = document.getElementById("wizard-size-custom");
+const wizardTimeCustomEl = document.getElementById("wizard-time-custom");
 const wizardStepErrorEl = document.getElementById("wizard-step-error");
 const wizardSourceErrorEl = document.getElementById("wizard-source-error");
 const wizardSourceCtaEl = document.getElementById("wizard-source-cta");
@@ -307,6 +309,8 @@ const TRANSLATIONS = {
     "play.dock.round": "Acciones de la ronda",
     "play.skip.aria": "Saltear esta posición y sumar 0 puntos",
     "play.position": "Posición {current} de {total}",
+    "play.position.short": "{current} de {total}",
+    "play.turn.played": "Jugaste {san}",
     "play.finish": "Ver el resumen",
     "play.summary.back": "Volver al resumen",
     "play.turn.duel": "{player} juega con las {side}",
@@ -332,10 +336,10 @@ const TRANSLATIONS = {
     "wizard.stepIndicator": "Paso {step} de {total}",
     "wizard.step1.question": "¿Cómo querés jugar?",
     "wizard.step1.ariaLabel": "Modo de juego",
-    "wizard.step1.solo": "Jugar solo/a",
-    "wizard.step1.duel": "Jugar contra alguien",
+    "wizard.step1.solo": "Por mi cuenta",
+    "wizard.step1.duel": "Contra alguien",
     "wizard.step1.duelHint": "Se turnan en este mismo dispositivo",
-    "wizard.step1.duelExplainer": "Van a compartir este dispositivo: cada uno juega su turno y comparan el puntaje al final.",
+    "wizard.step1.duelExplainer": "Cada quien juega su turno y al final comparan el puntaje.",
     "wizard.step1.player1Label": "Nombre del participante 1",
     "wizard.step1.player2Label": "Nombre del participante 2",
     "wizard.step2.question": "¿De dónde traemos tus partidas?",
@@ -351,21 +355,17 @@ const TRANSLATIONS = {
     "wizard.step2.clearCacheConfirm": "Tocá de nuevo para borrar",
     "wizard.step2.clearCacheDone": "Se borraron las partidas guardadas en este navegador.",
     "wizard.step3.question": "¿Cuántas posiciones querés jugar hoy?",
-    "wizard.step3.ariaLabel": "Cantidad de posiciones",
-    "wizard.step3.positions5": "5 posiciones",
-    "wizard.step3.positions10": "10 posiciones",
-    "wizard.step3.positions20": "20 posiciones",
-    "wizard.step3.customCount": "Personalizado (1 a 200)",
-    "wizard.step3.timerLabel": "Tiempo por ronda",
-    "wizard.step3.timerAriaLabel": "Tiempo por ronda",
-    "wizard.step3.timerCustom": "Personalizado (5 a 360 segundos)",
+    "wizard.step3.other": "Otro",
+    "wizard.step3.customCount": "Cantidad (1 a 200)",
+    "wizard.step3.timerQuestion": "¿Cuánto tiempo por posición?",
+    "wizard.step3.timerCustom": "Segundos (5 a 360)",
     "wizard.step3.sessionSummary": "Resumen de la sesión",
-    "wizard.step3.analysisPrompt": "Tocá “Empezar sesión”. Descargamos tus partidas y buscamos tus errores: puede tardar hasta un minuto.",
-    "wizard.step3.clockNote": "Este tiempo vale solo para esta sesión. Tu reloj de siempre se cambia en Ajustes.",
-    "wizard.step3.noLimit": "Sin tiempo",
-    "wizard.step3.noLimitHint": "Pensás sin reloj en esta sesión.",
+    "wizard.step3.analysisPrompt": "Al empezar, descargamos tus partidas y buscamos tus errores. Puede tardar un minuto o más.",
+    "wizard.step3.clockNote": "Vale solo para esta sesión. Tu tiempo de siempre se cambia en Ajustes.",
+    "wizard.step3.noLimit": "Sin reloj",
+    "wizard.step3.noLimitHint": "En esta sesión pensás todo lo que quieras.",
     "wizard.step3.timerShort": "Con menos de 30 segundos casi no alcanza para pensar.",
-    "wizard.validation.chooseMode": "Elegí si querés jugar solo/a o contra alguien.",
+    "wizard.validation.chooseMode": "Elegí si querés jugar por tu cuenta o contra alguien.",
     "wizard.validation.fillDuelNames": "Completá ambos nombres para el duelo.",
     "wizard.validation.duelNameMax": "Los nombres del duelo pueden tener hasta 20 caracteres.",
     "wizard.validation.choosePlatform": "Elegí Lichess o Chess.com.",
@@ -453,7 +453,7 @@ const TRANSLATIONS = {
     "download.cancelled": "Cancelaste la descarga. No guardamos nada.",
     "download.cancelledSearch": "Cancelaste la búsqueda.",
     "download.lastUser": "Usuario recordado en este navegador. Se borra con “Borrar datos guardados de partidas”.",
-    "privacy.remoteFetchConfirm": "Vamos a pedirle a {provider} las partidas públicas de {user}. El pedido sale directo de tu navegador a ese sitio: esta app no tiene servidor propio. Guardamos esas partidas, lo que el análisis encontró en ellas y tu usuario en este navegador hasta 7 días para no descargarlas ni analizarlas de nuevo; podés borrarlas con “Borrar datos guardados de partidas”. Si entrenás con ellas, tu perfil también guarda los nombres de los jugadores y el enlace de cada partida; eso lo borrás desde Cuenta. En una computadora compartida, otra persona podría verlas. ¿Continuar?",
+    "privacy.remoteFetchConfirm": "Vamos a pedirle a {provider} las partidas públicas de {user}. El pedido sale directo de tu navegador a ese sitio: esta app no tiene servidor propio. Guardamos esas partidas, lo que el análisis encontró en ellas y tu usuario en este navegador hasta 7 días para no descargarlas ni analizarlas de nuevo; podés borrarlas con “Borrar datos guardados de partidas”. Si entrenás con ellas, tu perfil también guarda los nombres de los jugadores y el enlace de cada partida; eso lo borrás desde Perfiles y datos. En una computadora compartida, otra persona podría verlas. ¿Continuar?",
     "privacy.remoteFetchCancelled": "Consulta cancelada. No se enviaron datos a {provider}.",
     "privacy.remoteFetchTitle": "Consultar partidas públicas",
     "privacy.remoteFetchAccept": "Aceptar",
@@ -479,8 +479,10 @@ const TRANSLATIONS = {
     "game.handoff.genericSubtitle": "Tocá para revelar",
     "game.handoff.title": "Pasale el dispositivo a {player}",
     "game.handoff.subtitle": "Tocá para ver la posición y empezar tu reloj. La jugada de {other} queda oculta.",
+    "game.handoff.subtitleUntimed": "Tocá para ver la posición. La jugada de {other} queda oculta.",
     "game.ready.title": "{player}, preparate",
     "game.ready.subtitle": "Pasale el dispositivo a {player}, que empieza esta vez. {other} espera sin mirar. El reloj arranca cuando toques la pantalla.",
+    "game.ready.subtitleUntimed": "Pasale el dispositivo a {player}, que empieza esta vez. {other} espera sin mirar.",
     "play.ready.eyebrow": "Posición {current} de {total}",
     "game.positionMeta": "{players} · Resultado {result} · Jugada {move} · Año {year}",
     "game.turnWhite": "Juegan las blancas",
@@ -493,7 +495,7 @@ const TRANSLATIONS = {
     "game.summaryPlatform": "Plataforma",
     "game.summaryUser": "Usuario",
     "game.summaryPositions": "Posiciones",
-    "game.summaryRoundTime": "Tiempo de ronda",
+    "game.summaryRoundTime": "Tiempo por posición",
     "game.result.positionSolved": "¡Posición resuelta!",
     "game.comparison.tie": "Comparativa: empate.",
     "game.comparison.advantage": "Comparativa: ventaja para {player}.",
@@ -599,6 +601,8 @@ const TRANSLATIONS = {
     "play.dock.round": "Round actions",
     "play.skip.aria": "Skip this position for 0 points",
     "play.position": "Position {current} of {total}",
+    "play.position.short": "{current} of {total}",
+    "play.turn.played": "You played {san}",
     "play.finish": "See the summary",
     "play.summary.back": "Back to the summary",
     "play.turn.duel": "{player} plays {side}",
@@ -624,10 +628,10 @@ const TRANSLATIONS = {
     "wizard.stepIndicator": "Step {step} of {total}",
     "wizard.step1.question": "How do you want to play?",
     "wizard.step1.ariaLabel": "Game mode",
-    "wizard.step1.solo": "Play solo",
-    "wizard.step1.duel": "Play against someone",
+    "wizard.step1.solo": "On my own",
+    "wizard.step1.duel": "Against someone",
     "wizard.step1.duelHint": "You take turns on this same device",
-    "wizard.step1.duelExplainer": "You will share this device: each of you plays your turn and you compare scores at the end.",
+    "wizard.step1.duelExplainer": "Each of you plays your turn, and you compare scores at the end.",
     "wizard.step1.player1Label": "Player 1 name",
     "wizard.step1.player2Label": "Player 2 name",
     "wizard.step2.question": "Where should we get your games from?",
@@ -643,21 +647,17 @@ const TRANSLATIONS = {
     "wizard.step2.clearCacheConfirm": "Tap again to delete",
     "wizard.step2.clearCacheDone": "Saved games were cleared from this browser.",
     "wizard.step3.question": "How many positions do you want to play today?",
-    "wizard.step3.ariaLabel": "Number of positions",
-    "wizard.step3.positions5": "5 positions",
-    "wizard.step3.positions10": "10 positions",
-    "wizard.step3.positions20": "20 positions",
-    "wizard.step3.customCount": "Custom (1 to 200)",
-    "wizard.step3.timerLabel": "Time per round",
-    "wizard.step3.timerAriaLabel": "Time per round",
-    "wizard.step3.timerCustom": "Custom (5 to 360 seconds)",
+    "wizard.step3.other": "Other",
+    "wizard.step3.customCount": "How many (1 to 200)",
+    "wizard.step3.timerQuestion": "How much time per position?",
+    "wizard.step3.timerCustom": "Seconds (5 to 360)",
     "wizard.step3.sessionSummary": "Session summary",
-    "wizard.step3.analysisPrompt": "Tap “Start session”. We download your games and look for your mistakes: it can take up to a minute.",
-    "wizard.step3.clockNote": "This time applies to this session only. Your usual clock is changed in Settings.",
-    "wizard.step3.noLimit": "No limit",
-    "wizard.step3.noLimitHint": "You think without a clock in this session.",
+    "wizard.step3.analysisPrompt": "When you start, we download your games and look for your mistakes. It can take a minute or more.",
+    "wizard.step3.clockNote": "For this session only. Your usual time is changed in Settings.",
+    "wizard.step3.noLimit": "No clock",
+    "wizard.step3.noLimitHint": "In this session you can think as long as you like.",
     "wizard.step3.timerShort": "Under 30 seconds there is hardly time to think.",
-    "wizard.validation.chooseMode": "Choose whether you want to play solo or against someone.",
+    "wizard.validation.chooseMode": "Choose whether you want to play on your own or against someone.",
     "wizard.validation.fillDuelNames": "Fill in both duel names.",
     "wizard.validation.duelNameMax": "Duel names can be up to 20 characters long.",
     "wizard.validation.choosePlatform": "Choose Lichess or Chess.com.",
@@ -745,7 +745,7 @@ const TRANSLATIONS = {
     "download.cancelled": "You canceled the download. Nothing was saved.",
     "download.cancelledSearch": "You canceled the search.",
     "download.lastUser": "Username remembered in this browser. It is removed with “Clear saved game data”.",
-    "privacy.remoteFetchConfirm": "We are going to ask {provider} for the public games of {user}. The request goes straight from your browser to that site: this app has no server of its own. We keep those games, what the analysis found in them and your username in this browser for up to 7 days so we do not download or analyze them again; you can delete them with “Clear saved game data”. If you train with them, your profile also keeps the players' names and the link to each game; you can delete that from Account. On a shared computer, someone else could see them. Continue?",
+    "privacy.remoteFetchConfirm": "We are going to ask {provider} for the public games of {user}. The request goes straight from your browser to that site: this app has no server of its own. We keep those games, what the analysis found in them and your username in this browser for up to 7 days so we do not download or analyze them again; you can delete them with “Clear saved game data”. If you train with them, your profile also keeps the players' names and the link to each game; you can delete that from Profiles and data. On a shared computer, someone else could see them. Continue?",
     "privacy.remoteFetchCancelled": "Request canceled. No data was sent to {provider}.",
     "privacy.remoteFetchTitle": "Fetch public games",
     "privacy.remoteFetchAccept": "Accept",
@@ -771,8 +771,10 @@ const TRANSLATIONS = {
     "game.handoff.genericSubtitle": "Tap to reveal",
     "game.handoff.title": "Pass the device to {player}",
     "game.handoff.subtitle": "Tap to see the position and start your clock. {other}'s move stays hidden.",
+    "game.handoff.subtitleUntimed": "Tap to see the position. {other}'s move stays hidden.",
     "game.ready.title": "{player}, get ready",
     "game.ready.subtitle": "Pass the device to {player}, who goes first this time. {other} waits without looking. The clock starts when you tap the screen.",
+    "game.ready.subtitleUntimed": "Pass the device to {player}, who goes first this time. {other} waits without looking.",
     "play.ready.eyebrow": "Position {current} of {total}",
     "game.positionMeta": "{players} · Result {result} · Move {move} · Year {year}",
     "game.turnWhite": "White to move",
@@ -785,7 +787,7 @@ const TRANSLATIONS = {
     "game.summaryPlatform": "Platform",
     "game.summaryUser": "User",
     "game.summaryPositions": "Positions",
-    "game.summaryRoundTime": "Round time",
+    "game.summaryRoundTime": "Time per position",
     "game.result.positionSolved": "Position solved!",
     "game.comparison.tie": "Comparison: tie.",
     "game.comparison.advantage": "Comparison: edge for {player}.",
@@ -883,14 +885,14 @@ Ludus.i18n.register({
     "core.clock.resumed.one": "El reloj sigue: te queda 1 segundo.",
     "core.firstRun.note": "Tocá una pieza y después su casilla. No se puntúa nada hasta que muevas. Esta primera sesión no tiene reloj.",
     "core.unsaved.blocked": "Esta sesión no se guardó: el navegador no deja guardar datos en este sitio (¿una pestaña privada?). Tu progreso se pierde al cerrar la pestaña.",
-    "core.unsaved.quota": "Es posible que esta sesión no se haya guardado: el almacenamiento del navegador está lleno. Descargá una copia desde Cuenta y liberá espacio para seguir guardando.",
+    "core.unsaved.quota": "Es posible que esta sesión no se haya guardado: el almacenamiento del navegador está lleno. Descargá una copia desde Perfiles y datos y liberá espacio para seguir guardando.",
     "core.resume.title": "Sesión interrumpida",
     "core.resume.body": "Dejaste a medias “{title}”: respondiste {answered} de {total} posiciones. {saved} ¿Seguís con {left}?",
     "core.resume.left": "las {remaining} que faltan",
     "core.resume.left.one": "la que falta",
     "core.resume.saved": "Eso ya está guardado en tu progreso.",
     "core.resume.unsaved.blocked": "Pero no se guardó: este navegador no deja guardar datos en este sitio (¿una pestaña privada?), así que lo que respondiste solo se conserva en esta pestaña mientras siga abierta.",
-    "core.resume.unsaved.quota": "Pero es posible que no se haya guardado: el almacenamiento del navegador está lleno. Descargá una copia desde Cuenta y liberá espacio.",
+    "core.resume.unsaved.quota": "Pero es posible que no se haya guardado: el almacenamiento del navegador está lleno. Descargá una copia desde Perfiles y datos y liberá espacio.",
     "core.resume.continue": "Seguir",
     "core.resume.discard": "Ahora no",
     "core.resume.note": "Tu última sesión se interrumpió. Respondiste {answered} de {total}. {saved}",
@@ -912,7 +914,6 @@ Ludus.i18n.register({
     "core.score.duelMax": "(máx. {max} pts)",
     "core.clock.untimed": "Sin límite",
     "core.clock.untimedAria": "Sin límite de tiempo",
-    "core.clock.summary": "sin límite",
     "core.toast.achievement": "Logro desbloqueado: {name}",
     "core.toast.levelUp": "¡Subiste de nivel! {title}",
     "core.toast.achievements": "Logros desbloqueados: {names}",
@@ -951,14 +952,14 @@ Ludus.i18n.register({
     "core.clock.resumed.one": "The clock is running again: 1 second left.",
     "core.firstRun.note": "Tap a piece, then its square. Nothing is scored until you move. This first session has no clock.",
     "core.unsaved.blocked": "This session was not saved: your browser does not let this site store data (a private tab?). Your progress is lost when you close the tab.",
-    "core.unsaved.quota": "This session may not have been saved: browser storage is full. Download a copy from Account and free some space to keep saving.",
+    "core.unsaved.quota": "This session may not have been saved: browser storage is full. Download a copy from Profiles and data and free some space to keep saving.",
     "core.resume.title": "Interrupted session",
     "core.resume.body": "You left “{title}” halfway: you answered {answered} of {total} positions. {saved} Do you want to continue with {left}?",
     "core.resume.left": "the {remaining} that are left",
     "core.resume.left.one": "the one that is left",
     "core.resume.saved": "That is already saved in your progress.",
     "core.resume.unsaved.blocked": "But it was not saved: this browser does not let this site store data (a private tab?), so what you answered is only kept in this tab while it stays open.",
-    "core.resume.unsaved.quota": "But it may not have been saved: browser storage is full. Download a copy from Account and free some space.",
+    "core.resume.unsaved.quota": "But it may not have been saved: browser storage is full. Download a copy from Profiles and data and free some space.",
     "core.resume.continue": "Continue",
     "core.resume.discard": "Not now",
     "core.resume.note": "Your last session was interrupted. You answered {answered} of {total}. {saved}",
@@ -980,7 +981,6 @@ Ludus.i18n.register({
     "core.score.duelMax": "(max. {max} pts)",
     "core.clock.untimed": "No limit",
     "core.clock.untimedAria": "No time limit",
-    "core.clock.summary": "no limit",
     "core.toast.achievement": "Achievement unlocked: {name}",
     "core.toast.levelUp": "Level up! {title}",
     "core.toast.achievements": "Achievements unlocked: {names}",
@@ -1311,6 +1311,9 @@ const STATE = {
     username: "",
     sessionSize: DEFAULT_CITIZEN_SESSION_SIZE,
     turnTimeSeconds: INITIAL_SETUP.turnTimeSeconds,
+    // "Other" was chosen for the number of positions or the time: its field stays open even while it holds a usual value.
+    customSize: false,
+    customTime: false,
     // The clock of the session the wizard is building ("timed" | "untimed"): starts from the setting, changes only this session.
     clockMode: settingsGet("clock.mode", "timed") === "untimed" ? "untimed" : "timed",
     sourceError: null,
@@ -1793,6 +1796,12 @@ function duelSecondPlayer() {
   return STATE.duel.firstPlayer === 1 ? 0 : 1;
 }
 
+// Whose turn the screen announces. While the device is being passed that is already the next player (the cover names them),
+// although the state still points at the one who has just moved.
+function announcedPlayerIndex() {
+  return isDuelMode() && STATE.ui.phase === "handoff_ready" ? duelSecondPlayer() : currentUiPlayerIndex();
+}
+
 function initialsFromName(value, fallback = "P") {
   const cleaned = String(value || "").trim().replace(/\s+/g, " ");
   if (!cleaned) return fallback;
@@ -2029,15 +2038,49 @@ function snapshotRevealedState(revealed = STATE.revealed) {
 
 function applyResultSnapshotToBoard() {
   if (!STATE.resultView.snapshotFen) return;
-  STATE.board = new Chess(STATE.resultView.snapshotFen);
-  setBoardPerspective(STATE.board.turn);
   STATE.selection = null;
   STATE.legalMoves = [];
   STATE.userMove = null;
   STATE.revealed = snapshotRevealedState(STATE.resultView.snapshotRevealed);
   STATE.resultView.shown = { best: false, game: false };
+  placeResultBoard();
   renderBoard();
+  updateRoundTurn();
   syncRevealButtons();
+}
+
+// The answer of a solo round is the engine's own best move (never in a duel: there are two answers).
+function answeredBest(context) {
+  const answer = context && context.kind === "round_solo" ? context.answers[0] : null;
+  return Boolean(answer && answer.uci && context.best && answer.uci === context.best.uci);
+}
+
+// The board of a result. A best move stays played, as the person left it. Any other answer, the exploration of the board and an
+// arrow asked for with the buttons need the position before the move: that is where those moves make sense.
+function placeResultBoard() {
+  const { context, analysisMode, shown } = STATE.resultView;
+  STATE.board = new Chess(STATE.resultView.snapshotFen);
+  setBoardPerspective(STATE.board.turn);
+  if (analysisMode || (shown && (shown.best || shown.game)) || !answeredBest(context)) return;
+  const move = uciToMove(context.best.uci, STATE.board);
+  if (!move) return;
+  STATE.board.makeMove(move);
+  noteBoardMove(move);
+}
+
+// The marks of a solo answer: the best move is drawn once, in green, whoever found it (the last hint also shows it).
+function soloResultMarks(context, move) {
+  const best = answeredBest(context) || context.answers[0].hintsUsed >= 3 ? uciMoveSnapshot(context.best && context.best.uci) : null;
+  return { best, game: null, user: answeredBest(context) ? null : move || null, userAlt: null };
+}
+
+// The colour of the played move on the board and in the panel: its verdict once a solo round is judged (css/board.css).
+function syncMoveQuality() {
+  if (!gameLayoutEl || !gameLayoutEl.dataset) return;
+  const context = STATE.resultView.visible ? STATE.resultView.context : null;
+  const answer = context && context.kind === "round_solo" ? context.answers[0] : null;
+  if (answer && answer.uci) gameLayoutEl.dataset.moveQ = answer.assessment.qualityCode;
+  else delete gameLayoutEl.dataset.moveQ;
 }
 
 function captureResultSnapshot(fen) {
@@ -2099,6 +2142,7 @@ function stepEngineLine(lineIndex, ply) {
   const fen = STATE.resultView.snapshotFen;
   if (!line || !fen || !Array.isArray(line.pvUci)) return;
   const plies = clamp(Math.round(Number(ply) || 0), 0, line.pvUci.length);
+  const opened = !STATE.resultView.pv || STATE.resultView.pv.line !== lineIndex;
   const board = new Chess(fen);
   let last = null;
   for (let i = 0; i < plies; i += 1) {
@@ -2117,8 +2161,20 @@ function stepEngineLine(lineIndex, ply) {
   STATE.revealed = plies > 0 && last
     ? { best: snapshotMove(last), game: null, user: null, userAlt: null }
     : snapshotRevealedState(STATE.resultView.snapshotRevealed);
+  // On a phone the open sheet covers the board the line is played on: it closes, and the small panel stops at the stepper.
+  const expanded = Boolean(gameLayoutEl && gameLayoutEl.dataset && gameLayoutEl.dataset.expanded);
+  if (expanded) setCoachExpanded(false);
   renderBoard();
+  updateRoundTurn();
   updateResultAnalysisControls();
+  if (expanded || opened) bringStepperIntoView();
+}
+
+// Stacked layouts only (the handle of the sheet is there): beside the board the whole line is already in view.
+function bringStepperIntoView() {
+  if (!coachScrollEl || !coachExpandBtn || !coachExpandBtn.offsetParent) return;
+  const stepper = coachScrollEl.querySelector(".co-stepper:not([hidden])");
+  if (stepper) coachScrollEl.scrollTop += stepper.getBoundingClientRect().top - coachScrollEl.getBoundingClientRect().top - 8;
 }
 
 // ---------- The play screen: phase, header, coach panel ----------
@@ -2142,6 +2198,7 @@ function syncGamePhase() {
   gameLayoutEl.dataset.phase = phase;
   gameLayoutEl.dataset.view = phase === "summary" ? "summary" : "play";
   gameLayoutEl.dataset.mode = isDuelMode() ? "duel" : "solo";
+  syncMoveQuality();
   // The sheet only stays open over the board while a result is being read.
   if (phase !== "result" && gameLayoutEl.dataset.expanded) setCoachExpanded(false);
 }
@@ -2208,10 +2265,18 @@ function renderResultFallback(context) {
 }
 
 // The dock's two "show on the board" buttons for the result on screen: the move of the game
-// is only offered when the position has one (a review card has none).
+// is only offered when the position has one (a review card has none), and neither when it is the move just played.
+function revealsNewMove(type) {
+  const context = STATE.resultView.context;
+  const source = context && (type === "best" ? context.best : context.master);
+  if (!source || !source.uci) return false;
+  // The move the person played is on the board already.
+  return context.kind !== "round_solo" || context.answers[0].uci !== source.uci;
+}
+
 function prepareRevealButtons(hasGameMove) {
-  if (revealBestBtn) revealBestBtn.classList.remove("hidden");
-  if (revealGameBtn) revealGameBtn.classList.toggle("hidden", !hasGameMove);
+  if (revealBestBtn) revealBestBtn.classList.toggle("hidden", !revealsNewMove("best"));
+  if (revealGameBtn) revealGameBtn.classList.toggle("hidden", !hasGameMove || !revealsNewMove("game"));
   syncRevealButtons();
 }
 
@@ -2278,7 +2343,7 @@ function coachApi() {
   }
   return {
     // Under a board the size of a phone (upright or on its side) the gauge is smaller so the verdict fits the sheet.
-    gaugeSize: compact ? (short ? 72 : 84) : sideways ? 84 : narrowSide ? 92 : 116,
+    gaugeSize: compact ? (short ? 64 : 72) : sideways ? 84 : narrowSide ? 92 : 116,
     lang: STATE.language,
     pv: STATE.resultView.pv || null,
     onStep: stepEngineLine,
@@ -2425,21 +2490,30 @@ function duelMatchScoreText() {
 
 // Which side moves, in words, and the king that says it: the white king when White is to
 // move. In a duel it also says whose turn it is.
-function updateRoundTurn(playerIndex = currentUiPlayerIndex()) {
+function updateRoundTurn() {
   if (roundTurnEl && STATE.ui.phase === "loading_next_position") {
     // The board still shows the last position: its side to move says nothing about the next one.
     roundTurnEl.textContent = t("overlay.searchingNext");
     return;
   }
-  const turn = STATE.board ? STATE.board.turn : "";
+  const result = STATE.resultView.visible ? STATE.resultView.context : null;
+  const answer = result && result.kind === "round_solo" && !STATE.resultView.analysisMode ? result.answers[0] : null;
+  // The board may show the position after the move: the line says what was played, with the king of whoever played it.
+  const played = Boolean(answer && answer.uci && answer.san);
+  const turn = STATE.board ? (played ? new Chess(result.fen).turn : STATE.board.turn) : "";
   if (roundTurnKingEl && (turn === "w" || turn === "b")) roundTurnKingEl.setAttribute("src", PIECE_IMAGES[turn === "b" ? "k" : "K"]);
   if (!roundTurnEl) return;
   if (turn !== "w" && turn !== "b") {
     roundTurnEl.textContent = "";
     return;
   }
-  if (isDuelMode()) {
-    const player = duelPlayerName(playerIndex === 1 ? 1 : 0);
+  if (played) {
+    roundTurnEl.textContent = t("play.turn.played", { san: sanForPerson(answer.san) });
+    return;
+  }
+  // Once both have answered it is nobody's turn: only the side to move is left to say.
+  if (isDuelMode() && !result) {
+    const player = duelPlayerName(announcedPlayerIndex());
     const sentence = t("play.turn.duel", { player, side: t(turn === "b" ? "play.side.black" : "play.side.white") });
     // polish-play (PL-3): a very long name is shortened inside the sentence, never the side to move (Ludus.Coach.renderTurn).
     const coach = ludusModule("Coach");
@@ -2464,6 +2538,20 @@ function displayedIndex() {
   return review && Number.isInteger(review.index) ? review.index : STATE.index;
 }
 
+// "Posición 1 de 2"; a phone shows only "1 de 2" (css/coach.css hides the first word from the eye, not from a screen reader).
+function renderPositionCount(current, total) {
+  const full = t("play.position", { current, total });
+  const short = t("play.position.short", { current, total });
+  roundStatusEl.textContent = full;
+  if (!full.endsWith(short) || full === short) return;
+  const word = document.createElement("span");
+  word.className = "co-head-pos-word";
+  word.textContent = full.slice(0, -short.length);
+  roundStatusEl.textContent = "";
+  roundStatusEl.appendChild(word);
+  roundStatusEl.appendChild(document.createTextNode(short));
+}
+
 function renderPlayHeader() {
   const duel = isDuelMode();
   const total = soloSessionTarget();
@@ -2471,14 +2559,14 @@ function renderPlayHeader() {
   const phase = currentGamePhase();
   if (gameLayoutEl && gameLayoutEl.dataset) gameLayoutEl.dataset.mode = duel ? "duel" : "solo";
   if (roundStatusEl) {
-    roundStatusEl.textContent = phase === "summary"
-      ? t("game.sessionDone")
-      : t("play.position", { current: Math.min(displayedIndex() + 1, total), total });
+    if (phase === "summary") roundStatusEl.textContent = t("game.sessionDone");
+    else renderPositionCount(Math.min(displayedIndex() + 1, total), total);
   }
-  if (playScoreEl) playScoreEl.classList.toggle("hidden", duel);
+  // The summary has the score in its own band.
+  if (playScoreEl) playScoreEl.classList.toggle("hidden", duel || phase === "summary");
   if (duelScoreEl) duelScoreEl.classList.toggle("hidden", !duel);
   if (duel) {
-    const active = phase === "summary" ? -1 : currentUiPlayerIndex();
+    const active = phase === "summary" ? -1 : announcedPlayerIndex();
     [0, 1].forEach((index) => {
       const name = duelPlayerName(index);
       if (duelNameEls[index]) {
@@ -2525,9 +2613,8 @@ function renderPlayHeader() {
   syncGamePhase();
 }
 
-// The position card of the panel while the person thinks. `playerIndex` says whose turn it
-// is in a duel (the handoff shows the second player's card before the first move of theirs).
-function renderThinkingPanel(playerIndex = currentUiPlayerIndex()) {
+// The position card of the panel while the person thinks.
+function renderThinkingPanel() {
   const coach = ludusModule("Coach");
   if (!coachThinkingEl) return;
   const position = STATE.positions[STATE.index];
@@ -2539,6 +2626,7 @@ function renderThinkingPanel(playerIndex = currentUiPlayerIndex()) {
     const model = coach.positionModel({ position, session: STATE.session ? { kind: STATE.session.kind } : null, lang: STATE.language });
     if (STATE.session && STATE.session.kind !== "own" && !model.moverName) model.moverName = positionMoverName(position);
     if (STATE.session && STATE.session.kind === "own") model.moverName = "";
+    const playerIndex = announcedPlayerIndex();
     coach.renderThinking(coachThinkingEl, model, {
       duel: isDuelMode() ? { name: duelPlayerName(playerIndex), initials: initialsFromName(duelPlayerName(playerIndex), "J") } : null,
       hintCosts: STATE.hintsEnabled ? [hintCostPercent(1), hintCostPercent(2)] : null,
@@ -2598,8 +2686,8 @@ function renderKeyLegend() {
   legendEl.appendChild(entry("N", t("play.key.next")));
   if (!reviewing || STATE.resultView.snapshotFen) {
     legendEl.appendChild(entry("E", t("play.key.explore")));
-    legendEl.appendChild(entry("B", t("play.key.best")));
-    if (STATE.resultView.context && STATE.resultView.context.master) legendEl.appendChild(entry("M", t("play.key.master")));
+    if (revealsNewMove("best")) legendEl.appendChild(entry("B", t("play.key.best")));
+    if (revealsNewMove("game")) legendEl.appendChild(entry("M", t("play.key.master")));
   }
 }
 
@@ -2652,18 +2740,25 @@ function applyGameFormat(format) {
 
 // The clock the wizard offers is the clock of the session it is building, not a global setting:
 // choosing 180 s (or "no limit") here changes nothing else; the usual clock is changed in Settings.
-// The chip with 0 seconds is "no limit".
+// The option with 0 seconds is "no clock".
 function updateWizardTimerChipSelection(seconds = STATE.setupWizard.turnTimeSeconds) {
-  let selectedChip = null;
-  const untimed = wizardClockIsUntimed();
-  wizardTimerChipEls.forEach((chipEl) => {
-    const chipSeconds = Number(chipEl.getAttribute("data-seconds")) || 0;
-    const selected = untimed ? chipSeconds === 0 : chipSeconds === seconds && chipSeconds > 0;
-    chipEl.classList.toggle("is-selected", selected);
-    chipEl.setAttribute("aria-checked", selected ? "true" : "false");
-    if (selected) selectedChip = chipEl;
-  });
-  setRadioGroupTabIndex(wizardTimerChipEls, selectedChip);
+  const custom = STATE.setupWizard.customTime && !wizardClockIsUntimed();
+  selectWizardChoice(wizardTimerChipEls, "data-seconds", wizardClockIsUntimed() ? 0 : seconds, custom, wizardTimeCustomEl);
+}
+
+// Marks the option of a group that holds the value. Any value without an option of its own, or "Other" chosen on
+// purpose, marks "Other" and shows the field where the number is typed.
+function selectWizardChoice(chipEls, attribute, value, custom, customFieldEl) {
+  const selectedChip = (!custom && chipEls.find((el) => el.getAttribute(attribute) === String(value)))
+    || chipEls.find((el) => el.getAttribute(attribute) === "custom");
+  chipEls.forEach((el) => el.setAttribute("aria-checked", el === selectedChip ? "true" : "false"));
+  setRadioGroupTabIndex(chipEls, selectedChip);
+  if (customFieldEl) customFieldEl.classList.toggle("hidden", !selectedChip || selectedChip.getAttribute(attribute) !== "custom");
+}
+
+// "1:30" or "3 min", the way Settings writes the same times.
+function formatTurnTime(seconds) {
+  return seconds % 60 === 0 ? `${seconds / 60}\u00a0min` : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 function setWizardTurnTimeSeconds(value, options = {}) {
@@ -3260,7 +3355,7 @@ function renderWizardSummary() {
     `<p><strong>${escapeHtml(t("game.summaryPlatform"))}:</strong> ${escapeHtml(platformText)}</p>`,
     `<p><strong>${escapeHtml(t("game.summaryUser"))}:</strong> ${escapeHtml(config.username || "-")}</p>`,
     `<p><strong>${escapeHtml(t("game.summaryPositions"))}:</strong> ${config.sessionSize}</p>`,
-    `<p><strong>${escapeHtml(t("game.summaryRoundTime"))}:</strong> ${escapeHtml(wizardClockIsUntimed() ? t("core.clock.summary") : `${config.turnTimeSeconds}s`)}</p>`,
+    `<p><strong>${escapeHtml(t("game.summaryRoundTime"))}:</strong> ${escapeHtml(wizardClockIsUntimed() ? t("wizard.step3.noLimit") : formatTurnTime(config.turnTimeSeconds))}</p>`,
   ].join("");
 }
 
@@ -3295,18 +3390,11 @@ function renderWizardStep() {
   const shownStep = step - (firstStep - 1);
   const config = collectWizardConfig();
   renderWizardHeading();
-  // With "no limit" chosen the custom seconds have nothing to say; below 30 s the wizard warns
-  // that there is hardly time to think (it still allows it: some people train speed on purpose).
-  const untimedNow = wizardClockIsUntimed();
-  const customLabelEl = turnTimeSecondsEl && typeof turnTimeSecondsEl.parentNode?.querySelector === "function"
-    ? turnTimeSecondsEl.parentNode.querySelector('label[for="turn-time-seconds"]')
-    : null;
-  [turnTimeSecondsEl, customLabelEl].forEach((el) => {
-    if (el) el.classList.toggle("hidden", untimedNow);
-  });
+  // Below 30 s the wizard warns that there is hardly time to think (it still allows it: some people train
+  // speed on purpose).
   const clockNoteEl = document.getElementById("wizard-clock-note");
   if (clockNoteEl) {
-    clockNoteEl.textContent = untimedNow
+    clockNoteEl.textContent = wizardClockIsUntimed()
       ? t("wizard.step3.noLimitHint")
       : `${t("wizard.step3.clockNote")}${config.turnTimeSeconds < 30 ? ` ${t("wizard.step3.timerShort")}` : ""}`;
   }
@@ -3349,15 +3437,7 @@ function renderWizardStep() {
     config.platform === "chesscom" ? wizardProviderChessComBtn : wizardProviderLichessBtn,
   );
 
-  let selectedSizeChip = null;
-  wizardSizeChipEls.forEach((chipEl) => {
-    const chipSize = Number(chipEl.getAttribute("data-size")) || 0;
-    const selected = chipSize === config.sessionSize;
-    chipEl.classList.toggle("is-selected", selected);
-    chipEl.setAttribute("aria-checked", selected ? "true" : "false");
-    if (selected) selectedSizeChip = chipEl;
-  });
-  setRadioGroupTabIndex(wizardSizeChipEls, selectedSizeChip);
+  selectWizardChoice(wizardSizeChipEls, "data-size", config.sessionSize, STATE.setupWizard.customSize, wizardSizeCustomEl);
   updateWizardTimerChipSelection(config.turnTimeSeconds);
 
   if (wizardPrevBtn) wizardPrevBtn.classList.toggle("hidden", step <= firstStep);
@@ -3454,6 +3534,8 @@ function resetSetupWizard({ mode = null, statusMessage = "", skipModeStep = fals
   STATE.setupWizard.platform = getRemoteProviderModeFromUi();
   STATE.setupWizard.username = sanitizeWizardUsername(onlineUserInputEl ? onlineUserInputEl.value : "");
   STATE.setupWizard.sessionSize = clamp(Number(sessionSizeEl ? sessionSizeEl.value : DEFAULT_CITIZEN_SESSION_SIZE) || DEFAULT_CITIZEN_SESSION_SIZE, 1, 200);
+  STATE.setupWizard.customSize = false;
+  STATE.setupWizard.customTime = false;
   // A new wizard starts from the person's usual clock (Settings); what it changes stays in its session.
   // (the very first session starts without a clock, see isFirstRun()).
   STATE.setupWizard.clockMode = settingsGet("clock.mode", "timed") === "untimed" || isFirstRun() ? "untimed" : "timed";
@@ -3791,7 +3873,8 @@ function openOwnGamesSetup(options = {}) {
     : null;
 }
 
-// The landing page's start button: it marks the page as seen and goes home.
+// The landing page's start button: it marks the page as seen and goes home,
+// where js/ui/home.js opens the first position.
 // Only when home did not mount does it open the wizard, as it always did.
 function startFromLanding() {
   markLandingSeen();
@@ -6472,6 +6555,7 @@ function playAnalysisMove(move) {
   STATE.selection = null;
   STATE.legalMoves = [];
   renderBoard();
+  updateRoundTurn();
   moveFeedback(move);
 }
 
@@ -6787,6 +6871,7 @@ function updateHintButton() {
   if (!hintBtn) return;
   // While a move waits for its confirmation its button takes the hint's place in the dock.
   hintBtn.classList.toggle("hidden", !STATE.hintsEnabled || Boolean(STATE.pendingMove));
+  hintBtn.classList.toggle("is-armed", Boolean(armedConfirmations.reveal));
   const nextLevel = Math.min(3, (STATE.hintsUsed || 0) + 1);
   let label;
   if ((STATE.hintsUsed || 0) >= 3) label = t("core.hint.done");
@@ -7248,7 +7333,7 @@ function handleDuelFirstTurnHandoff(base, position, move, noMoveReason, extra = 
   skipBtn.disabled = true;
   updateHintButton();
   renderPlayHeader();
-  renderThinkingPanel(duelSecondPlayer());
+  renderThinkingPanel();
   announcePlay(`${handoff.eyebrow}. ${handoff.title}.`);
 }
 
@@ -7259,7 +7344,7 @@ function handoffTexts() {
   const second = duelPlayerName(duelSecondPlayer());
   return {
     title: t("game.handoff.title", { player: second }),
-    subtitle: t("game.handoff.subtitle", { other: first }),
+    subtitle: t(isUntimedSession() ? "game.handoff.subtitleUntimed" : "game.handoff.subtitle", { other: first }),
     eyebrow: t("play.handoff.eyebrow", { name: first }),
     avatar: initialsFromName(second, `P${duelSecondPlayer() + 1}`),
   };
@@ -7609,7 +7694,7 @@ function flushCelebration() {
 function newSessionRewards() {
   // `players`: a duel is nobody's combined progress, but each profile player earns their own XP and achievements (the summary
   // shows them card by card, never added together).
-  return { xp: 0, cards: 0, unlocked: [], level: null, levelUp: false, players: [{ xp: 0, unlocked: [] }, { xp: 0, unlocked: [] }] };
+  return { xp: 0, cards: 0, nextDue: null, unlocked: [], level: null, levelUp: false, players: [{ xp: 0, unlocked: [] }, { xp: 0, unlocked: [] }] };
 }
 
 function noteDuelRewards(playerIndex, outcome) {
@@ -7622,7 +7707,12 @@ function noteRoundRewards(outcome) {
   const rewards = STATE.session && STATE.session.rewards;
   if (!rewards || !outcome) return;
   rewards.xp += Number(outcome.xpGained) || 0;
-  if (outcome.card && outcome.card.created) rewards.cards += 1;
+  // What the session leaves to review: a card just made, or one that was not passed. `nextDue` is the earliest of them.
+  const card = outcome.card;
+  if (card && (card.created || (card.updated && !card.passed))) {
+    rewards.cards += 1;
+    if (Number.isFinite(card.due)) rewards.nextDue = rewards.nextDue === null ? card.due : Math.min(rewards.nextDue, card.due);
+  }
   if (outcome.level) rewards.level = outcome.level;
   if (outcome.levelUp) rewards.levelUp = true;
 }
@@ -7756,22 +7846,15 @@ function rememberRound(position, context) {
 function renderSoloRoundOutcome(base, position, evaluation) {
   const answer = evaluation.answers[0];
   const assessment = answer.assessment;
-  STATE.board = new Chess(position.fen);
-  setBoardPerspective(base.turn);
+  const context = buildRoundContext("round_solo", position, evaluation);
   STATE.selection = null;
   STATE.legalMoves = [];
-  // Someone who was shown the move (the last hint) sees its arrow again.
-  STATE.revealed = {
-    best: answer.hintsUsed >= 3 ? snapshotMove(evaluation.best) : null,
-    game: null,
-    user: answer.move || null,
-    userAlt: null,
-  };
+  STATE.revealed = soloResultMarks(context, answer.move);
   captureResultSnapshot(position.fen);
-  renderBoard();
-  const context = buildRoundContext("round_solo", position, evaluation);
-  context.rewards = recordRoundOutcome(position, base, evaluation);
   STATE.resultView.context = context;
+  placeResultBoard();
+  renderBoard();
+  context.rewards = recordRoundOutcome(position, base, evaluation);
   STATE.score = roundScore(STATE.score + assessment.points);
   STATE.sessionPlayed += 1;
   if (answer.hit) STATE.sessionHits += 1;
@@ -7928,7 +8011,7 @@ function sessionRewardsView() {
   if (!rewards) return null;
   // A duel has no combined experience card: what each player earned, player by player.
   if (STATE.session.mode === "duel") return { players: rewards.players.map((mine) => ({ xp: mine.xp, unlocked: mine.unlocked.slice() })) };
-  return { xp: rewards.xp, cards: rewards.cards, unlocked: rewards.unlocked.slice(), levelAfter: rewards.level, levelUp: rewards.levelUp };
+  return { xp: rewards.xp, cards: rewards.cards, nextDue: rewards.nextDue, unlocked: rewards.unlocked.slice(), levelAfter: rewards.level, levelUp: rewards.levelUp };
 }
 
 function reviewCardCount(profileId) {
@@ -8016,17 +8099,17 @@ function openSummaryRound(index) {
   const duel = context.kind === "round_duel";
   STATE.resultView.review = { index, summary: summaryContext };
   STATE.resultView.context = context;
-  STATE.board = new Chess(round.fen);
-  setBoardPerspective(STATE.board.turn);
   STATE.selection = null;
   STATE.legalMoves = [];
   STATE.userMove = null;
   STATE.revealed = duel
     ? { best: null, game: null, user: answers[1].move || null, userAlt: answers[0].move || null }
-    : { best: answers[0].hintsUsed >= 3 && context.best.uci ? uciMoveSnapshot(context.best.uci) : null, game: null, user: answers[0].move || null, userAlt: null };
+    : soloResultMarks(context, answers[0].move);
   captureResultSnapshot(round.fen);
   STATE.resultView.analysisMode = false;
   STATE.resultView.pv = null;
+  STATE.resultView.shown = { best: false, game: false };
+  placeResultBoard();
   setUiPhase("result", true);
   renderBoard();
   renderResultViewContext();
@@ -8224,8 +8307,8 @@ async function nextPosition() {
     return;
   }
   if (STATE.resultView.analysisMode) {
-    applyResultSnapshotToBoard();
     STATE.resultView.analysisMode = false;
+    applyResultSnapshotToBoard();
     updateResultAnalysisControls();
   }
   const resultSnapshot = captureResultViewSnapshot();
@@ -8305,7 +8388,7 @@ function readyTexts() {
   const second = duelPlayerName(duelSecondPlayer());
   return {
     title: t("game.ready.title", { player: first }),
-    subtitle: t("game.ready.subtitle", { player: first, other: second }),
+    subtitle: t(isUntimedSession() ? "game.ready.subtitleUntimed" : "game.ready.subtitle", { player: first, other: second }),
     eyebrow: t("play.ready.eyebrow", { current: STATE.index + 1, total: soloSessionTarget() }),
     avatar: initialsFromName(first, `P${STATE.duel.firstPlayer + 1}`),
   };
@@ -8843,7 +8926,7 @@ function refreshLocalizedUi() {
   if (STATE.resultView.visible && STATE.resultView.context) {
     renderResultViewContext();
   } else if (STATE.positions[STATE.index] && (STATE.ui.gamePhase === "thinking" || STATE.ui.gamePhase === "handoff")) {
-    renderThinkingPanel(STATE.ui.gamePhase === "handoff" && !STATE.duel.readyWait ? duelSecondPlayer() : undefined);
+    renderThinkingPanel();
   } else if (STATE.ui.gamePhase === "evaluating") {
     renderEvaluatingPanel();
   }
@@ -8893,7 +8976,7 @@ function revealSpecificMove(type) {
   const shown = STATE.resultView.shown || (STATE.resultView.shown = { best: false, game: false });
   const source = type === "best" ? context.best : context.master;
   const slot = type === "best" ? "best" : "game";
-  if (!source || !source.uci) return;
+  if (!source || !source.uci || !revealsNewMove(type)) return;
   if (shown[type]) {
     shown[type] = false;
     STATE.revealed[slot] = null;
@@ -8901,6 +8984,7 @@ function revealSpecificMove(type) {
     STATE.revealed[slot] = uciMoveSnapshot(source.uci);
     shown[type] = true;
   }
+  if (!STATE.resultView.analysisMode) placeResultBoard();
   syncRevealButtons();
   renderBoard();
 }
@@ -10110,18 +10194,29 @@ if (onlineUserInputEl) {
 }
 
 if (sessionSizeEl) {
-  sessionSizeEl.addEventListener("input", () => {
+  const applySize = () => {
+    STATE.setupWizard.customSize = true;
     STATE.setupWizard.sessionSize = clamp(Number(sessionSizeEl.value) || DEFAULT_CITIZEN_SESSION_SIZE, 1, 200);
     sessionSizeEl.value = String(STATE.setupWizard.sessionSize);
     if (STATE.remotePgnSources.length > 0) {
       clearRemotePgnSources();
     }
     updatePgnSelectionUi();
+  };
+  // An emptied field is someone about to type another number: it is only filled in again when they leave it.
+  sessionSizeEl.addEventListener("input", () => {
+    if (sessionSizeEl.value !== "") applySize();
   });
+  sessionSizeEl.addEventListener("change", applySize);
 }
 
 wizardSizeChipEls.forEach((chipEl) => {
   chipEl.addEventListener("click", () => {
+    STATE.setupWizard.customSize = chipEl.getAttribute("data-size") === "custom";
+    if (STATE.setupWizard.customSize) {
+      renderWizardStep();
+      return;
+    }
     const size = clamp(Number(chipEl.getAttribute("data-size")) || DEFAULT_CITIZEN_SESSION_SIZE, 1, 200);
     STATE.setupWizard.sessionSize = size;
     if (sessionSizeEl) sessionSizeEl.value = String(size);
@@ -10132,13 +10227,15 @@ wizardSizeChipEls.forEach((chipEl) => {
 
 wizardTimerChipEls.forEach((chipEl) => {
   chipEl.addEventListener("click", () => {
-    if ((Number(chipEl.getAttribute("data-seconds")) || 0) === 0) {
-      setWizardClockMode("untimed");
+    const choice = chipEl.getAttribute("data-seconds");
+    STATE.setupWizard.customTime = choice === "custom";
+    if (choice === "custom" || choice === "0") {
+      setWizardClockMode(choice === "0" ? "untimed" : "timed");
       renderWizardStep();
       return;
     }
     const seconds = normalizeTurnTimeSeconds(
-      chipEl.getAttribute("data-seconds"),
+      choice,
       { fallback: DEFAULT_TURN_TIME_SECONDS },
     );
     setWizardClockMode("timed");
@@ -10278,13 +10375,10 @@ if (gameFormatEl) {
 }
 
 if (turnTimeSecondsEl) {
+  // Typing a usual time keeps "Other" and its field open under the person's fingers.
   turnTimeSecondsEl.addEventListener("input", () => {
-    const rawSeconds = Number(turnTimeSecondsEl.value);
-    if (!Number.isFinite(rawSeconds)) {
-      updateWizardTimerChipSelection(NaN);
-      return;
-    }
-    updateWizardTimerChipSelection(rawSeconds);
+    STATE.setupWizard.customTime = true;
+    updateWizardTimerChipSelection();
   });
   turnTimeSecondsEl.addEventListener("change", () => {
     setWizardClockMode("timed");

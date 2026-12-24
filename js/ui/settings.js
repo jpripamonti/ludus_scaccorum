@@ -1,20 +1,21 @@
 // Screen "settings": every setting of Ludus.Settings, drawn from its schema, plus the pieces that need
 // more than a control:
-//   Board          a picker of miniature boards (one per theme) and a larger live preview that follows
-//                  coordinates, last move and legal-move dots
-//   How the best   the owner asked for this to be configurable: engine strength (with the wait it means),
-//   move is        engine lines, scoring model, strictness, what counts as the best move and its tolerance,
-//   decided        and a LIVE PREVIEW table that runs Ludus.Scoring.assess on canned example lines with the
-//                  current settings, so a person sees what each option does to points and verdicts
+//   Board          a compact theme picker and a larger live preview that follows coordinates, last move and
+//                  legal-move dots
+//   Scoring        strictness and engine strength (with the wait it means); a closed "Advanced scoring" part
+//                  holds the engine lines, scoring model, what counts as the best move and its tolerance, and a
+//                  LIVE PREVIEW table that runs Ludus.Scoring.assess on canned example lines with the current
+//                  settings, so a person sees what each option does to points and verdicts
 //   Clock & help  timed / untimed with presets, hints and what they cost, how sensitive own-game mistake
 //                  detection is (in centipawns, explained)
 //   Sound          volume and a test button per Ludus.Audio.names, vibration
 //   Accessibility  text size, contrast, motion
-// plus a "Current setup" chip row, a per-section "Reset" (with undo) and a global "Reset all" (with confirm).
+// plus a per-section "Reset" (with undo) and a global "Reset all" (with confirm). Under 960px the screen is a
+// list of closed sections, each with its current value, that open in place; wider, a side nav and every section open.
 // Contract: docs/ARCHITECTURE.md sections 10, 15 and 20; styles in css/settings.css (prefix .settings-).
 //
 //   Ludus.Screens.settings.mount(el)    el = #screen-settings. Idempotent and cheap (nothing is drawn until show()).
-//   Ludus.Screens.settings.show(params) params.section = board | judge | play | sound | access scrolls there.
+//   Ludus.Screens.settings.show(params) params.section = board | judge | play | sound | access opens it and scrolls there.
 //   Ludus.Screens.settings.hide()       nothing keeps running while it is hidden.
 //   Ludus.Screens.settings.render()     rebuilds from the current settings (also on language:changed).
 //   Ludus.Screens.settings.titleKey     "settings.title", the i18n key of document.title.
@@ -85,29 +86,23 @@
       "settings.heading": "Ajustes",
       "settings.sub": "Todo se guarda en este dispositivo y se aplica al instante, sin botón de guardar.",
       "settings.ui.nav": "Secciones de Ajustes",
-      "settings.ui.summary": "Tu configuración actual",
-      "settings.ui.summary.empty": "Todavía no hay ajustes para mostrar.",
-      "settings.ui.summary.board": "Tablero {theme}",
-      "settings.ui.summary.clock": "{seconds} por jugada",
+      "settings.ui.summary.clock": "{time} por posición",
       "settings.ui.summary.untimed": "Sin reloj",
-      "settings.ui.summary.engine": "Motor {strength} · {lines}",
-      "settings.ui.summary.lines": "{n} líneas",
-      "settings.ui.summary.lines.one": "1 línea",
-      "settings.ui.summary.scoring": "Puntaje {model} · {strictness}",
-      "settings.ui.summary.best": "Mejor jugada: {mode}",
-      "settings.ui.summary.best.band": "Mejor jugada: hasta {pct} de margen",
-      "settings.ui.summary.hints.on": "Pistas activadas",
-      "settings.ui.summary.hints.off": "Sin pistas",
-      "settings.ui.summary.sound.on": "Sonido {volume}",
-      "settings.ui.summary.sound.off": "Sonido apagado",
+      "settings.ui.summary.scoring": "Exigencia: {strictness}",
+      "settings.ui.summary.hints.on": "con pistas",
+      "settings.ui.summary.hints.off": "sin pistas",
+      "settings.ui.summary.sound.on": "Volumen {volume}",
+      "settings.ui.summary.sound.off": "Sin sonido",
       "settings.ui.summary.text": "Texto {scale}",
       "settings.ui.summary.contrast": "alto contraste",
       "settings.ui.summary.motion": "menos movimiento",
+      "settings.ui.summary.privacy.on": "Recuerda tus partidas descargadas",
+      "settings.ui.summary.privacy.off": "No guarda tus partidas descargadas",
 
       "settings.section.board": "Tablero",
-      "settings.section.board.lead": "Elegí el estilo del tablero y cómo se maneja. Lo ves acá mismo, tal cual va a aparecer cuando juegues.",
-      "settings.section.judge": "Cómo se decide la mejor jugada",
-      "settings.section.judge.lead": "Acá elegís con cuánta profundidad mira el motor y cómo se convierte la distancia a la mejor jugada en puntos. La vista previa te muestra al instante qué hace cada opción.",
+      "settings.section.board.lead": "Cómo se ve y cómo se maneja.",
+      "settings.section.judge": "Puntaje",
+      "settings.section.judge.lead": "Con cuánta exigencia se puntúa cada jugada y cuánto tiempo piensa el motor.",
       "settings.section.play": "Reloj y ayudas",
       "settings.section.play.lead": "El tiempo que tenés para cada posición, las pistas y qué se considera un error en tus propias partidas.",
       "settings.section.sound": "Sonido y vibración",
@@ -115,7 +110,7 @@
       "settings.section.access": "Accesibilidad",
       "settings.section.access.lead": "Texto más grande, más contraste y menos movimiento. Se aplica a toda la app.",
       "settings.section.privacy": "Privacidad",
-      "settings.section.privacy.lead": "Lo que esta app guarda en tu navegador cuando practicás con tus propias partidas. No tiene servidor propio: nada de esto se envía a nosotros.",
+      "settings.section.privacy.lead": "Qué se guarda de las partidas que descargás de Lichess o Chess.com.",
       "settings.section.more": "Otros ajustes",
       "settings.section.more.lead": "Ajustes que no entran en otra sección.",
 
@@ -150,11 +145,12 @@
 
       "settings.ui.board.previewTitle": "Vista previa",
       "settings.ui.board.previewLabel": "Vista previa del tablero, tema {theme}",
-      "settings.ui.board.previewNote": "Así se va a ver tu tablero. Los puntos marcan a dónde puede ir la pieza elegida.",
+      "settings.ui.board.previewNote": "Los puntos marcan a dónde puede ir la pieza elegida.",
       "settings.ui.board.themes": "Temas disponibles",
       "settings.ui.board.themeLabel": "Tema {theme}",
       "settings.ui.board.current": "(actual)",
 
+      "settings.ui.judge.advanced": "Puntaje avanzado",
       "settings.ui.judge.flowLabel": "Cómo se puntúa una jugada",
       "settings.ui.judge.flow.1.title": "El motor mira la posición",
       "settings.ui.judge.flow.1.body": "Stockfish busca las mejores jugadas y calcula qué chances de ganar deja cada una.",
@@ -173,14 +169,14 @@
       "settings.ui.desc.scoring.model.tiers": "Puntos fijos por categoría: 10; 7,5; 5; 2,5 o 0. Más fácil de leer, menos fino.",
       "settings.ui.desc.scoring.strictness.relaxed": "Perdona los desvíos chicos: el mismo error cuesta menos.",
       "settings.ui.desc.scoring.strictness.standard": "El equilibrio recomendado.",
-      "settings.ui.desc.scoring.strictness.strict": "Cada centipeón cuenta: los errores cuestan más.",
+      "settings.ui.desc.scoring.strictness.strict": "Los errores cuestan más puntos.",
       "settings.ui.desc.scoring.bestMode.engine": "Solo la primera jugada del motor vale los 10 puntos.",
       "settings.ui.desc.scoring.bestMode.band": "Una jugada prácticamente igual de buena que la mejor también vale 10.",
       "settings.ui.desc.scoring.bestMode.masters": "Además, en las partidas clásicas cuenta la jugada real del maestro si está cerca.",
-      "settings.ui.tolerance.now": "Hasta {pct} de chances de ganar, unos {cp} cp en una posición pareja.",
+      "settings.ui.tolerance.now": "Hasta {pct} de chances de ganar, unos {pawns} peones en una posición pareja.",
       "settings.ui.rule.title": "Con tus ajustes",
       "settings.ui.rule.engine": "Solo la jugada del motor cuenta como la mejor.",
-      "settings.ui.rule.band": "Cuenta como la mejor la jugada del motor y cualquiera que ceda menos de {pct} de chances de ganar (unos {cp} cp).",
+      "settings.ui.rule.band": "Cuenta como la mejor la jugada del motor y cualquiera que ceda menos de {pct} de chances de ganar (unos {pawns} peones).",
       "settings.ui.rule.masters": "Igual que la anterior, y la jugada del maestro también cuenta si cede menos de {master} de chances de ganar.",
 
       "settings.ui.preview.title": "Vista previa: qué puntos darían",
@@ -196,29 +192,27 @@
       "settings.ui.preview.detail.hint": "Mejor jugada {best}, con una pista de nivel 1",
       "settings.ui.preview.case.best": "La mejor jugada del motor",
       "settings.ui.preview.case.only": "La única jugada que mantiene la ventaja",
-      "settings.ui.preview.case.equal": "Una jugada casi igual de buena ({cp} cp menos)",
-      "settings.ui.preview.case.close": "Una jugada un poco peor ({cp} cp menos)",
-      "settings.ui.preview.case.master": "La jugada del maestro, {cp} cp por debajo del motor",
-      "settings.ui.preview.case.inaccuracy": "Una jugada algo peor ({cp} cp menos)",
-      "settings.ui.preview.case.mistake": "Un error claro ({cp} cp menos)",
-      "settings.ui.preview.case.blunder": "Un error muy grave: se pierde una pieza ({cp} cp menos)",
+      "settings.ui.preview.case.equal": "Una jugada casi igual de buena",
+      "settings.ui.preview.case.close": "Una jugada un poco peor",
+      "settings.ui.preview.case.master": "La jugada del maestro, un poco por debajo de la del motor",
+      "settings.ui.preview.case.inaccuracy": "Una jugada algo peor",
+      "settings.ui.preview.case.mistake": "Un error claro",
+      "settings.ui.preview.case.blunder": "Un error muy grave: se pierde una pieza",
       "settings.ui.preview.case.mate": "No ver un mate forzado",
       "settings.ui.preview.case.hint": "La mejor jugada, tras usar una pista",
       "settings.ui.preview.foot": "El motor solo cambia la fiabilidad de la evaluación, no la escala de puntos. Con una sola línea no se reconocen las jugadas únicas.",
       "settings.ui.preview.unavailable": "La vista previa no está disponible en este momento.",
 
       "settings.ui.clock.presets": "Duraciones habituales",
-      "settings.ui.clock.preset.aria": "{seconds} segundos por jugada",
+      "settings.ui.clock.preset.aria": "{seconds} segundos por posición",
       "settings.ui.clock.custom": "Otra duración, en segundos",
       "settings.ui.clock.error": "Escribí un número de segundos entre {min} y {max}.",
-      "settings.ui.clock.now": "Ahora: {seconds} por jugada. Es tu reloj de siempre: al armar una sesión con tus propias partidas podés elegir otro tiempo solo para esa sesión.",
+      "settings.ui.clock.now": "Ahora: {time} por posición. Es tu reloj de siempre: al armar una sesión con tus propias partidas podés elegir otro tiempo solo para esa sesión.",
       "settings.ui.movetime.cap": "Durante una ronda el motor nunca piensa más de {cap} por búsqueda, aunque elijas más tiempo.",
       "settings.ui.clock.untimed": "Sin reloj: pensás todo lo que quieras.",
       "settings.ui.hints.costs": "Cada pista resta puntos: el nivel 1 (marca la pieza) cuesta {l1}, el nivel 2 (marca también el destino) cuesta {l2}, y mostrar la jugada deja la posición en 0 puntos.",
       "settings.ui.hints.off": "Sin pistas no aparece el botón de ayuda mientras jugás.",
-      "settings.ui.mistakes.explainTitle": "¿Qué es un centipeón?",
-      "settings.ui.mistakes.explain": "Un centipeón (cp) es una centésima de peón: 100 cp son más o menos un peón de ventaja. Cuando el motor revisa tus partidas, una jugada cuenta como error si te hace perder más que este umbral respecto de la mejor.",
-      "settings.ui.mistakes.now": "Ahora: se guardan como errores las jugadas que pierden más de {cp} cp (unos {pawns} peones).",
+      "settings.ui.mistakes.now": "Ahora: se guardan como errores las jugadas que pierden más de unos {pawns} peones.",
       "settings.ui.desc.clock.mode.timed": "Cada posición tiene un límite de tiempo.",
       "settings.ui.desc.clock.mode.untimed": "Sin límite: pensá todo lo que quieras.",
       "settings.ui.desc.mistakes.sensitivity.high": "Detecta hasta los desvíos chicos: muchas posiciones para estudiar.",
@@ -250,29 +244,23 @@
       "settings.heading": "Settings",
       "settings.sub": "Everything is saved on this device and applies instantly, with no save button.",
       "settings.ui.nav": "Settings sections",
-      "settings.ui.summary": "Your current setup",
-      "settings.ui.summary.empty": "There are no settings to show yet.",
-      "settings.ui.summary.board": "{theme} board",
-      "settings.ui.summary.clock": "{seconds} per move",
+      "settings.ui.summary.clock": "{time} per position",
       "settings.ui.summary.untimed": "No clock",
-      "settings.ui.summary.engine": "{strength} engine · {lines}",
-      "settings.ui.summary.lines": "{n} lines",
-      "settings.ui.summary.lines.one": "1 line",
-      "settings.ui.summary.scoring": "{model} scoring · {strictness}",
-      "settings.ui.summary.best": "Best move: {mode}",
-      "settings.ui.summary.best.band": "Best move: within {pct}",
-      "settings.ui.summary.hints.on": "Hints on",
-      "settings.ui.summary.hints.off": "Hints off",
-      "settings.ui.summary.sound.on": "Sound {volume}",
+      "settings.ui.summary.scoring": "Strictness: {strictness}",
+      "settings.ui.summary.hints.on": "hints on",
+      "settings.ui.summary.hints.off": "hints off",
+      "settings.ui.summary.sound.on": "Volume {volume}",
       "settings.ui.summary.sound.off": "Sound off",
       "settings.ui.summary.text": "Text {scale}",
       "settings.ui.summary.contrast": "high contrast",
       "settings.ui.summary.motion": "reduced motion",
+      "settings.ui.summary.privacy.on": "Remembers your downloaded games",
+      "settings.ui.summary.privacy.off": "Does not keep your downloaded games",
 
       "settings.section.board": "Board",
-      "settings.section.board.lead": "Pick the board style and how it is handled. You see it right here, just as it will look when you play.",
-      "settings.section.judge": "How the best move is decided",
-      "settings.section.judge.lead": "Here you choose how deeply the engine looks and how the distance to the best move becomes points. The preview shows what each option does, instantly.",
+      "settings.section.board.lead": "How it looks and how it is handled.",
+      "settings.section.judge": "Scoring",
+      "settings.section.judge.lead": "How strictly each move is scored and how long the engine thinks.",
       "settings.section.play": "Clock and help",
       "settings.section.play.lead": "The time you get for each position, hints, and what counts as a mistake in your own games.",
       "settings.section.sound": "Sound and vibration",
@@ -280,7 +268,7 @@
       "settings.section.access": "Accessibility",
       "settings.section.access.lead": "Larger text, more contrast and less motion. It applies to the whole app.",
       "settings.section.privacy": "Privacy",
-      "settings.section.privacy.lead": "What this app keeps in your browser when you practice with your own games. It has no server of its own: none of this is sent to us.",
+      "settings.section.privacy.lead": "What is kept of the games you download from Lichess or Chess.com.",
       "settings.section.more": "Other settings",
       "settings.section.more.lead": "Settings that do not fit another section.",
 
@@ -315,11 +303,12 @@
 
       "settings.ui.board.previewTitle": "Preview",
       "settings.ui.board.previewLabel": "Board preview, {theme} theme",
-      "settings.ui.board.previewNote": "This is how your board will look. Dots show where the selected piece can go.",
+      "settings.ui.board.previewNote": "Dots show where the selected piece can go.",
       "settings.ui.board.themes": "Available themes",
       "settings.ui.board.themeLabel": "{theme} theme",
       "settings.ui.board.current": "(current)",
 
+      "settings.ui.judge.advanced": "Advanced scoring",
       "settings.ui.judge.flowLabel": "How a move is scored",
       "settings.ui.judge.flow.1.title": "The engine studies the position",
       "settings.ui.judge.flow.1.body": "Stockfish finds the best moves and works out the win chance each one leaves.",
@@ -338,14 +327,14 @@
       "settings.ui.desc.scoring.model.tiers": "Fixed points per category: 10, 7.5, 5, 2.5 or 0. Easier to read, less fine.",
       "settings.ui.desc.scoring.strictness.relaxed": "Forgives small slips: the same mistake costs fewer points.",
       "settings.ui.desc.scoring.strictness.standard": "The recommended balance.",
-      "settings.ui.desc.scoring.strictness.strict": "Every centipawn counts: mistakes cost more.",
+      "settings.ui.desc.scoring.strictness.strict": "Mistakes cost more points.",
       "settings.ui.desc.scoring.bestMode.engine": "Only the engine's first move is worth the full 10 points.",
       "settings.ui.desc.scoring.bestMode.band": "A move practically as good as the best one is worth 10 too.",
       "settings.ui.desc.scoring.bestMode.masters": "In classic games the master's actual move also counts when it is close.",
-      "settings.ui.tolerance.now": "Up to {pct} of win chance, about {cp} cp in an even position.",
+      "settings.ui.tolerance.now": "Up to {pct} of win chance, about {pawns} pawns in an even position.",
       "settings.ui.rule.title": "With your settings",
       "settings.ui.rule.engine": "Only the engine's move counts as the best.",
-      "settings.ui.rule.band": "The engine's move and any move that gives up less than {pct} of win chance (about {cp} cp) count as the best.",
+      "settings.ui.rule.band": "The engine's move and any move that gives up less than {pct} of win chance (about {pawns} pawns) count as the best.",
       "settings.ui.rule.masters": "The same, and the master's move also counts when it gives up less than {master} of win chance.",
 
       "settings.ui.preview.title": "Preview: what points they would earn",
@@ -361,29 +350,27 @@
       "settings.ui.preview.detail.hint": "Best move {best}, with a level 1 hint",
       "settings.ui.preview.case.best": "The engine's best move",
       "settings.ui.preview.case.only": "The only move that keeps the advantage",
-      "settings.ui.preview.case.equal": "An almost equally good move ({cp} cp less)",
-      "settings.ui.preview.case.close": "A slightly worse move ({cp} cp less)",
-      "settings.ui.preview.case.master": "The master's move, {cp} cp below the engine",
-      "settings.ui.preview.case.inaccuracy": "A somewhat worse move ({cp} cp less)",
-      "settings.ui.preview.case.mistake": "A clear mistake ({cp} cp less)",
-      "settings.ui.preview.case.blunder": "A serious mistake: a piece is lost ({cp} cp less)",
+      "settings.ui.preview.case.equal": "An almost equally good move",
+      "settings.ui.preview.case.close": "A slightly worse move",
+      "settings.ui.preview.case.master": "The master's move, a little below the engine's",
+      "settings.ui.preview.case.inaccuracy": "A somewhat worse move",
+      "settings.ui.preview.case.mistake": "A clear mistake",
+      "settings.ui.preview.case.blunder": "A serious mistake: a piece is lost",
       "settings.ui.preview.case.mate": "Missing a forced mate",
       "settings.ui.preview.case.hint": "The best move, after using a hint",
       "settings.ui.preview.foot": "Engine strength only changes how reliable the evaluation is, not the points scale. With a single line, “only moves” cannot be recognized.",
       "settings.ui.preview.unavailable": "The preview is not available right now.",
 
       "settings.ui.clock.presets": "Usual durations",
-      "settings.ui.clock.preset.aria": "{seconds} seconds per move",
+      "settings.ui.clock.preset.aria": "{seconds} seconds per position",
       "settings.ui.clock.custom": "Another duration, in seconds",
       "settings.ui.clock.error": "Type a number of seconds between {min} and {max}.",
-      "settings.ui.clock.now": "Right now: {seconds} per move. This is your usual clock: when you set up a session with your own games you can pick another time for that session only.",
+      "settings.ui.clock.now": "Right now: {time} per position. This is your usual clock: when you set up a session with your own games you can pick another time for that session only.",
       "settings.ui.movetime.cap": "During a round the engine never thinks longer than {cap} per search, even if you choose more time.",
       "settings.ui.clock.untimed": "No clock: think as long as you like.",
       "settings.ui.hints.costs": "Every hint costs points: level 1 (marks the piece) costs {l1}, level 2 (also marks the destination) costs {l2}, and showing the move leaves the position at 0 points.",
       "settings.ui.hints.off": "With hints off there is no help button while you play.",
-      "settings.ui.mistakes.explainTitle": "What is a centipawn?",
-      "settings.ui.mistakes.explain": "A centipawn (cp) is a hundredth of a pawn: 100 cp is roughly a pawn of advantage. When the engine reviews your games, a move counts as a mistake if it loses more than this threshold compared with the best move.",
-      "settings.ui.mistakes.now": "Right now: moves that lose more than {cp} cp (about {pawns} pawns) are collected as mistakes.",
+      "settings.ui.mistakes.now": "Right now: moves that lose more than about {pawns} pawns are collected as mistakes.",
       "settings.ui.desc.clock.mode.timed": "Each position has a time limit.",
       "settings.ui.desc.clock.mode.untimed": "No limit: think as long as you like.",
       "settings.ui.desc.mistakes.sensitivity.high": "Catches even small slips: many positions to study.",
@@ -474,6 +461,9 @@
     { id: "access", icon: "eye", groups: ["a11y"] },
   ];
 
+  // The scoring settings few people need: they live in the closed "Advanced scoring" part.
+  const ADVANCED_PATHS = ["engine.multiPv", "scoring.model", "scoring.bestMode", "scoring.tolerancePct"];
+
   // Sections in display order, each with the schema paths it owns. A group nobody
   // claimed (a setting added later) lands in a trailing "more" section, so the
   // screen never silently loses a setting.
@@ -527,9 +517,11 @@
     return formatNumber(n * scale, decimals, language);
   }
 
-  // Seconds as a clock: 90 -> "1:30", 360 -> "6:00".
+  // Seconds as a person reads them: 90 -> "1:30", 360 -> "6 min", 45 -> "45 s".
   function formatClock(seconds) {
     const total = Math.max(0, Math.round(Number(seconds) || 0));
+    if (total < 60) return `${total}${NBSP}s`;
+    if (total % 60 === 0) return `${total / 60}${NBSP}min`;
     return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
   }
 
@@ -607,13 +599,18 @@
     return Math.round((lo + hi) / 2);
   }
 
+  // Centipawns as pawns: 11 -> "0.1", 5 -> "0.05".
+  function formatPawns(cp, language) {
+    return formatNumber(cp / 100, cp > 0 && cp < 10 ? 2 : 1, language);
+  }
+
   // The sentence "what counts as the best move" for the current settings.
   function ruleSentence(values, language) {
     const mode = values["scoring.bestMode"];
     const pct = Number(values["scoring.tolerancePct"]);
     const shown = `${formatNumber(Number.isFinite(pct) ? pct : 1, decimalsOf(Number.isFinite(pct) ? pct : 1) ? 1 : 0, language)}${NBSP}%`;
     if (mode === "engine") return t("settings.ui.rule.engine");
-    const params = { pct: shown, cp: cpForWinLoss(Number.isFinite(pct) ? pct : 1), master: `3${NBSP}%` };
+    const params = { pct: shown, pawns: formatPawns(cpForWinLoss(Number.isFinite(pct) ? pct : 1), language), master: `3${NBSP}%` };
     return t(mode === "masters" ? "settings.ui.rule.masters" : "settings.ui.rule.band", params);
   }
 
@@ -654,7 +651,7 @@
 
   // input: { scoring (Scoring.normalizeSettings shape), multiPv, hintsEnabled }.
   // Returns one row per case: { id, points, quality, isBest, reason, params,
-  // detailKey, detailParams, cp }. Empty when Scoring is not loaded.
+  // detailKey, detailParams }. Empty when Scoring is not loaded.
   function previewRows(input, language) {
     const scoring = L().Scoring;
     if (!scoring || typeof scoring.assess !== "function") return [];
@@ -688,7 +685,6 @@
         return;
       }
       if (!assessment || !Number.isFinite(assessment.points)) return;
-      const cp = def.mate ? 0 : Math.max(0, best - def.user.score);
       let detailKey = "settings.ui.preview.detail.eval";
       let detailParams = { best: evalText(best), you: evalText(def.user.score) };
       if (def.id === "only") {
@@ -707,7 +703,6 @@
         quality: assessment.qualityCode,
         isBest: Boolean(assessment.isBest),
         reason: assessment.reason,
-        cp,
         detailKey,
         detailParams,
       });
@@ -715,7 +710,7 @@
     return rows;
   }
 
-  // ---------- The summary chips ----------
+  // ---------- What a closed section says about itself ----------
 
   function optionLabel(spec, value) {
     if (!spec || !Array.isArray(spec.options)) return String(value);
@@ -727,62 +722,30 @@
     return schemaList().find((spec) => spec.path === path) || null;
   }
 
-  // [{ id, section, icon, text }] describing the current setup in a few words.
-  function summaryItems(values, language) {
+  // The current value of a section in a few words ("1:30 per position, hints on"); "" when there is nothing to say.
+  function sectionValue(id, values) {
     const v = values || {};
     const has = (path) => hasOwn(v, path) && v[path] !== undefined;
-    const items = [];
     const label = (path) => optionLabel(specOf(path), v[path]);
-    if (has("board.theme")) items.push({ id: "board", section: "board", icon: "rook", text: t("settings.ui.summary.board", { theme: label("board.theme") }) });
-    if (has("clock.mode")) {
-      items.push({
-        id: "clock", section: "play", icon: "clock",
-        text: v["clock.mode"] === "untimed" ? t("settings.ui.summary.untimed") : t("settings.ui.summary.clock", { seconds: formatClock(v["clock.seconds"]) }),
-      });
+    if (id === "board" && has("board.theme")) return label("board.theme");
+    if (id === "judge" && has("scoring.strictness")) return t("settings.ui.summary.scoring", { strictness: label("scoring.strictness") });
+    if (id === "play" && has("clock.mode")) {
+      const clock = v["clock.mode"] === "untimed" ? t("settings.ui.summary.untimed") : t("settings.ui.summary.clock", { time: formatClock(v["clock.seconds"]) });
+      return `${clock}, ${t(v["hints.enabled"] === false ? "settings.ui.summary.hints.off" : "settings.ui.summary.hints.on")}`;
     }
-    if (has("engine.strength")) {
-      const lines = Number(v["engine.multiPv"]);
-      const ms = movetimeFor(v);
-      items.push({
-        id: "engine", section: "judge", icon: "target",
-        text: t("settings.ui.summary.engine", {
-          strength: `${label("engine.strength")} (${formatSeconds(ms, language)})`,
-          lines: t(lines === 1 ? "settings.ui.summary.lines.one" : "settings.ui.summary.lines", { n: lines }),
-        }),
-      });
+    if (id === "sound" && has("sound.enabled")) {
+      return v["sound.enabled"]
+        ? t("settings.ui.summary.sound.on", { volume: `${Math.round((Number(v["sound.volume"]) || 0) * 100)}${NBSP}%` })
+        : t("settings.ui.summary.sound.off");
     }
-    if (has("scoring.model")) {
-      items.push({
-        id: "scoring", section: "judge", icon: "chart",
-        text: t("settings.ui.summary.scoring", { model: label("scoring.model"), strictness: label("scoring.strictness") }),
-      });
+    if (id === "access" && has("a11y.textScale")) {
+      const parts = [t("settings.ui.summary.text", { scale: `${Math.round(Number(v["a11y.textScale"]) * 100)}${NBSP}%` })];
+      if (v["a11y.contrast"] === "high") parts.push(t("settings.ui.summary.contrast"));
+      if (v["a11y.motion"] === "reduce") parts.push(t("settings.ui.summary.motion"));
+      return parts.join(", ");
     }
-    if (has("scoring.bestMode")) {
-      const pct = Number(v["scoring.tolerancePct"]);
-      const text = v["scoring.bestMode"] === "engine"
-        ? t("settings.ui.summary.best", { mode: label("scoring.bestMode") })
-        : t("settings.ui.summary.best.band", { pct: `${formatNumber(Number.isFinite(pct) ? pct : 1, decimalsOf(pct) ? 1 : 0, language)}${NBSP}%` });
-      items.push({ id: "best", section: "judge", icon: "star", text });
-    }
-    if (has("hints.enabled")) {
-      items.push({ id: "hints", section: "play", icon: "lightbulb", text: t(v["hints.enabled"] ? "settings.ui.summary.hints.on" : "settings.ui.summary.hints.off") });
-    }
-    if (has("sound.enabled")) {
-      items.push({
-        id: "sound", section: "sound", icon: "sound",
-        text: v["sound.enabled"]
-          ? t("settings.ui.summary.sound.on", { volume: `${Math.round((Number(v["sound.volume"]) || 0) * 100)}${NBSP}%` })
-          : t("settings.ui.summary.sound.off"),
-      });
-    }
-    if (has("a11y.textScale")) {
-      const extras = [];
-      if (v["a11y.contrast"] === "high") extras.push(t("settings.ui.summary.contrast"));
-      if (v["a11y.motion"] === "reduce") extras.push(t("settings.ui.summary.motion"));
-      const base = t("settings.ui.summary.text", { scale: `${Math.round(Number(v["a11y.textScale"]) * 100)}${NBSP}%` });
-      items.push({ id: "access", section: "access", icon: "eye", text: extras.length ? `${base} · ${extras.join(" · ")}` : base });
-    }
-    return items;
+    if (id === "privacy" && privacyApi()) return t(privacyApi().keep() ? "settings.ui.summary.privacy.on" : "settings.ui.summary.privacy.off");
+    return "";
   }
 
   // Which paths of a section differ from their defaults (what "Reset" would change).
@@ -864,7 +827,10 @@
     undoHosts: new Map(), // section id -> the live region under its heading
     undoOpen: new Map(), // section id -> { paths } while an undo notice is showing
     undoBusy: false, // true while Undo itself writes the old values back
-    summaryEl: null,
+    folding: false, // a narrow window: the sections are a list and open in place
+    open: new Set(), // the ids of the open sections while folding
+    advancedOpen: false,
+    valueEls: new Map(), // section id -> the current value under its name (folding only)
     previewBody: null,
     previewRule: null,
     prevPoints: new Map(),
@@ -1034,18 +1000,25 @@
     return { node: select, sync: (value) => { select.value = String(value); } };
   }
 
-  // ----- board theme: a grid of miniature boards -----
+  // ----- board theme: one swatch per theme (the corner of a mini board: four squares and two pieces) -----
   const PREVIEW_FEN = "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7";
   const PREVIEW_LAST = ["e8", "g8"];
   const PREVIEW_SELECTED = "f3";
   const PREVIEW_TARGETS = [{ square: "g5" }, { square: "h4" }, { square: "d2" }, { square: "e1" }, { square: "e5", capture: true }];
 
-  function themeControl(spec, ids) {
+  const SWATCH_FEN = "1n6/N7/8/8/8/8/8/8 w - - 0 1";
+
+  function themeSwatch(theme) {
     const ui = L().ui;
+    if (!ui || typeof ui.miniBoard !== "function") return null;
+    const board = ui.miniBoard(SWATCH_FEN, { size: 48, theme });
+    board.setAttribute("viewBox", "0 0 20 20");
+    return board;
+  }
+
+  function themeControl(spec, ids) {
     const entries = optionEntries(spec).map((entry) => Object.assign(entry, {
-      preview: ui && typeof ui.miniBoard === "function"
-        ? ui.miniBoard(PREVIEW_FEN, { size: 120, theme: entry.value, label: t("settings.ui.board.themeLabel", { theme: entry.label }), highlight: PREVIEW_LAST })
-        : null,
+      preview: themeSwatch(entry.value),
       ariaLabel: t("settings.ui.board.themeLabel", { theme: entry.label }),
     }));
     return tileGroup(spec, ids, entries, { className: "settings-themes" });
@@ -1100,7 +1073,7 @@
     const max = Number(spec.max);
     const entries = CLOCK_PRESETS.map((seconds) => ({
       value: seconds,
-      label: seconds % 60 === 0 ? `${seconds / 60}${NBSP}min` : formatClock(seconds),
+      label: formatClock(seconds),
       ariaLabel: t("settings.ui.clock.preset.aria", { seconds }),
     }));
     const presets = tileGroup(spec, ids, entries, { compact: true });
@@ -1180,11 +1153,11 @@
           const pct = Number(values["scoring.tolerancePct"]);
           return t("settings.ui.tolerance.now", {
             pct: `${formatNumber(pct, decimalsOf(pct) ? 1 : 0, lang())}${NBSP}%`,
-            cp: cpForWinLoss(pct),
+            pawns: formatPawns(cpForWinLoss(pct), lang()),
           });
         });
       case "clock.seconds":
-        return noteNode((values) => t("settings.ui.clock.now", { seconds: formatClock(values["clock.seconds"]) }));
+        return noteNode((values) => t("settings.ui.clock.now", { time: formatClock(values["clock.seconds"]) }));
       case "engine.movetimeMs":
         // The slider goes higher than a round ever uses: say so instead of promising a wait that never happens (QA PERF-018).
         return noteNode((values) => (Number(values["engine.movetimeMs"]) > SEARCH_MAX_MS ? t("settings.ui.movetime.cap", { cap: formatSeconds(SEARCH_MAX_MS, lang()) }) : ""));
@@ -1202,7 +1175,7 @@
         return noteNode(() => {
           const api = settingsApi();
           const cp = api && typeof api.mistakeThresholdCp === "function" ? api.mistakeThresholdCp() : 80;
-          return t("settings.ui.mistakes.now", { cp, pawns: formatNumber(cp / 100, 1, lang()) });
+          return t("settings.ui.mistakes.now", { pawns: formatNumber(cp / 100, 1, lang()) });
         });
       case "a11y.motion":
         return noteNode(() => {
@@ -1370,7 +1343,7 @@
       const showBest = row.isBest && !["best", "only", "hint"].includes(row.id);
       body.appendChild(h("tr", { class: cls("settings-case", changed && "is-changed"), "data-case": row.id },
         h("th", { scope: "row", class: "settings-case-head" },
-          h("span", { class: "settings-case-title" }, t(`settings.ui.preview.case.${row.id}`, { cp: row.cp })),
+          h("span", { class: "settings-case-title" }, t(`settings.ui.preview.case.${row.id}`)),
           h("span", { class: "settings-case-detail" }, t(row.detailKey, row.detailParams))),
         h("td", { class: "settings-case-result" },
           h("div", { class: "settings-result" },
@@ -1399,19 +1372,57 @@
   }
 
   // ----- sections -----
-  function sectionHeader(section, id) {
+  function resetButton(section) {
     const button = h("button", {
       type: "button", class: "btn btn-ghost btn-sm settings-reset", "data-section": section.id,
       "aria-label": t("settings.ui.reset.aria", { section: t(`settings.section.${section.id}`) }),
       onclick: () => resetSection(section),
     }, icon("undo", { size: 16 }), h("span", { class: "btn-label" }, t("settings.ui.reset")));
     state.resetButtons.push({ button, section });
-    return h("header", { class: "settings-section-head" },
-      h("span", { class: "settings-section-icon", "aria-hidden": "true" }, sectionIcon(section.icon, 22)),
-      h("div", { class: "settings-section-titles" },
-        h("h2", { class: "settings-h2", id, tabindex: "-1" }, t(`settings.section.${section.id}`)),
-        h("p", { class: "settings-lead" }, t(`settings.section.${section.id}.lead`))),
-      button);
+    return button;
+  }
+
+  // The frame of a section: a heading over its content, or (folding) a row of the list whose button opens the content.
+  // `tail` is the Reset button and the live region of its Undo, one after the other in reading and Tab order.
+  function sectionFrame(section, body, tail) {
+    const headingId = nextId("settings-section");
+    const name = t(`settings.section.${section.id}`);
+    const lead = h("p", { class: "settings-lead" }, t(`settings.section.${section.id}.lead`));
+    const glyph = h("span", { class: "settings-section-icon", "aria-hidden": "true" }, sectionIcon(section.icon, 22));
+    const [reset, undoHost] = tail || [];
+    let content;
+    if (state.folding) {
+      const panel = h("div", { class: "settings-section-panel", id: nextId("settings-panel") }, lead, body, reset, undoHost);
+      const value = h("span", { class: "settings-fold-value" });
+      state.valueEls.set(section.id, value);
+      const fold = h("button", {
+        type: "button", class: "settings-fold", "data-fold": section.id, "aria-controls": panel.getAttribute("id"),
+        onclick: () => setOpen(section.id, !state.open.has(section.id)),
+      }, glyph, h("span", { class: "settings-fold-text" }, h("span", { class: "settings-fold-name" }, name), value), icon("chevron-down", { size: 20 }));
+      content = [h("h2", { class: "settings-h2", id: headingId }, fold), panel];
+    } else {
+      content = [
+        h("header", { class: "settings-section-head" }, glyph,
+          h("div", { class: "settings-section-titles" }, h("h2", { class: "settings-h2", id: headingId, tabindex: "-1" }, name), lead),
+          reset),
+        undoHost,
+        body,
+      ];
+    }
+    const el = h("section", { class: cls(!state.folding && "card", "settings-section", `settings-section-${section.id}`), "aria-labelledby": headingId, "data-section": section.id }, content);
+    state.sectionEls.set(section.id, el);
+    if (state.folding) setOpen(section.id, state.open.has(section.id));
+    return el;
+  }
+
+  function setOpen(id, open) {
+    const el = state.sectionEls.get(id);
+    const fold = el && el.querySelector(".settings-fold");
+    if (!fold) return;
+    if (open) state.open.add(id);
+    else state.open.delete(id);
+    fold.setAttribute("aria-expanded", open ? "true" : "false");
+    setHidden(el.querySelector(".settings-section-panel"), !open);
   }
 
   // ----- privacy: what is kept about downloaded games (QA SEC-008) -----
@@ -1423,9 +1434,8 @@
     return api && typeof api.keep === "function" && typeof api.setKeep === "function" && typeof api.clear === "function" ? api : null;
   }
 
-  function buildPrivacySection() {
+  function buildPrivacySection(section) {
     const api = privacyApi();
-    const headingId = nextId("settings-section");
     const keepLabelId = nextId("settings-label");
     const keepHintId = nextId("settings-hint");
     const note = h("p", { class: "settings-note settings-privacy-note", hidden: true });
@@ -1454,6 +1464,7 @@
         } catch (error) {
           logError("[Ludus.Screens.settings] the preference could not be saved", error);
         }
+        paintValues(snapshot());
         // Turning it off also deletes what is already kept: "do not keep" that still held last week's games would be a lie.
         if (on) say(t("settings.ui.privacy.on.done"));
         else clearSaved().then((ok) => say(ok ? t("settings.ui.privacy.off.done") : t("settings.ui.privacy.error")));
@@ -1495,22 +1506,24 @@
         h("h3", { class: "settings-label" }, t("settings.ui.privacy.clear.heading")),
         h("p", { class: "settings-hint" }, t("settings.ui.privacy.clear.hint"))),
       h("div", { class: "settings-row-control" }, clearButton, note));
-    return h("section", { class: cls("card", "settings-section", "settings-section-privacy"), "aria-labelledby": headingId, "data-section": "privacy" },
-      h("header", { class: "settings-section-head" },
-        h("span", { class: "settings-section-icon", "aria-hidden": "true" }, icon("shield", { size: 22 })),
-        h("div", { class: "settings-section-titles" },
-          h("h2", { class: "settings-h2", id: headingId, tabindex: "-1" }, t("settings.section.privacy")),
-          h("p", { class: "settings-lead" }, t("settings.section.privacy.lead")))),
-      h("div", { class: "settings-section-body" }, h("div", { class: "settings-rows" }, keepRow, clearRow)));
+    return sectionFrame(section, h("div", { class: "settings-section-body" }, h("div", { class: "settings-rows" }, keepRow, clearRow)));
+  }
+
+  function buildRows(specs) {
+    const rows = h("div", { class: "settings-rows" });
+    specs.forEach((spec) => {
+      try {
+        const row = buildRow(spec);
+        if (row) rows.appendChild(row);
+      } catch (error) {
+        logError(`[Ludus.Screens.settings] could not draw ${spec.path}`, error);
+      }
+    });
+    return rows;
   }
 
   function buildSection(section) {
-    if (section.custom === "privacy") {
-      const node = buildPrivacySection();
-      state.sectionEls.set(section.id, node);
-      return node;
-    }
-    const headingId = nextId("settings-section");
+    if (section.custom === "privacy") return buildPrivacySection(section);
     const body = h("div", { class: "settings-section-body" });
     const specs = section.paths.map(specOf).filter(Boolean);
 
@@ -1523,25 +1536,14 @@
         holder,
         h("p", { class: "settings-note settings-board-note" }, t("settings.ui.board.previewNote"))));
     }
-    if (section.id === "judge") body.appendChild(judgeFlow());
 
-    const rows = h("div", { class: "settings-rows" });
-    specs.forEach((spec) => {
-      try {
-        const row = buildRow(spec);
-        if (row) rows.appendChild(row);
-      } catch (error) {
-        logError(`[Ludus.Screens.settings] could not draw ${spec.path}`, error);
-      }
-    });
-    body.appendChild(rows);
-    if (section.id === "judge") body.appendChild(previewSection());
-    if (section.id === "play") {
-      body.appendChild(h("div", { class: "settings-explain" },
-        h("span", { class: "settings-explain-icon", "aria-hidden": "true" }, icon("info", { size: 18 })),
-        h("div", null,
-          h("h3", { class: "settings-explain-title" }, t("settings.ui.mistakes.explainTitle")),
-          h("p", { class: "settings-explain-body" }, t("settings.ui.mistakes.explain")))));
+    const isAdvanced = (spec) => ADVANCED_PATHS.includes(spec.path);
+    body.appendChild(buildRows(specs.filter((spec) => !isAdvanced(spec))));
+    if (section.id === "judge") {
+      const advanced = h("details", { class: "settings-advanced", open: state.advancedOpen, ontoggle: () => { state.advancedOpen = Boolean(advanced.open); } },
+        h("summary", { class: "settings-advanced-summary" }, icon("chevron-down", { size: 18 }), h("span", null, t("settings.ui.judge.advanced"))),
+        h("div", { class: "settings-advanced-body" }, judgeFlow(), buildRows(specs.filter(isAdvanced)), previewSection()));
+      body.appendChild(advanced);
     }
     if (section.id === "sound") {
       const tests = soundTests();
@@ -1552,32 +1554,27 @@
     // filled when a reset happens, so screen readers announce it once (QA A11Y-005).
     const undoHost = h("div", { class: "settings-undo-host", role: "status", "aria-live": "polite" });
     state.undoHosts.set(section.id, undoHost);
-    const el = h("section", { class: cls("card", "settings-section", `settings-section-${section.id}`), "aria-labelledby": headingId, "data-section": section.id },
-      sectionHeader(section, headingId), undoHost, body);
-    state.sectionEls.set(section.id, el);
-    return el;
+    return sectionFrame(section, body, [resetButton(section), undoHost]);
   }
 
-  function buildSummary() {
-    const list = h("ul", { class: "settings-chips", "aria-label": t("settings.ui.summary") });
-    state.summaryEl = list;
-    return h("section", { class: "settings-summary", "aria-labelledby": "settings-summary-title" },
-      h("h2", { class: "t-eyebrow settings-eyebrow", id: "settings-summary-title" }, t("settings.ui.summary")),
-      list);
-  }
-
-  function paintSummary(values) {
-    const list = state.summaryEl;
-    if (!list) return;
-    list.textContent = "";
-    const items = summaryItems(values, lang());
-    if (!items.length) {
-      list.appendChild(h("li", { class: "settings-chips-empty" }, t("settings.ui.summary.empty")));
-      return;
-    }
-    items.forEach((item) => {
-      list.appendChild(h("li", { class: "chip settings-chip", "data-chip": item.id }, sectionIcon(item.icon, 14), h("span", null, item.text)));
+  function paintValues(values) {
+    state.valueEls.forEach((el, id) => {
+      el.textContent = sectionValue(id, values);
     });
+  }
+
+  // The same width at which css/settings.css puts the side nav.
+  function narrowQuery() {
+    try {
+      return typeof root.matchMedia === "function" ? root.matchMedia("(max-width: 959px)") : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function isNarrow() {
+    const query = narrowQuery();
+    return Boolean(query && query.matches);
   }
 
   function buildNav(sections) {
@@ -1598,7 +1595,6 @@
       const heading = target.querySelector ? target.querySelector(".settings-h2") : null;
       if (heading && typeof heading.focus === "function") heading.focus({ preventScroll: true });
     };
-    state.navButtons = new Map();
     return h("nav", { class: "settings-nav", "aria-label": t("settings.ui.nav") },
       h("ul", { class: "settings-nav-list" }, sections.map((section) => {
         const button = h("button", { type: "button", class: "settings-nav-btn", "data-nav": section.id, onclick: () => scrollTo(section.id) },
@@ -1608,33 +1604,39 @@
       })));
   }
 
-  // Marks the nav button of the section that is being read (aria-current), from where the sections
-  // sit while scrolling. Without IntersectionObserver (or a DOM) nothing is marked: the nav still works.
+  // Which section is being read: the last one that starts above a line near the top of the window, the first one at the
+  // top of the page, the last one at its end. `tops` is where each section starts, in page order.
+  function currentSection(tops, line, atEnd) {
+    if (atEnd) return tops.length - 1;
+    let current = 0;
+    tops.forEach((top, index) => {
+      if (top <= line) current = index;
+    });
+    return current;
+  }
+
+  // Marks the nav button of that section (aria-current) now and while scrolling.
   function stopSpy() {
-    if (state.spy && typeof state.spy.disconnect === "function") state.spy.disconnect();
+    if (state.spy) root.removeEventListener("scroll", state.spy);
     state.spy = null;
   }
 
   function startSpy() {
     stopSpy();
-    if (typeof root.IntersectionObserver !== "function" || !state.sectionEls.size) return;
-    const setCurrent = (id) => {
-      state.navButtons.forEach((button, key) => {
-        if (key === id) button.setAttribute("aria-current", "true");
-        else button.removeAttribute("aria-current");
-      });
+    if (!state.navButtons.size || typeof root.addEventListener !== "function") return;
+    const ids = Array.from(state.navButtons.keys());
+    const mark = (current) => state.navButtons.forEach((button, id) => {
+      if (id === ids[current]) button.setAttribute("aria-current", "true");
+      else button.removeAttribute("aria-current");
+    });
+    state.spy = () => {
+      const height = root.innerHeight;
+      const tops = ids.map((id) => (state.sectionEls.has(id) ? state.sectionEls.get(id).getBoundingClientRect().top : Infinity));
+      mark(currentSection(tops, height * 0.28, root.scrollY > 0 && root.scrollY + height >= getDoc().documentElement.scrollHeight - 2));
     };
-    try {
-      // A band under the header: the section crossing it is the one being read.
-      state.spy = new root.IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting && entry.target && entry.target.getAttribute) setCurrent(entry.target.getAttribute("data-section"));
-        });
-      }, { rootMargin: "-18% 0px -72% 0px", threshold: 0 });
-      state.sectionEls.forEach((el) => state.spy.observe(el));
-    } catch (error) {
-      state.spy = null;
-    }
+    // The screen may not be laid out yet: it opens at the top, so the first section is the one on screen.
+    mark(0);
+    root.addEventListener("scroll", state.spy, { passive: true });
   }
 
   function buildResetAll() {
@@ -1783,7 +1785,7 @@
         logError("[Ludus.Screens.settings] could not update a note", error);
       }
     });
-    paintSummary(values);
+    paintValues(values);
     if (previewChanged) paintPreview(values);
     if (boardChanged) paintBoardPreview();
     const schema = schemaList();
@@ -1825,6 +1827,9 @@
     state.previewRule = null;
     state.prevPoints = new Map();
     state.boardPreview = null;
+    state.valueEls = new Map();
+    state.navButtons = new Map();
+    state.folding = isNarrow();
     const schema = schemaList();
     const sections = buildSections(schema, groupList());
     if (privacyApi()) sections.push({ id: "privacy", icon: "shield", groups: [], paths: [], custom: "privacy" });
@@ -1846,12 +1851,11 @@
 
     el.appendChild(h("div", { class: "page settings-page" },
       h("header", { class: "settings-head" },
-        h("h1", { class: "screen-title settings-title", "data-screen-title": "", tabindex: "-1" }, t("settings.heading")),
+        h("h1", { class: "screen-title is-tab settings-title", "data-screen-title": "", tabindex: "-1" }, t("settings.heading")),
         h("p", { class: "screen-sub settings-sub" }, t("settings.sub"))),
-      schema.length ? buildSummary() : null,
       h("div", { class: "settings-layout" },
-        sections.length > 1 ? buildNav(sections) : null,
-        h("div", { class: "settings-content" }, sectionNodes, schema.length ? buildResetAll() : null)),
+        sections.length > 1 && !state.folding ? buildNav(sections) : null,
+        h("div", { class: "settings-content" }, state.folding ? h("div", { class: "settings-list" }, sectionNodes) : sectionNodes, schema.length ? buildResetAll() : null)),
       live));
     state.dirty = false;
     syncAll();
@@ -1866,12 +1870,13 @@
   function scrollToSection(id) {
     const target = state.sectionEls.get(id);
     if (!target) return;
+    setOpen(id, true);
     try {
       target.scrollIntoView({ block: "start" });
     } catch (error) {
       // Not everywhere; the heading focus below still moves the reader there.
     }
-    const heading = target.querySelector ? target.querySelector(".settings-h2") : null;
+    const heading = target.querySelector ? target.querySelector(state.folding ? ".settings-fold" : ".settings-h2") : null;
     if (heading && typeof heading.focus === "function") heading.focus({ preventScroll: true });
   }
 
@@ -1883,10 +1888,15 @@
       if (state.visible) render();
       else state.dirty = true;
     };
+    const narrow = narrowQuery();
+    if (narrow && typeof narrow.addEventListener === "function") {
+      narrow.addEventListener("change", refresh);
+      state.offs.push(() => narrow.removeEventListener("change", refresh));
+    }
     state.offs.push(bus.on("settings:changed", onSettingsChanged));
     state.offs.push(bus.on("language:changed", refresh));
     state.offs.push(bus.on("profile:changed", () => {
-      // Settings are per device, not per profile: nothing to redraw but the chips.
+      // Settings are per device, not per profile: nothing to rebuild.
       if (state.visible && state.controls.length) syncAll();
     }));
   }
@@ -1924,6 +1934,11 @@
   function hide() {
     state.visible = false;
     stopSpy();
+    // A phone always opens Settings on the short list.
+    if (state.open.size) {
+      state.open.clear();
+      state.dirty = true;
+    }
   }
 
   function destroy() {
@@ -1968,7 +1983,8 @@
       cpForWinLoss,
       ruleSentence,
       previewRows,
-      summaryItems,
+      sectionValue,
+      currentSection,
       changedPaths,
     },
   };

@@ -83,13 +83,12 @@
 
   const TEXT = {
     es: {
-      "account.title": "Cuenta y datos",
-      "account.heading": "Cuenta",
-      "account.sub": "Tus perfiles, tu progreso y, si querés, la sincronización entre dispositivos. Todo vive en este dispositivo salvo que vos decidas otra cosa.",
+      "account.title": "Perfiles y datos",
+      "account.sub": "Tu progreso se guarda solo en este dispositivo. Para llevarlo a otro, descargá una copia.",
       "account.unavailable": "Esta parte no está disponible en este momento.",
 
       "account.profiles.title": "Perfiles de este dispositivo",
-      "account.profiles.lead": "Dos personas pueden compartir este dispositivo: cada perfil guarda su propio progreso, nivel y cuaderno. En un Duelo, cada jugador elige su perfil.",
+      "account.profiles.lead": "Cada perfil guarda su propio progreso, nivel y cuaderno. En un Duelo, cada persona elige el suyo.",
       "account.profiles.private": "Los perfiles ordenan el progreso de cada persona, pero no lo protegen: quien use este dispositivo puede abrir cualquier perfil y descargar sus datos.",
       "account.profiles.count": "{n} de {max} perfiles",
       "account.profiles.list": "Perfiles",
@@ -123,8 +122,8 @@
       "account.delete.body": "Se borran para siempre de este dispositivo sus {positions} y sus {cards}, con su nivel y sus logros. No se puede deshacer.",
       "account.delete.positions": "{n} posiciones jugadas",
       "account.delete.positions.one": "1 posición jugada",
-      "account.delete.cards": "{n} tarjetas del cuaderno",
-      "account.delete.cards.one": "1 tarjeta del cuaderno",
+      "account.delete.cards": "{n} posiciones del cuaderno",
+      "account.delete.cards.one": "1 posición del cuaderno",
       "account.delete.last": "Es el único perfil: después vas a empezar con uno nuevo y vacío.",
       "account.delete.export": "Descargar una copia antes",
       "account.delete.type": "Para confirmar, escribí el nombre del perfil: {name}",
@@ -138,19 +137,19 @@
       "account.error.generic": "No se pudo completar la acción.",
 
       "account.data.title": "Tus datos",
-      "account.data.lead": "Tu progreso está en este dispositivo. Descargalo cuando quieras: es un archivo que podés cargar en otro dispositivo o guardar como copia de seguridad.",
+      "account.data.lead": "La copia es un archivo: guardalo como respaldo o cargalo en otro dispositivo.",
       "account.storage.title": "Espacio usado",
       "account.storage.used": "Usás {used} de unos {limit} que da el navegador.",
       "account.storage.aria": "Espacio de almacenamiento usado por Black Pawn",
       "account.storage.unavailable": "El almacenamiento del navegador no está disponible (por ejemplo, en una ventana privada): el progreso no se puede guardar.",
       "account.export.title": "Descargar tu progreso",
-      "account.export.hint": "El archivo lleva tus jugadas, sesiones, cuaderno y logros. De las partidas que analizaste con tus cuentas de Lichess o Chess.com guarda también los nombres de los jugadores (el tuyo y el de tu rival) y el enlace a cada partida; pensalo antes de compartirlo. No incluye tu cuenta de Google.",
+      "account.export.hint": "Incluye las partidas que analizaste, con los nombres de los jugadores (el tuyo y el de tu rival) y el enlace a cada una. Pensalo antes de compartirlo.",
       "account.export.active": "Descargar el perfil de {name}",
       "account.export.all": "Descargar todos los perfiles",
       "account.export.done": "Descargamos {file}.",
       "account.export.error": "No se pudo generar el archivo.",
       "account.import.title": "Cargar un archivo",
-      "account.import.hint": "Solo archivos .json descargados desde Black Pawn. Se revisan antes de tocar nada.",
+      "account.import.hint": "Una copia descargada desde Black Pawn. La revisamos antes de tocar nada.",
       "account.import.drop": "Soltá acá tu archivo de progreso",
       "account.import.drop.or": "o elegilo desde tu dispositivo",
       "account.import.choose": "Elegir un archivo",
@@ -162,8 +161,8 @@
       "account.import.found.rounds.one": "1 posición",
       "account.import.found.sessions": "{n} sesiones",
       "account.import.found.sessions.one": "1 sesión",
-      "account.import.found.cards": "{n} tarjetas del cuaderno",
-      "account.import.found.cards.one": "1 tarjeta del cuaderno",
+      "account.import.found.cards": "{n} posiciones del cuaderno",
+      "account.import.found.cards.one": "1 posición del cuaderno",
       "account.import.dropped": "{n} entradas se descartaron porque estaban dañadas o eran inválidas.",
       "account.import.dropped.one": "1 entrada se descartó porque estaba dañada o era inválida.",
       "account.import.mode": "¿Cómo querés cargarlo?",
@@ -186,7 +185,8 @@
       "account.danger.done": "Borramos todos los datos de este dispositivo.",
 
       "account.sync.title": "Sincronizar con Google",
-      "account.sync.lead": "Llevá tu progreso a otros dispositivos a través de tu propio Google Drive. No hay ningún servidor nuestro en el medio.",
+      "account.sync.lead": "Llevá tu progreso a otros dispositivos a través de tu propio Google Drive.",
+      "account.sync.sub": "Tu progreso se guarda solo en este dispositivo, salvo que actives la sincronización con Google. No hace falta registrarse.",
       "account.sync.signin": "Iniciar sesión con Google",
       "account.sync.connecting": "Conectando…",
       "account.sync.now": "Sincronizar ahora",
@@ -230,11 +230,8 @@
       "account.sync.ago.hour": "hace {n} h",
       "account.sync.statusLabel": "Estado de la sincronización",
       "account.sync.signedOut": "Sin sesión",
-      "account.sync.storedTitle": "Qué se guarda y dónde",
-      "account.sync.stored.device": "En este dispositivo: tus perfiles, tu progreso y tus ajustes, en el almacenamiento del navegador.",
-      "account.sync.stored.drive": "En tu Google Drive: un solo archivo oculto (ludus-progress-v1.json) en la carpeta privada de esta app, con el progreso del perfil que elijas. Solo esta app puede verlo y no aparece entre tus archivos. Si analizaste partidas de tus cuentas de Lichess o Chess.com, el archivo incluye los nombres de los jugadores (también los de tus rivales) y los enlaces a esas partidas.",
-      "account.sync.stored.nothing": "No se envía nada más a ningún lado: no hay servidor de Black Pawn, y el permiso de acceso vive solo en la memoria de esta pestaña.",
-      "account.sync.stored.merge": "La sincronización une el progreso de tus dispositivos: borrar algo en uno no lo borra en los otros.",
+      "account.sync.drive": "En tu Google Drive, si activás la sincronización: el progreso del perfil que elijas, en un archivo oculto que solo esta app puede leer. Incluye los nombres de los jugadores (también los de tus rivales) y los enlaces de las partidas que analizaste.",
+      "account.sync.merge": "La sincronización une el progreso de tus dispositivos: borrar algo en uno no lo borra en los otros.",
       "account.sync.off.title": "Sincronización con Google",
       "account.sync.off.body": "La sincronización con Google no está disponible en esta versión. Mientras tanto, descargar tu progreso y cargarlo en el otro dispositivo (en «Tus datos», más arriba) lo lleva de un lado al otro.",
       "account.sync.off.owner": "¿Administrás este sitio? Los pasos para activarla están en docs/GOOGLE_SIGNIN.md del repositorio.",
@@ -250,12 +247,13 @@
       "account.install.dismissed": "Sin problema: podés instalarla cuando quieras.",
 
       "account.about.title": "Acerca de Black Pawn",
-      "account.about.lead": "Un entrenador de ajedrez para aprender de tus errores y de las partidas clásicas. Gratis, de código abierto y sin servidor.",
+      "account.about.lead": "Un entrenador de ajedrez para aprender de tus errores y de las partidas clásicas. Gratis y de código abierto.",
       "account.about.version": "Versión",
       "account.about.version.dev": "desarrollo",
       "account.about.licence": "Licencia",
       "account.about.engine": "Motor de análisis",
-      "account.about.engine.value": "Stockfish 18 (GPL-3.0), que corre en tu navegador con WebAssembly.",
+      "account.about.engine.value": "Stockfish 18 (GPL-3.0), que corre en tu navegador.",
+      "account.about.details": "Versión, licencia y créditos",
       "account.about.credits": "Créditos",
       "account.about.credits.pieces": "Piezas de ajedrez de Colin M. L. Burnett (cburnett), usadas bajo la licencia GPL, versión 2 o posterior: la opción que elegimos entre las que ofrece su autor (también las publica como CC BY-SA 3.0, GFDL y BSD).",
       "account.about.credits.fonts": "Tipografía Inter, con licencia SIL Open Font.",
@@ -264,10 +262,10 @@
       "account.about.licenceText": "Texto de la licencia",
       "account.about.source": "Código fuente en GitHub",
       "account.about.newTab": "(se abre en otra pestaña)",
-      "account.privacy.title": "Privacidad",
+      "account.privacy.title": "Qué se guarda y dónde",
       "account.privacy.full": "Política de privacidad completa",
       "account.about.independent": "Proyecto independiente, sin afiliación con Chess.com ni Lichess.",
-      "account.privacy.1": "Tu progreso y tus ajustes se guardan solo en este navegador.",
+      "account.privacy.1": "En este navegador: tus perfiles, tu progreso y tus ajustes.",
       "account.privacy.2": "Las partidas de Lichess o Chess.com se descargan directo a tu navegador, y solo después de que lo confirmes.",
       "account.privacy.3": "Google se carga únicamente si tocás «Iniciar sesión con Google».",
       "account.privacy.4": "No hay cuentas propias, servidor de la app, publicidad ni seguimiento.",
@@ -291,13 +289,12 @@
       "account.keys.esc": "Cerrar un cuadro de diálogo",
     },
     en: {
-      "account.title": "Account and data",
-      "account.heading": "Account",
-      "account.sub": "Your profiles, your progress and, if you want it, sync between devices. Everything lives on this device unless you decide otherwise.",
+      "account.title": "Profiles and data",
+      "account.sub": "Your progress is saved only on this device. To move it to another one, download a copy.",
       "account.unavailable": "This part is not available right now.",
 
       "account.profiles.title": "Profiles on this device",
-      "account.profiles.lead": "Two people can share this device: each profile keeps its own progress, level and notebook. In a Duel, each player picks their own profile.",
+      "account.profiles.lead": "Each profile keeps its own progress, level and notebook. In a Duel, each person picks their own.",
       "account.profiles.private": "Profiles keep each person's progress apart, but they do not protect it: anyone using this device can open any profile and download its data.",
       "account.profiles.count": "{n} of {max} profiles",
       "account.profiles.list": "Profiles",
@@ -331,8 +328,8 @@
       "account.delete.body": "Its {positions} and {cards} are erased from this device for good, with its level and achievements. This cannot be undone.",
       "account.delete.positions": "{n} positions played",
       "account.delete.positions.one": "1 position played",
-      "account.delete.cards": "{n} notebook cards",
-      "account.delete.cards.one": "1 notebook card",
+      "account.delete.cards": "{n} notebook positions",
+      "account.delete.cards.one": "1 notebook position",
       "account.delete.last": "This is the only profile: afterwards you will start with a new, empty one.",
       "account.delete.export": "Download a copy first",
       "account.delete.type": "To confirm, type the profile's name: {name}",
@@ -346,19 +343,19 @@
       "account.error.generic": "The action could not be completed.",
 
       "account.data.title": "Your data",
-      "account.data.lead": "Your progress is on this device. Download it whenever you like: it is a file you can load on another device or keep as a backup.",
+      "account.data.lead": "The copy is a file: keep it as a backup or load it on another device.",
       "account.storage.title": "Space used",
       "account.storage.used": "You use {used} of about {limit} that the browser allows.",
       "account.storage.aria": "Storage space used by Black Pawn",
       "account.storage.unavailable": "Browser storage is not available (for example in a private window): progress cannot be saved.",
       "account.export.title": "Download your progress",
-      "account.export.hint": "The file holds your moves, sessions, notebook and achievements. For the games you analyzed from your Lichess or Chess.com accounts it also keeps the players' usernames (yours and your opponent's) and a link to each game, so think before sharing it. It does not include your Google account.",
+      "account.export.hint": "It includes the games you analyzed, with the players' usernames (yours and your opponent's) and a link to each game. Think before sharing it.",
       "account.export.active": "Download {name}'s profile",
       "account.export.all": "Download all profiles",
       "account.export.done": "Downloaded {file}.",
       "account.export.error": "The file could not be created.",
       "account.import.title": "Load a file",
-      "account.import.hint": "Only .json files downloaded from Black Pawn. They are checked before anything is touched.",
+      "account.import.hint": "A copy downloaded from Black Pawn. We check it before touching anything.",
       "account.import.drop": "Drop your progress file here",
       "account.import.drop.or": "or pick it from your device",
       "account.import.choose": "Choose a file",
@@ -370,8 +367,8 @@
       "account.import.found.rounds.one": "1 position",
       "account.import.found.sessions": "{n} sessions",
       "account.import.found.sessions.one": "1 session",
-      "account.import.found.cards": "{n} notebook cards",
-      "account.import.found.cards.one": "1 notebook card",
+      "account.import.found.cards": "{n} notebook positions",
+      "account.import.found.cards.one": "1 notebook position",
       "account.import.dropped": "{n} entries were skipped because they were damaged or invalid.",
       "account.import.dropped.one": "1 entry was skipped because it was damaged or invalid.",
       "account.import.mode": "How do you want to load it?",
@@ -394,7 +391,8 @@
       "account.danger.done": "All data on this device was deleted.",
 
       "account.sync.title": "Sync with Google",
-      "account.sync.lead": "Take your progress to other devices through your own Google Drive. There is no server of ours in between.",
+      "account.sync.lead": "Take your progress to other devices through your own Google Drive.",
+      "account.sync.sub": "Your progress is saved only on this device, unless you turn on sync with Google. There is no need to sign up.",
       "account.sync.signin": "Sign in with Google",
       "account.sync.connecting": "Connecting…",
       "account.sync.now": "Sync now",
@@ -438,11 +436,8 @@
       "account.sync.ago.hour": "{n} h ago",
       "account.sync.statusLabel": "Sync status",
       "account.sync.signedOut": "Signed out",
-      "account.sync.storedTitle": "What is stored, and where",
-      "account.sync.stored.device": "On this device: your profiles, progress and settings, in the browser's storage.",
-      "account.sync.stored.drive": "In your Google Drive: a single hidden file (ludus-progress-v1.json) in this app's private folder, with the progress of the profile you choose. Only this app can see it and it does not show among your files. If you analyzed games from your Lichess or Chess.com accounts, the file includes the players' usernames (your opponents' too) and links to those games.",
-      "account.sync.stored.nothing": "Nothing else is sent anywhere: there is no Black Pawn server, and the access permission lives only in this tab's memory.",
-      "account.sync.stored.merge": "Sync joins the progress of your devices: deleting something on one does not delete it on the others.",
+      "account.sync.drive": "In your Google Drive, if you turn on sync: the progress of the profile you choose, in a hidden file only this app can read. It includes the players' usernames (your opponents' too) and the links to the games you analyzed.",
+      "account.sync.merge": "Sync joins the progress of your devices: deleting something on one does not delete it on the others.",
       "account.sync.off.title": "Sync with Google",
       "account.sync.off.body": "Sync with Google is not available in this version. Meanwhile, downloading your progress and loading it on the other device (under “Your data”, above) moves it from one to the other.",
       "account.sync.off.owner": "Do you run this site? The steps to turn it on are in docs/GOOGLE_SIGNIN.md in the repository.",
@@ -458,12 +453,13 @@
       "account.install.dismissed": "No problem: you can install it whenever you like.",
 
       "account.about.title": "About Black Pawn",
-      "account.about.lead": "A chess trainer for learning from your mistakes and from classic games. Free, open source and serverless.",
+      "account.about.lead": "A chess trainer for learning from your mistakes and from classic games. Free and open source.",
       "account.about.version": "Version",
       "account.about.version.dev": "development",
       "account.about.licence": "License",
       "account.about.engine": "Analysis engine",
-      "account.about.engine.value": "Stockfish 18 (GPL-3.0), running in your browser with WebAssembly.",
+      "account.about.engine.value": "Stockfish 18 (GPL-3.0), running in your browser.",
+      "account.about.details": "Version, license and credits",
       "account.about.credits": "Credits",
       "account.about.credits.pieces": "Chess pieces by Colin M. L. Burnett (cburnett), used under the GPL, version 2 or later: the option we chose among those their author offers (he also publishes them as CC BY-SA 3.0, GFDL and BSD).",
       "account.about.credits.fonts": "Inter typeface, under the SIL Open Font License.",
@@ -472,10 +468,10 @@
       "account.about.licenceText": "License text",
       "account.about.source": "Source code on GitHub",
       "account.about.newTab": "(opens in a new tab)",
-      "account.privacy.title": "Privacy",
+      "account.privacy.title": "What is stored, and where",
       "account.privacy.full": "Full privacy policy",
       "account.about.independent": "Independent project, not affiliated with Chess.com or Lichess.",
-      "account.privacy.1": "Your progress and settings are stored only in this browser.",
+      "account.privacy.1": "In this browser: your profiles, your progress and your settings.",
       "account.privacy.2": "Games from Lichess or Chess.com are downloaded straight to your browser, and only after you confirm.",
       "account.privacy.3": "Google is loaded only if you press “Sign in with Google”.",
       "account.privacy.4": "There are no accounts of our own, no app server, no ads and no tracking.",
@@ -944,7 +940,7 @@
     const actions = [];
     if (!row.active) {
       actions.push(button(t("account.profile.use"), {
-        kind: "primary", size: "sm", ariaLabel: t("account.profile.use.aria", { name: row.name }), dataset: { action: "use", id: row.id },
+        kind: "secondary", size: "sm", ariaLabel: t("account.profile.use.aria", { name: row.name }), dataset: { action: "use", id: row.id },
         onClick: () => useProfile(row),
       }));
     }
@@ -956,17 +952,18 @@
       kind: "ghost", size: "sm", className: "account-danger-text", ariaLabel: t("account.profile.delete.aria", { name: row.name }), dataset: { action: "delete", id: row.id },
       onClick: () => openDelete(row),
     }));
-    return h("li", { class: cls("card", "card-flat", "account-profile", row.active && "is-active"), "data-profile-id": row.id, "data-active": row.active ? "true" : "false" },
+    return h("li", { class: cls("account-profile", row.active && "is-active"), "data-profile-id": row.id, "data-active": row.active ? "true" : "false" },
       h("div", { class: "account-profile-top" },
         ui && typeof ui.avatar === "function" ? ui.avatar({ name: row.name, color: row.color }, { size: 52 }) : null,
         h("div", { class: "account-profile-id" },
           h("h3", { class: "account-profile-name", tabindex: "-1" }, row.name),
           row.level && ui && typeof ui.levelBadge === "function" ? ui.levelBadge(row.level) : null)),
-      h("p", { class: "account-profile-meta" }, positionsText),
-      row.active
-        ? h("p", { class: "account-active" }, icon("check", { size: 14 }), h("span", null, t("account.profile.active")))
-        : null,
-      row.synced ? h("p", { class: "account-synced", "data-synced": "true" }, icon("cloud", { size: 14 }), h("span", null, t("account.profile.synced"))) : null,
+      h("div", { class: "account-profile-facts" },
+        row.active
+          ? h("p", { class: "account-active" }, icon("check", { size: 14 }), h("span", null, t("account.profile.active")))
+          : null,
+        h("p", { class: "account-profile-meta" }, positionsText),
+        row.synced ? h("p", { class: "account-synced", "data-synced": "true" }, icon("cloud", { size: 14 }), h("span", null, t("account.profile.synced"))) : null),
       h("div", { class: "account-profile-actions" }, actions));
   }
 
@@ -983,7 +980,7 @@
     const list = h("ul", { class: "account-profile-list", "aria-label": t("account.profiles.list") }, rows.map(profileCard));
     if (rows.length < max) {
       list.appendChild(h("li", { class: "account-profile-add-item" },
-        h("button", { type: "button", class: "card card-interactive account-add", "data-action": "add", onclick: openCreate },
+        h("button", { type: "button", class: "account-add", "data-action": "add", onclick: openCreate },
           h("span", { class: "account-add-icon", "aria-hidden": "true" }, icon("plus", { size: 22 })),
           h("span", { class: "account-add-text" },
             h("span", { class: "account-add-title" }, t("account.profile.add")),
@@ -1449,7 +1446,7 @@
         option("merge", "account.import.merge", "account.import.merge.hint"),
         option("replace", "account.import.replace", "account.import.replace.hint")),
       h("div", { class: "account-actions" },
-        button(t("account.import.run"), { kind: "primary", icon: "upload", dataset: { action: "import-run" }, onClick: () => runImport(mode) }),
+        button(t("account.import.run"), { kind: "secondary", icon: "upload", dataset: { action: "import-run" }, onClick: () => runImport(mode) }),
         button(t("account.import.cancel"), { kind: "ghost", dataset: { action: "import-cancel" }, onClick: cancelImport })));
   }
 
@@ -1473,7 +1470,7 @@
         h("span", { class: "account-drop-icon", "aria-hidden": "true" }, icon("upload", { size: 26 })),
         h("span", { class: "account-drop-title" }, t("account.import.drop")),
         h("span", { class: "account-drop-or" }, t("account.import.drop.or")),
-        h("span", { class: "btn btn-secondary btn-sm account-drop-btn", "aria-hidden": "true" }, t("account.import.choose"))));
+        h("span", { class: "btn btn-secondary btn-sm account-drop-btn" }, t("account.import.choose"))));
     const setOver = (on) => zone.classList.toggle("is-over", on);
     zone.addEventListener("dragenter", (event) => {
       if (event && typeof event.preventDefault === "function") event.preventDefault();
@@ -1605,6 +1602,7 @@
     const exportButtons = h("div", { class: "account-actions" });
     if (active) {
       exportButtons.appendChild(button(t("account.export.active", { name: active.name }), {
+        // The one main action of the screen: everything lives on this device.
         kind: "primary", icon: "download", dataset: { action: "export-active" }, onClick: () => exportProfiles(active.id, active.name),
       }));
     }
@@ -1846,7 +1844,7 @@
     });
     const chosen = () => rows.find((row) => row.id === state.linkChoice) || rows[0];
     const save = button(t("account.link.save"), {
-      kind: "primary", icon: "cloud", dataset: { action: "link-save" }, busy: state.linkBusy, disabled: state.linkBusy,
+      kind: "secondary", icon: "cloud", dataset: { action: "link-save" }, busy: state.linkBusy, disabled: state.linkBusy,
       onClick: () => { const row = chosen(); confirmLink(row); },
     });
     // The import is an explicit choice that only makes sense when the Drive holds a profile (or when nobody can tell: an Auth that cannot look).
@@ -1901,13 +1899,6 @@
       }));
   }
 
-  function storedList() {
-    return h("div", { class: "account-stored" },
-      h("h3", { class: "account-h3" }, t("account.sync.storedTitle")),
-      h("ul", { class: "account-stored-list" },
-        ["device", "drive", "nothing", "merge"].map((id) => h("li", null, icon(id === "drive" ? "cloud" : id === "device" ? "lock" : id === "merge" ? "refresh" : "shield", { size: 16 }), h("span", null, t(`account.sync.stored.${id}`))))));
-  }
-
   function buildSyncBody() {
     const auth = authApi();
     const model = syncModel(authState());
@@ -1947,7 +1938,7 @@
 
     const actions = h("div", { class: "account-actions" });
     if (model.showSignIn) {
-      const signIn = button(t("account.sync.signin"), { kind: "primary", icon: "cloud", dataset: { action: "signin" }, onClick: doSignIn });
+      const signIn = button(t("account.sync.signin"), { kind: "secondary", icon: "cloud", dataset: { action: "signin" }, onClick: doSignIn });
       // Google's script is only requested once the person presses the button (pointerdown is the start of that press): never on hover or
       // focus, which would tell Google about a visit that nobody chose (QA SEC-009; docs/GOOGLE_SIGNIN.md).
       const preload = () => {
@@ -1960,15 +1951,15 @@
       signIn.addEventListener("pointerdown", preload);
       actions.appendChild(signIn);
     } else if (model.status === "signing_in") {
-      actions.appendChild(button(t("account.sync.connecting"), { kind: "primary", busy: true, dataset: { action: "signin" }, onClick: () => {} }));
+      actions.appendChild(button(t("account.sync.connecting"), { kind: "secondary", busy: true, dataset: { action: "signin" }, onClick: () => {} }));
     }
     if (model.canReconnect) {
-      actions.appendChild(button(t("account.sync.reconnect"), { kind: "primary", icon: "refresh", dataset: { action: "reconnect" }, onClick: doSignIn }));
+      actions.appendChild(button(t("account.sync.reconnect"), { kind: "secondary", icon: "refresh", dataset: { action: "reconnect" }, onClick: doSignIn }));
     }
     if (model.status === "syncing") {
-      actions.appendChild(button(t("account.sync.syncing"), { kind: "primary", busy: true, dataset: { action: "sync" }, onClick: () => {} }));
+      actions.appendChild(button(t("account.sync.syncing"), { kind: "secondary", busy: true, dataset: { action: "sync" }, onClick: () => {} }));
     } else if (model.canSync) {
-      actions.appendChild(button(model.status === "error" ? t("account.sync.retry") : t("account.sync.now"), { kind: "primary", icon: "refresh", dataset: { action: "sync" }, onClick: doSync }));
+      actions.appendChild(button(model.status === "error" ? t("account.sync.retry") : t("account.sync.now"), { kind: "secondary", icon: "refresh", dataset: { action: "sync" }, onClick: doSync }));
     }
     if (model.canSignOut) {
       actions.appendChild(button(t("account.sync.signout"), { kind: "secondary", dataset: { action: "signout" }, onClick: () => doSignOut(false) }));
@@ -1976,7 +1967,7 @@
     }
     if (actions.children.length) parts.push(actions);
     if (model.canSignOut) parts.push(h("p", { class: "account-note account-revoke-hint" }, t("account.sync.revoke.hint")));
-    parts.push(storedList());
+    parts.push(h("p", { class: "account-note" }, t("account.sync.merge")));
     return h("div", { class: "account-sync-body" }, parts);
   }
 
@@ -2022,7 +2013,7 @@
     if (mode === "installed") {
       body.appendChild(h("p", { class: "account-msg is-ok", role: "status" }, icon("check", { size: 16 }), h("span", null, t("account.install.installed"))));
     } else if (mode === "prompt") {
-      body.appendChild(button(t("account.install.button"), { kind: "primary", icon: "download", dataset: { action: "install" }, onClick: doInstall }));
+      body.appendChild(button(t("account.install.button"), { kind: "secondary", icon: "download", dataset: { action: "install" }, onClick: doInstall }));
     } else if (mode === "ios") {
       body.appendChild(h("p", { class: "account-note account-ios" }, icon("info", { size: 16 }), h("span", null, t("account.install.ios"))));
     } else {
@@ -2085,9 +2076,11 @@
         h("li", null, externalLink(`${REPO_BLOB}/LICENSE`, t("account.about.licenceText")))));
     const privacy = h("div", { class: "account-block" },
       h("h3", { class: "account-h3" }, t("account.privacy.title")),
-      h("ul", { class: "account-list account-privacy" }, [1, 2, 3, 4].map((n) => h("li", null, icon("shield", { size: 16 }), h("span", null, t(`account.privacy.${n}`))))),
+      h("ul", { class: "account-list account-privacy" },
+        ["account.privacy.1", authConfigured() ? "account.sync.drive" : null, "account.privacy.2", "account.privacy.3", "account.privacy.4"].filter(Boolean)
+          .map((key) => h("li", null, icon("shield", { size: 16 }), h("span", null, t(key))))),
       h("p", null, externalLink(`${(L().config && L().config.publicUrl) || ""}privacy.html`, t("account.privacy.full"))));
-    const keys = h("div", { class: "account-block account-keys" },
+    const keys = h("div", { class: "account-block" },
       h("h3", { class: "account-h3" }, t("account.keys.title")),
       h("div", { class: "account-key-groups" }, SHORTCUTS.map((group) => h("div", { class: "account-key-group" },
         h("h4", { class: "account-h4" }, t(`account.keys.${group.id}`)),
@@ -2095,9 +2088,11 @@
           h("dt", null, row[0].map((key, index) => [index ? " " : null, h("kbd", { class: "kbd" }, key)])),
           h("dd", null, t(row[1])))))))));
     const body = h("div", { class: "account-about-body" },
-      facts,
-      h("div", { class: "account-about-grid" }, credits, links, privacy),
-      keys);
+      privacy,
+      keys,
+      h("details", { class: "account-details" },
+        h("summary", { class: "account-details-summary" }, icon("chevron-down", { size: 18 }), h("span", null, t("account.about.details"))),
+        h("div", { class: "account-about-body" }, facts, h("div", { class: "account-about-grid" }, credits, links))));
     return card(t("account.about.title"), t("account.about.lead"), body, { id: "about", icon: "info", className: "account-about" });
   }
 
@@ -2126,8 +2121,8 @@
     state.aboutEl = build(buildAbout, "about");
     el.appendChild(h("div", { class: "page account-page" },
       h("header", { class: "account-head" },
-        h("h1", { class: "screen-title account-title", "data-screen-title": "", tabindex: "-1" }, t("account.heading")),
-        h("p", { class: "screen-sub account-sub" }, t("account.sub"))),
+        h("h1", { class: "screen-title is-tab account-title", "data-screen-title": "", tabindex: "-1" }, t("account.title")),
+        h("p", { class: "screen-sub account-sub" }, t(authConfigured() ? "account.sync.sub" : "account.sub"))),
       h("div", { class: "account-layout" },
         h("div", { class: "account-col account-col-main" }, state.profilesEl, state.dataEl),
         h("div", { class: "account-col account-col-side" }, state.syncEl, state.installEl)),

@@ -180,7 +180,6 @@
   --board-light:    var(--color-board-light);
   --btn-h-base:     var(--btn-h-md);
   --btn-h-primary:  var(--btn-h-lg);
-  --btn-w-wizard-nav: 180px;
   --shadow-soft:    var(--shadow-panel);
   --shadow-strong:  var(--shadow-board);
 }
@@ -535,9 +534,8 @@ body.landing-active {
   color: var(--color-text);
 }
 
-/* El asistente usa un solo marco: el de .setup-wizard. El panel exterior es
-   apenas un contenedor sin fondo, sin borde y sin alto mínimo, para que la
-   altura la determine el contenido. */
+/* El asistente es una página más: sin tarjeta alrededor. El panel es apenas
+   un contenedor sin fondo, sin borde y sin alto mínimo. */
 #setup-panel {
   position: relative;
   overflow: visible;
@@ -644,7 +642,7 @@ input[type="file"]::file-selector-button {
   color: var(--color-text-muted);
   padding: 10px 12px;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 650;
 }
 
 #analysis-status:empty { display: none; }
@@ -672,23 +670,12 @@ input[type="file"]::file-selector-button {
   margin: 0;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
-  font-weight: 600;
+  font-weight: 650;
 }
 
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* ── Buttons ── */
-.wizard-primary {
-  border-color: var(--color-accent-mid);
-  background: var(--color-accent-bg);
-  color: var(--color-accent);
-}
-
-.wizard-primary:hover {
-  border-color: var(--color-accent);
-  background: var(--color-surface-3);
-}
-
 button {
   border: 1px solid var(--color-border-mid);
   border-radius: var(--radius-md);
@@ -698,7 +685,7 @@ button {
   color: var(--color-text);
   font-family: var(--font-ui);
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: 650;
   letter-spacing: 0.01em;
   cursor: pointer;
   transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
@@ -847,47 +834,51 @@ button:disabled {
    SETUP WIZARD
    ============================================================ */
 
-.setup-wizard {
-  width: min(980px, 100%);
+/* Written with #setup-panel where css/system.css, which loads later, has older wizard rules. */
+.wizard-page {
+  width: min(58rem, 100%);
   margin: 0 auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-2xl);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-panel);
-  padding: var(--space-5);
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
   min-width: 0;
 }
 
-.wizard-header { display: grid; gap: var(--space-2); }
+/* Back link and step on one line, then the title and the progress bar. */
+.wizard-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.wizard-header > h2,
+.wizard-progress-track { grid-column: 1 / -1; }
 
-.wizard-title {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  font-weight: 700;
+.wizard-back {
+  justify-self: start;
+  margin-left: calc(var(--space-3) * -1);
 }
 
-.wizard-header h2 {
+#setup-panel .wizard-header h2 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(20px, 2.6vw, 28px);
-  line-height: 1.05;
-  letter-spacing: var(--display-tracking);
-  color: var(--color-text);
   font-weight: var(--display-weight);
+  font-size: clamp(1.3rem, 0.75rem + 2.5vw, 2.5rem);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--display-tracking);
+  overflow-wrap: anywhere;
 }
 
-.wizard-step-indicator {
+#setup-panel .wizard-step-indicator {
+  order: 0;
+  grid-area: 1 / 2;
   margin: 0;
-  font-size: var(--text-md);
   color: var(--color-text-muted);
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: 650;
 }
 
 .wizard-progress-track {
-  height: 4px;
+  height: 6px;
   border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--color-surface-3);
@@ -901,12 +892,12 @@ button:disabled {
   transition: width var(--dur-base) var(--ease-out);
 }
 
-/* Dos columnas dentro del mismo marco: a la izquierda la pregunta del paso,
-   a la derecha el resumen de lo ya decidido. */
+/* Dos columnas: a la izquierda la pregunta del paso, a la derecha el resumen
+   de lo ya decidido. */
 .wizard-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 264px;
-  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: var(--space-7);
   align-items: start;
   min-width: 0;
 }
@@ -921,128 +912,95 @@ button:disabled {
   min-width: 0;
 }
 
-.wizard-question {
+#setup-panel .wizard-step .wizard-question {
   margin: 0;
-  font-size: clamp(15px, 1.6vw, 18px);
-  line-height: 1.3;
-  font-weight: 700;
-  color: var(--color-text);
+  max-width: none;
+  font-family: var(--font-ui);
+  font-size: var(--text-lg);
+  font-weight: 650;
+  line-height: var(--lh-snug);
+  letter-spacing: 0;
 }
+#setup-panel .wizard-step #wizard-time-title { margin-top: var(--space-3); }
 
-.wizard-help {
+.wizard-help,
+.wizard-status {
   margin: 0;
-  font-size: var(--text-md);
-  line-height: 1.5;
   color: var(--color-text-muted);
-}
-
-.wizard-details-help {
   font-size: var(--text-base);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* A row that opens, between two rules. */
+#setup-panel .wizard-details-help {
+  border: solid var(--color-hairline-strong);
+  border-width: 1px 0;
+  border-radius: 0;
+  background: none;
+  padding: 0;
   color: var(--color-text-muted);
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 10px 14px;
+  font-size: var(--text-base);
 }
 
 .wizard-details-help summary {
-  font-weight: 700;
+  color: var(--color-text);
+  font-weight: 650;
   cursor: pointer;
   user-select: none;
-  color: var(--color-text);
 }
 
-.wizard-details-help p {
-  margin: 10px 0 0;
-  line-height: 1.5;
-  font-size: var(--text-base);
-}
+.wizard-details-help p { line-height: 1.5; }
 
-.wizard-card-grid {
+/* One choice per row: circle, title and hint, like the sources of a duel. */
+.wizard-options { display: grid; gap: var(--space-2); }
+
+.wizard-option {
   display: grid;
-  grid-template-columns: repeat(2, minmax(220px, 1fr));
-  gap: var(--space-3);
-}
-
-.wizard-choice-card {
-  display: flex;
-  flex-direction: column;
+  grid-template-columns: 22px minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 60px;
-  padding: 10px 15px;
+  column-gap: var(--space-3);
+  align-content: center;
+  min-height: 56px;
+  padding: 12px var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-surface-2);
-  font-family: var(--font-ui);
-  font-size: var(--text-md);
-  font-weight: 600;
-  line-height: 1.2;
+  background: var(--color-surface);
   color: var(--color-text);
-  text-align: center;
-  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
-}
-
-.wizard-choice-hint {
-  font-size: var(--text-base);
-  font-weight: 400;
-  color: var(--color-text-muted);
-  line-height: 1.3;
-}
-
-.wizard-choice-card:hover {
-  background: var(--color-surface-3);
-  border-color: var(--color-border-mid);
-}
-
-.wizard-choice-card.is-selected {
-  border-color: var(--color-accent-mid);
-  background: var(--color-accent-bg);
-  color: var(--color-accent);
-}
-
-.wizard-inline-form {
-  display: grid;
-  gap: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-2);
-  padding: var(--space-3);
-}
-
-.wizard-inline-form label {
-  font-size: var(--text-base);
-  color: var(--color-text-muted);
-  font-weight: 700;
-}
-
-/* Cada campo queda pegado a la izquierda, justo debajo de su etiqueta, y el
-   texto que se escribe no va centrado (si no, parece una ficha más). */
-.wizard-inline-form input,
-#wizard-step-2 input,
-#wizard-step-3 input {
-  min-height: 44px;
   font-size: var(--text-md);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-2);
-  color: var(--color-text);
-  padding: 8px 12px;
-  max-width: 320px;
-  width: 100%;
-  margin: 0;
+  font-weight: 650;
+  line-height: var(--lh-snug);
   text-align: left;
 }
-
-#session-size,
-#turn-time-seconds { max-width: 180px; }
-
-.wizard-status {
-  margin: 0;
-  font-size: var(--text-md);
-  line-height: 1.4;
-  color: var(--color-text-muted);
+.wizard-option::before {
+  content: "";
+  grid-row: 1 / span 2;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--color-border-mid);
+  border-radius: 50%;
+  background: var(--color-surface);
 }
+.wizard-option-hint {
+  grid-column: 2;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.wizard-option:hover { border-color: var(--color-border-mid); }
+.wizard-option[aria-checked="true"] {
+  border-color: var(--color-accent-mid);
+  background: var(--color-accent-bg);
+}
+.wizard-option[aria-checked="true"]::before { border: 7px solid var(--color-accent); }
+
+.wizard-names { display: grid; gap: var(--space-3); }
+
+.wizard-seg { display: flex; width: 100%; }
+.wizard-seg > button { min-width: 0; padding: 0 var(--space-1); }
+
+.wizard-custom .input { max-width: 10rem; }
 
 .wizard-error {
   margin: 0;
@@ -1058,14 +1016,12 @@ button:disabled {
 .wizard-inline-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 .wizard-text-btn {
-  display: inline-block;
-  justify-self: center;
-  width: auto;
-  min-height: 32px;
+  justify-self: start;
   background: none;
   border: 0;
-  padding: 6px 10px;
+  padding: 0;
   margin: 0;
+  min-height: var(--hit);
   font-size: var(--text-base);
   color: var(--color-text-muted);
   text-decoration: underline;
@@ -1083,94 +1039,38 @@ button:disabled {
   font-weight: 700;
 }
 
+/* The cancel button of the consent dialog. */
 .wizard-secondary-btn {
   min-height: var(--btn-h-md);
   font-size: var(--text-base);
   padding: 0 14px;
 }
 
-.wizard-secondary-btn.revealed-state {
-  border-color: var(--color-accent-mid);
-  background: var(--color-accent-bg);
-  color: var(--color-accent);
-  font-weight: 700;
-}
-
-.wizard-size-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(120px, 1fr));
-  gap: var(--space-2);
-}
-
-.wizard-step-group { display: grid; gap: var(--space-2); }
-
-/* Rótulo del grupo de fichas: no es un <label for>, porque no describe un
-   campo concreto sino el conjunto de opciones. */
-.wizard-group-label {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: 700;
-  color: var(--color-text-muted);
-  letter-spacing: 0.01em;
-}
-
-.wizard-size-chip {
-  min-height: 52px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-2);
-  color: var(--color-text);
-  font-family: var(--font-ui);
-  font-size: var(--text-base);
-  font-weight: 600;
-  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
-}
-
-.wizard-size-chip:hover {
-  background: var(--color-surface-3);
-  border-color: var(--color-border-mid);
-}
-
-.wizard-size-chip.is-selected {
-  border-color: var(--color-accent-mid);
-  background: var(--color-accent-bg);
-  color: var(--color-accent);
-}
-
-.wizard-timer-grid { grid-template-columns: repeat(3, minmax(96px, 1fr)); }
-
-.wizard-timer-chip {
-  min-height: 44px;
-  font-size: var(--text-md);
-  font-family: var(--font-mono);
-}
-
-/* Tarjeta de resumen: en escritorio acompaña a la columna de la pregunta y se
-   queda a la vista mientras se baja; en teléfono es un bloque plegable. */
-.wizard-summary-box {
+/* Resumen: en escritorio acompaña a la columna de la pregunta y se queda a la
+   vista mientras se baja; en pantallas chicas es un renglón que se abre. */
+#setup-panel .wizard-summary-box {
   position: sticky;
-  top: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-2);
-  padding: var(--space-3);
+  top: calc(var(--header-h) + var(--space-4));
+  border: solid var(--color-hairline-strong);
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+  background: none;
+  padding: 0 0 0 var(--space-5);
   min-width: 0;
 }
 
 .wizard-summary-title {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: 700;
   color: var(--color-text);
+  font-size: var(--text-base);
+  font-weight: 650;
   list-style: none;
   cursor: default;
   pointer-events: none;
 }
-
 .wizard-summary-title::-webkit-details-marker { display: none; }
 
 .wizard-summary {
-  margin-top: 10px;
+  margin-top: var(--space-2);
   display: grid;
   gap: var(--space-1);
   min-width: 0;
@@ -1184,136 +1084,56 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
-/* Pie pegado al borde inferior del marco: la acción principal nunca se va de
-   la pantalla, por más que la columna de la izquierda crezca. */
-.wizard-footer {
+/* Pie pegado al borde inferior: la acción principal nunca se va de la
+   pantalla, por más que el paso crezca. */
+#setup-panel .wizard-footer {
   position: sticky;
   bottom: 0;
   z-index: 2;
   display: flex;
-  gap: 10px;
-  align-items: center;
-  margin: 0 calc(var(--space-5) * -1) calc(var(--space-5) * -1);
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--color-border);
-  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
-  background: var(--color-surface);
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-hairline-strong);
+  border-radius: 0;
+  background: var(--color-bg);
 }
+.wizard-footer > .btn { min-width: 11rem; }
 
-.wizard-footer #wizard-prev-btn,
-.wizard-footer #wizard-next-btn,
-.wizard-footer #analyze-btn {
-  min-width: var(--btn-w-wizard-nav);
-}
-
-/* Salir del asistente es la acción menos importante del pie: texto discreto. */
-.wizard-footer #source-back-btn {
-  margin-right: auto;
-  min-width: 0;
-  min-height: 36px;
-  padding: 0 4px;
-  border-color: transparent;
-  background: transparent;
-  color: var(--color-text-muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  font-weight: 600;
-}
-
-.wizard-footer #source-back-btn:hover,
-.wizard-footer #source-back-btn:focus-visible {
-  color: var(--color-text);
-}
-
-.wizard-footer #wizard-next-btn,
-.wizard-footer #analyze-btn {
-  border-color: var(--color-accent-mid);
-  background: var(--color-accent-bg);
-  color: var(--color-accent);
-}
-
-.wizard-footer #wizard-next-btn:hover,
-.wizard-footer #analyze-btn:hover {
-  border-color: var(--color-accent);
-  background: var(--color-surface-3);
-}
+/* What the keyboard reaches stops above the footer, not under it. */
+.wizard-body :is(button, input, summary) { scroll-margin-bottom: 6rem; }
 
 .wizard-compat { display: none; }
 
 /* ── Responsive: wizard ── */
 @media (max-width: 920px) {
   body { overflow-x: hidden; }
-  /* clip y no hidden: hidden convertiría al panel en un contenedor con scroll
-     propio y el pie del asistente dejaría de quedarse pegado abajo. */
-  #setup-panel { width: 100%; max-width: 100%; overflow-x: clip; }
-  .setup-wizard { width: 100%; max-width: 100%; padding: var(--space-4); gap: var(--space-3); }
-  .wizard-header { min-width: 0; }
-  #setup-panel .wizard-header h2 {
-    max-width: 22ch;
-    font-size: clamp(1.6rem, 6.4vw, 2rem);
-  }
-  #setup-panel .wizard-question {
-    max-width: 36ch;
-    font-size: var(--text-lg);
-  }
-  .wizard-header h2,
-  .wizard-question,
-  .wizard-help,
-  .wizard-status {
-    overflow-wrap: anywhere;
-  }
-  .wizard-card-grid { grid-template-columns: 1fr; }
-  .wizard-size-grid,
-  .wizard-timer-grid { grid-template-columns: 1fr; }
-
-  .wizard-inline-form input,
-  #wizard-step-2 input,
-  #wizard-step-3 input {
-    font-size: var(--text-md);
-    min-height: 44px;
-  }
 
   /* Una sola columna: la pregunta arriba y el resumen plegado al final. */
-  .wizard-body { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .wizard-body { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 
-  .wizard-summary-box { position: static; }
+  #setup-panel .wizard-summary-box {
+    position: static;
+    border-width: 1px 0 0;
+    padding: 0;
+  }
 
   .wizard-summary-title {
     cursor: pointer;
     pointer-events: auto;
-    list-style: revert;
   }
 
-  .wizard-summary-title::-webkit-details-marker { display: revert; }
-
-  .wizard-footer {
-    /* En pantallas chicas el pie ocupa dos filas más la salida del asistente:
-       si queda pegado abajo (regla de escritorio, más arriba) tapa el
-       resumen del paso 3. Se deja fluir en el orden normal de la página. */
-    position: static;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    margin: 0 calc(var(--space-4) * -1) calc(var(--space-4) * -1);
-    padding: var(--space-3) var(--space-4);
-  }
-
-  /* La navegación va primero; salir del asistente queda debajo, en chico. */
-  .wizard-footer #wizard-prev-btn,
-  .wizard-footer #wizard-next-btn,
-  .wizard-footer #analyze-btn { order: 1; }
-
-  .wizard-footer #source-back-btn {
-    order: 2;
-    grid-column: 1 / -1;
-    margin-right: 0;
-    justify-self: center;
-  }
-
-  .wizard-footer #wizard-prev-btn.hidden + #wizard-next-btn { grid-column: 1 / -1; }
-
-  .wizard-footer #wizard-prev-btn,
-  .wizard-footer #wizard-next-btn,
-  .wizard-footer #analyze-btn { min-width: 0; width: 100%; }
+  .wizard-footer > .btn { flex: 1 1 0; min-width: 0; }
+}
+@media (max-width: 719px) {
+  .wizard-page { gap: var(--space-4); }
+  /* Above the tab bar of the phone. */
+  #setup-panel .wizard-footer { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); }
+}
+@media (forced-colors: active) {
+  .wizard-option[aria-checked="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+  .wizard-option[aria-checked="true"]::before { border-color: Highlight; }
 }
 
 /* ── Preferencia del sistema: reducir movimiento ── */
@@ -1327,3 +1147,7 @@ button:disabled {
     scroll-behavior: auto !important;
   }
 }
+
+/* The search bar jumps to its value instead of growing when less movement is asked for. */
+html[data-motion="reduce"] #position-search-progress-bar { transition: none; }
+@media (prefers-reduced-motion: reduce) { #position-search-progress-bar { transition: none; } }

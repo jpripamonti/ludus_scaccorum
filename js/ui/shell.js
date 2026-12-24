@@ -65,9 +65,10 @@
       "shell.nav.notebook": "Cuaderno",
       "shell.nav.progress": "Progreso",
       "shell.nav.history": "Historia",
+      "shell.nav.school": "Escuela",
       "shell.nav.more": "Más",
       "shell.nav.settings": "Ajustes",
-      "shell.nav.account": "Cuenta",
+      "shell.nav.account": "Perfiles y datos",
       "shell.more.title": "Más",
       "shell.notebook.due": "{n} para repasar",
       "shell.streak.label": "Racha de {n} días",
@@ -82,14 +83,14 @@
       "shell.profile.xpMax": "{xp} XP · nivel máximo",
       "shell.profile.add": "Agregar perfil",
       "shell.profile.full": "Máximo {max} perfiles",
-      "shell.profile.account": "Cuenta y datos",
+      "shell.profile.account": "Perfiles y datos",
       "shell.profile.addTitle": "Nuevo perfil",
       "shell.profile.nameLabel": "Nombre",
       "shell.profile.nameHint": "Cada perfil guarda su propio progreso en este dispositivo.",
       "shell.profile.create": "Crear perfil",
       "shell.profile.created": "Perfil creado: {name}",
       "shell.profile.switched": "Ahora jugás como {name}",
-      "shell.profile.error.limit": "Ya hay {max} perfiles. Borrá uno desde Cuenta para crear otro.",
+      "shell.profile.error.limit": "Ya hay {max} perfiles. Borrá uno desde Perfiles y datos para crear otro.",
       "shell.profile.error.invalid-name": "Escribí un nombre para el perfil.",
       "shell.profile.error.storage": "No se pudo guardar: el almacenamiento del navegador está lleno o bloqueado.",
       "shell.profile.error.generic": "No se pudo crear el perfil.",
@@ -97,8 +98,8 @@
       "shell.storage.blocked.title": "El navegador no deja guardar tu progreso",
       "shell.storage.blocked.body": "Este sitio no puede guardar datos acá (una pestaña privada, o los datos del sitio están bloqueados). Podés seguir jugando, pero las rondas, el cuaderno y las rachas se pierden al cerrar la pestaña.",
       "shell.storage.quota.title": "Tu progreso no se está guardando",
-      "shell.storage.quota.body": "El almacenamiento del navegador está lleno, así que lo último que jugaste puede no haberse guardado. Descargá una copia desde Cuenta y liberá espacio de este sitio para seguir guardando.",
-      "shell.storage.account": "Ir a Cuenta",
+      "shell.storage.quota.body": "El almacenamiento del navegador está lleno, así que lo último que jugaste puede no haberse guardado. Descargá una copia desde Perfiles y datos y liberá espacio de este sitio para seguir guardando.",
+      "shell.storage.account": "Ir a Perfiles y datos",
       "shell.storage.dismiss": "Entendido",
       "shell.storage.region": "Aviso de almacenamiento",
       "shell.settings": "Ajustes",
@@ -112,9 +113,10 @@
       "shell.nav.notebook": "Notebook",
       "shell.nav.progress": "Progress",
       "shell.nav.history": "History",
+      "shell.nav.school": "School",
       "shell.nav.more": "More",
       "shell.nav.settings": "Settings",
-      "shell.nav.account": "Account",
+      "shell.nav.account": "Profiles and data",
       "shell.more.title": "More",
       "shell.notebook.due": "{n} to review",
       "shell.streak.label": "{n}-day streak",
@@ -129,14 +131,14 @@
       "shell.profile.xpMax": "{xp} XP · top level",
       "shell.profile.add": "Add profile",
       "shell.profile.full": "{max} profiles at most",
-      "shell.profile.account": "Account and data",
+      "shell.profile.account": "Profiles and data",
       "shell.profile.addTitle": "New profile",
       "shell.profile.nameLabel": "Name",
       "shell.profile.nameHint": "Each profile keeps its own progress on this device.",
       "shell.profile.create": "Create profile",
       "shell.profile.created": "Profile created: {name}",
       "shell.profile.switched": "You are now playing as {name}",
-      "shell.profile.error.limit": "There are already {max} profiles. Delete one from Account to create another.",
+      "shell.profile.error.limit": "There are already {max} profiles. Delete one from Profiles and data to create another.",
       "shell.profile.error.invalid-name": "Type a name for the profile.",
       "shell.profile.error.storage": "Could not save: browser storage is full or blocked.",
       "shell.profile.error.generic": "The profile could not be created.",
@@ -144,8 +146,8 @@
       "shell.storage.blocked.title": "Your browser is not saving your progress",
       "shell.storage.blocked.body": "This site cannot store data here (a private tab, or site data is blocked). You can keep playing, but rounds, notebook and streaks are lost when you close the tab.",
       "shell.storage.quota.title": "Your progress is not being saved",
-      "shell.storage.quota.body": "Browser storage is full, so your latest rounds may not have been saved. Download a copy from Account and free some space for this site to keep saving.",
-      "shell.storage.account": "Go to Account",
+      "shell.storage.quota.body": "Browser storage is full, so your latest rounds may not have been saved. Download a copy from Profiles and data and free some space for this site to keep saving.",
+      "shell.storage.account": "Go to Profiles and data",
       "shell.storage.dismiss": "Got it",
       "shell.storage.region": "Storage notice",
       "shell.settings": "Settings",
@@ -169,6 +171,7 @@
   ];
   const TAB_ITEMS = NAV_ITEMS.filter((item) => item.id !== "museum");
   const MORE_ITEMS = [
+    { id: "museum", params: { tab: "school" }, icon: "lightbulb", key: "shell.nav.school" },
     { id: "museum", icon: "history", key: "shell.nav.history" },
     { id: "settings", icon: "settings", key: "shell.nav.settings" },
     { id: "account", icon: "user", key: "shell.nav.account" },
@@ -238,10 +241,10 @@
     return Boolean(game && typeof game.isActive === "function" && game.isActive());
   }
 
-  function go(id) {
+  function go(id, params) {
     const router = L().router;
     if (!router || typeof router.show !== "function") return false;
-    return router.show(id) !== false;
+    return (params ? router.show(id, params) : router.show(id)) !== false;
   }
 
   // Every way out of the play screen (nav links, the tab bar, the brand, the "More" sheet
@@ -333,7 +336,7 @@
       class: "sh-more-item",
       onclick: () => {
         if (handle) handle.close("navigate");
-        leaveGameThen(() => go(item.id));
+        leaveGameThen(() => go(item.id, item.params));
       },
     }, h("span", { class: "sh-more-icon", "aria-hidden": "true" }, icon(item.icon, { size: 22 })),
     h("span", { class: "sh-more-label" }, t(item.key)),
@@ -768,6 +771,7 @@
       if (!hadFocusInside && state.refs.chip && typeof state.refs.chip.focus === "function") state.refs.chip.focus();
     }
     paintLabels();
+    paintTitle();
     paintBadges(readDue());
     paintActive();
     paintStorageBanner();
@@ -857,6 +861,20 @@
     });
   }
 
+  // Phones: the bar names the tab instead of the app (css/shell.css shows one or the other).
+  function paintTitle() {
+    const doc = getDoc();
+    const brand = doc && doc.getElementById("shell-brand");
+    if (!brand || !state.header) return;
+    if (!state.refs.title) {
+      state.refs.title = h("span", { class: "sh-title", id: "shell-title", "aria-hidden": "true" });
+      if (typeof brand.insertAdjacentElement === "function") brand.insertAdjacentElement("afterend", state.refs.title);
+    }
+    const item = NAV_ITEMS.concat(MORE_ITEMS).find((entry) => entry.id === state.screen && entry.id !== "home");
+    state.refs.title.textContent = item ? t(item.key) : "";
+    if (doc.body) doc.body.dataset.titled = item ? "yes" : "no";
+  }
+
   function onScreenChanged(payload) {
     const id = payload && payload.id ? payload.id : null;
     state.screen = id;
@@ -864,6 +882,7 @@
     if (doc && doc.body) doc.body.dataset.screen = id || "";
     closePopover(false);
     paintActive();
+    paintTitle();
     paintSkipTarget();
     applyVisibility();
     mirrorHash(id);

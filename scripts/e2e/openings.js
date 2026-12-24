@@ -130,6 +130,7 @@ async function main() {
     assert.strictEqual((await page.locator("#setup-wizard .wizard-header h2").textContent()).trim(), "Train your openings in 2 steps");
     await page.locator("#online-user-input").fill("TestUser");
     await page.locator("#wizard-next-btn").click();
+    await page.locator('#wizard-step-3 [data-size="custom"]').click();
     await page.locator("#session-size").fill("2");
     await page.locator("#session-size").dispatchEvent("input");
     await page.locator("#analyze-btn").click();

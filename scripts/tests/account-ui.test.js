@@ -219,9 +219,9 @@ test("text: es and en have the same keys and placeholders, none empty, all under
     assert.ok(key.startsWith("account."), key);
   });
   assert.strictEqual(Ludus.Screens.account.titleKey, "account.title");
-  assert.strictEqual(Ludus.i18n.t("account.title", null, "es"), "Cuenta y datos");
-  assert.strictEqual(Ludus.i18n.t("account.title", null, "en"), "Account and data");
-  assert.ok(es["account.sub"].includes("querés") && es["account.profiles.lead"].includes("elige"), "rioplatense");
+  assert.strictEqual(Ludus.i18n.t("account.title", null, "es"), "Perfiles y datos");
+  assert.strictEqual(Ludus.i18n.t("account.title", null, "en"), "Profiles and data");
+  assert.ok(es["account.sub"].includes("descargá") && es["account.profiles.lead"].includes("elige"), "rioplatense");
   assert.ok(es["account.danger.word"] === "BORRAR" && en["account.danger.word"] === "DELETE");
 });
 
@@ -308,9 +308,9 @@ test("safePictureUrl: only https on googleusercontent.com, never anything else",
 test("import summary and errors: counts with singular forms; every Profile error code has words, never a raw key", () => {
   const { Ludus } = createEnv({ language: "en" });
   const h = Ludus.Screens.account.helpers;
-  assert.strictEqual(h.importSummaryText({ profiles: 1, rounds: 340, sessions: 1, cards: 0 }), "1 profile · 340 positions · 1 session · 0 notebook cards");
-  assert.strictEqual(h.importSummaryText({ profiles: 2, rounds: 1, sessions: 12, cards: 1 }), "2 profiles · 1 position · 12 sessions · 1 notebook card");
-  assert.strictEqual(h.importSummaryText(null), "0 profiles · 0 positions · 0 sessions · 0 notebook cards");
+  assert.strictEqual(h.importSummaryText({ profiles: 1, rounds: 340, sessions: 1, cards: 0 }), "1 profile · 340 positions · 1 session · 0 notebook positions");
+  assert.strictEqual(h.importSummaryText({ profiles: 2, rounds: 1, sessions: 12, cards: 1 }), "2 profiles · 1 position · 12 sessions · 1 notebook position");
+  assert.strictEqual(h.importSummaryText(null), "0 profiles · 0 positions · 0 sessions · 0 notebook positions");
   deepEq(h.importCounts({ profiles: 2, rounds: -3, sessions: "x" }).map((item) => item.n), [2, 0, 0, 0]);
   ["too-large", "invalid-json", "invalid-format", "unsupported-version", "no-profiles", "limit", "storage-failed", "read-only", "invalid-mode", "no-such-profile"].forEach((code) => {
     const message = h.profileErrorText(code);
@@ -894,7 +894,7 @@ test("sync: signed out offers one button that preloads Google when pressed (neve
   mountAndShow(env);
   const sync = card(env, "sync");
   assert.ok(sync && text(sync).includes("Sign in with Google"));
-  assert.ok(text(sync).includes("no server of ours"));
+  assert.ok(action(sync, "signin").getAttribute("class").includes("btn-secondary"), "signing in is optional: never the red button");
   const button = action(sync, "signin");
   assert.ok(button && !q(sync, "[data-action=\"sync\"]") && !q(sync, "[data-action=\"signout\"]"));
   assert.strictEqual(text(q(sync, ".account-status-badge")), "Signed out");
@@ -908,9 +908,11 @@ test("sync: signed out offers one button that preloads Google when pressed (neve
   assert.deepStrictEqual(auth.calls, ["preload"]);
   button.click();
   assert.deepStrictEqual(auth.calls.slice(1), ["signIn"]);
-  // what is stored where is explained
-  const stored = text(sync);
-  assert.ok(stored.includes("What is stored, and where") && stored.includes("ludus-progress-v1.json") && stored.includes("Nothing else is sent anywhere"));
+  // what is stored where is said once, in About, with the Drive among it
+  assert.ok(!text(sync).includes("What is stored"));
+  const stored = text(card(env, "about"));
+  assert.ok(stored.includes("What is stored, and where") && stored.includes("In your Google Drive, if you turn on sync"), stored);
+  assert.ok(text(q(env.el, ".account-sub")).includes("only on this device, unless you turn on sync with Google"));
 });
 
 test("sync: a first sign-in asks which profile goes to the Drive, says what goes there, uploads nothing by itself and shows the linked one afterwards (QA SEC-005)", async () => {
@@ -1018,9 +1020,8 @@ test("copy: profiles are not private, the export and the Drive file disclose use
   const data = text(card(env, "data"));
   assert.ok(data.includes("usernames") && data.includes("a link to each game"), "the export says what it holds");
   assert.ok(!data.includes("or anything else"), "the old claim that it holds nothing else is gone");
-  const sync = text(card(env, "sync"));
-  assert.ok(sync.includes("usernames (your opponents' too)"), "the Drive file discloses the same");
   const about = text(card(env, "about"));
+  assert.ok(about.includes("usernames (your opponents' too)"), "the Drive file discloses the same");
   assert.ok(about.includes("GPL, version 2 or later") && about.includes("Colin M. L. Burnett"), "the elected licence is credited");
   const es = mountAndShow(createEnv({ language: "es", configured: true }));
   assert.ok(text(card(es, "profiles")).includes("no lo protegen"));
@@ -1211,7 +1212,14 @@ test("about: version, licence, engine, credits, links that open safely, the priv
     assert.ok(link.getAttribute("rel").includes("noopener") && link.getAttribute("rel").includes("noreferrer"));
     assert.ok(q(link, ".sr-only") && text(q(link, ".sr-only")).includes("opens in a new tab"), "the new tab is announced");
   });
-  assert.strictEqual(qa(card(env, "about"), ".account-privacy li").length, 4);
+  assert.strictEqual(qa(card(env, "about"), ".account-privacy li").length, 4, "no word about the Drive when there is no sync");
+  assert.ok(text(q(env.el, ".account-sub")).startsWith("Your progress is saved only on this device. To move it"));
+  // version, licence and credits are one closed part; the privacy policy stays in view
+  const details = q(card(env, "about"), "details.account-details");
+  assert.ok(details && !details.hasAttribute("open"));
+  assert.ok(q(details, "[data-about=\"version\"]") && q(details, "[data-about=\"licence\"]"));
+  assert.ok(qa(details, "a").some((link) => link.getAttribute("href").endsWith("/LICENSE")), "the licence text stays reachable");
+  assert.ok(!details.contains(links.find((link) => link.getAttribute("href") === "privacy.html")));
   assert.ok(text(qa(card(env, "about"), ".account-privacy li")[3]).includes("no ads and no tracking"));
   // the cheat sheet has the keys the game listens to
   const keys = qa(card(env, "about"), "kbd").map((kbd) => text(kbd));
@@ -1220,10 +1228,20 @@ test("about: version, licence, engine, credits, links that open safely, the priv
   assert.ok(text(card(env, "about")).includes("Ask for a hint, while you think"));
 });
 
+test("one red button on the screen: the download; nothing boxed inside the cards", () => {
+  const env = createEnv({ language: "en", configured: true });
+  env.Ludus.Auth = makeFakeAuth();
+  env.fire("beforeinstallprompt", { prompt() {}, userChoice: Promise.resolve({}) });
+  env.Ludus.Profile.create({ name: "Bruno" });
+  mountAndShow(env);
+  deepEq(qa(env.el, ".btn-primary").map((node) => node.getAttribute("data-action")), ["export-active"]);
+  assert.strictEqual(qa(env.el, ".card .card").length, 0);
+});
+
 test("language switch redraws in the other language and keeps an import under review", async () => {
   const env = mountAndShow(createEnv({ language: "es" }));
   const { Ludus, el } = env;
-  assert.strictEqual(text(q(el, "h1")), "Cuenta");
+  assert.strictEqual(text(q(el, "h1")), "Perfiles y datos");
   Ludus.Profile.recordRound(roundRecord(1));
   const input = q(el, "input[type=\"file\"]");
   input.files = [fileLike("x.json", Ludus.Profile.exportJSON("all"))];
@@ -1231,7 +1249,7 @@ test("language switch redraws in the other language and keeps an import under re
   await settle();
   assert.ok(text(q(el, ".account-import-review")).includes("Esto hay en x.json"));
   Ludus.i18n.setLanguage("en", { persist: false });
-  assert.strictEqual(text(q(el, "h1")), "Account");
+  assert.strictEqual(text(q(el, "h1")), "Profiles and data");
   assert.ok(text(el).includes("Profiles on this device"));
   assert.ok(q(el, ".account-import-review") && text(q(el, ".account-import-review")).includes("This is what x.json holds"), "the pending file survives");
   assert.ok(!/account\.[a-z]/.test(text(el).replace(/docs\/[A-Z_.a-z]+/g, "")), "no raw keys");
@@ -1252,7 +1270,7 @@ test("mount is idempotent and cheap; hidden screens are marked dirty and drawn o
   Ludus.i18n.setLanguage("es", { persist: false });
   Ludus.router.show("account");
   assert.strictEqual(profileCards(env).length, 2);
-  assert.strictEqual(text(q(el, "h1")), "Cuenta");
+  assert.strictEqual(text(q(el, "h1")), "Perfiles y datos");
 });
 
 // ---------- degradation ----------
@@ -1264,7 +1282,7 @@ test("degradation: without Profile, without Auth, without the kit and with Auth 
     const noProfile = createEnv({ language: "en", skip: ["js/profile.js", "js/auth.js"] });
     noProfile.Ludus.Screens.account.mount(noProfile.el);
     noProfile.Ludus.router.show("account");
-    assert.strictEqual(text(q(noProfile.el, "h1")), "Account");
+    assert.strictEqual(text(q(noProfile.el, "h1")), "Profiles and data");
     assert.ok(text(card(noProfile, "profiles")).includes("not available"));
     assert.ok(text(card(noProfile, "data")).includes("not available"));
     assert.ok(card(noProfile, "about") && card(noProfile, "install") && card(noProfile, "sync-off"));

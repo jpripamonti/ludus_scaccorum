@@ -45,11 +45,23 @@
    signal. On :root because the arrows svg is a sibling of #board, not inside it. */
 :root {
   --bd-best: #0b7238;
-  --bd-user: #a84800;
+  /* The played move: ink until it is judged, then the colour of its verdict ([data-move-q], set by the play screen). */
+  --bd-user: #3a4358;
+  --bd-user-wash: rgba(58, 67, 88, 0.3);
   --bd-user-alt: #7238bb;
   --bd-game: var(--color-accent);
   --bd-hint: var(--color-accent-strong);
 }
+
+[data-move-q="brilliant"] { --bd-user: var(--q-brilliant); --bd-user-wash: color-mix(in srgb, var(--q-brilliant) 32%, transparent); }
+[data-move-q="great"] { --bd-user: var(--q-great); --bd-user-wash: color-mix(in srgb, var(--q-great) 32%, transparent); }
+[data-move-q="perfect"] { --bd-user: var(--q-perfect); --bd-user-wash: color-mix(in srgb, var(--q-perfect) 32%, transparent); }
+[data-move-q="very_good"] { --bd-user: var(--q-very-good); --bd-user-wash: color-mix(in srgb, var(--q-very-good) 32%, transparent); }
+[data-move-q="good"] { --bd-user: var(--q-good); --bd-user-wash: color-mix(in srgb, var(--q-good) 32%, transparent); }
+[data-move-q="interesting"] { --bd-user: var(--q-interesting); --bd-user-wash: color-mix(in srgb, var(--q-interesting) 32%, transparent); }
+[data-move-q="dubious"] { --bd-user: var(--q-dubious); --bd-user-wash: color-mix(in srgb, var(--q-dubious) 32%, transparent); }
+[data-move-q="bad"] { --bd-user: var(--q-bad); --bd-user-wash: color-mix(in srgb, var(--q-bad) 32%, transparent); }
+[data-move-q="blunder"] { --bd-user: var(--q-blunder); --bd-user-wash: color-mix(in srgb, var(--q-blunder) 32%, transparent); }
 
 .board {
   --bd-radius: var(--radius-xl, 14px);
@@ -75,13 +87,7 @@
   overflow: hidden;
   isolation: isolate;
   background: var(--board-dark);
-  /* A hairline edge, a tight contact shadow and a wide soft one: the board is the
-     object of the screen and sits above it. */
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.07),
-    0 1px 2px rgba(0, 0, 0, 0.55),
-    0 22px 48px -10px rgba(0, 0, 0, 0.62),
-    0 46px 96px -34px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 1px var(--color-border-mid);
   /* No text selection, no callout menu and no double-tap zoom on the board; the
      squares whose piece can be dragged also turn off panning (see .bd-can-drag). */
   -webkit-user-select: none;
@@ -114,9 +120,7 @@
   z-index: 8;
   pointer-events: none;
   border-radius: inherit;
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(18, 21, 28, 0.2);
 }
 
 .board-row {
@@ -186,7 +190,7 @@
 .square.user-to {
   --bd-ring: var(--bd-user);
   --bd-ring-w: var(--bd-rw-to);
-  --bd-w-mark: linear-gradient(rgba(226, 112, 24, 0.38), rgba(226, 112, 24, 0.38));
+  --bd-w-mark: linear-gradient(var(--bd-user-wash), var(--bd-user-wash));
 }
 /* The game move is dashed (outline) so it differs from the others without colour. */
 .square.game-from { --bd-out: var(--bd-game); --bd-out-w: var(--bd-rw-game-from); --bd-out-style: dashed; }

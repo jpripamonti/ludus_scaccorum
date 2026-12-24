@@ -26,8 +26,10 @@
 //     user's move when it is not one of `lines` (app.js has it from the
 //     restricted search). `masterUci` is accepted for contract compatibility
 //     and not used yet. userUci null = no move (timeout / skip).
-//     A perfect answer (user played best) gets no tags; an equivalent or close
-//     one gets only "solid"; nothing is invented.
+//     A perfect answer (user played best) gets no tags and no concepts, because
+//     nothing went wrong: its messages say why the move is good, or are empty
+//     when no fact could be checked. An equivalent one gets the tag "solid" and
+//     at most one such reason; a close one gets only "solid".
 //   Insights.moveFeatures(fen, uci, { lines?, pv? }?) -> null | { uci, san, piece, from, to,
 //       capture, captured, promotion, castle, check, mate, quiet, sacrifice, gain, loss }
 //     `sacrifice` is what the scoring layer needs for the "brilliant" quality;
@@ -125,6 +127,12 @@
     "time_trouble", "solid", "loses_material", "tactic_available",
   ]);
 
+  // Labels of the reasons given for a good move. They only name a message: a result
+  // never lists them in `tags`, which count what went wrong.
+  const GOOD_TAGS = Object.freeze([
+    "good_mate", "good_offer", "good_capture", "good_promotion", "good_check", "good_threat", "good_defense", "good_only", "good_move",
+  ]);
+
   // Lower number = shown first. Tags that explain a concrete loss come first.
   const PRIORITY = {
     allows_mate: 10, missed_mate: 12, hangs_piece: 20, loses_material: 22,
@@ -139,6 +147,7 @@
   // that follow say the same thing again or dilute it.
   const MAX_MESSAGES = 3;
   const MAX_MATE_MESSAGES = 2;
+  const MAX_GOOD_MESSAGES = 2; // reasons for a good move
   // Two independent 1.5 s searches of the same move differ by 1.9 win% on
   // average (measured in the QA audit on the classic games, docs/SCORING.md section 15), so a
   // sentence that says "as good as the best move" needs a margin: under 1.5
@@ -235,6 +244,36 @@
       "insight.no_clear_reason": "El motor prefiere {best}. El motivo puede ser posicional o una táctica más larga.",
       "insight.no_clear_reason.big": "{best} era claramente mejor. Antes de mover, mirá las capturas, jaques y amenazas del rival.",
 
+      // Why a good move is good: every sentence states what the board or the engine's line shows.
+      "insight.good.mate": "{best} es mate: el rey rival no tiene salida.",
+      "insight.good.mate.forced": "{best} empieza un mate forzado en {n} jugadas o menos.",
+      "insight.good.mate.long": "{best} empieza un mate forzado.",
+      "insight.good.only": "{best} era tu única jugada legal.",
+      "insight.good.offer.taken": "Entregás {pieceDef} de {sq}: {byDef} de {sq2} puede capturar. Si {reply}, el motor sigue con {next}.",
+      "insight.good.offer.declined": "Ofrecés {pieceDef} de {sq}: {byDef} de {sq2} puede capturar, pero para el motor es mejor {reply}.",
+      "insight.good.offer": "Ofrecés {pieceDef} de {sq}: {byDef} de {sq2} puede capturar.",
+      "insight.good.left.taken": "Dejás {pieceDef} en {sq}, donde {byDef} de {sq2} puede capturar. Si {reply}, el motor sigue con {next}.",
+      "insight.good.left.declined": "Dejás {pieceDef} en {sq}, donde {byDef} de {sq2} puede capturar, pero para el motor es mejor {reply}.",
+      "insight.good.sacrifice.back": "{best} es un sacrificio: en la línea del motor entregás unos {n} puntos de material y después los recuperás.",
+      "insight.good.sacrifice": "{best} es un sacrificio: en la línea del motor entregás unos {n} puntos de material.",
+      "insight.good.fork": "{best} es un doble ataque: {pieceDef} ataca a la vez {targets}.",
+      "insight.good.skewer": "{best} es una ensartada: ataca {frontDef} y detrás queda {behindDef} en {sq}.",
+      "insight.good.capture.free": "{best} captura {targetDef} de {sq}, que no tenía defensa.",
+      "insight.good.capture.cheaper": "{best} captura {targetDef} de {sq} con una pieza de menor valor.",
+      "insight.good.capture.win": "{best} captura {targetDef} de {sq}, y la línea del motor conserva esa ganancia.",
+      "insight.good.line": "En la línea del motor, {best} gana unos {n} puntos de material (un peón vale 1; una torre, 5).",
+      "insight.good.promotion": "{best} corona: el peón se convierte en {piece}.",
+      "insight.good.threat.mate": "{best} amenaza mate en la próxima jugada: {next}.",
+      "insight.good.threat": "{best} amenaza {targetDef} de {sq}.",
+      "insight.good.defense.mate": "El rival amenazaba {reply}, que era mate, y {best} lo evita.",
+      "insight.good.defense.moved": "{best} saca tu {piece} de {sq}, donde se podía perder.",
+      "insight.good.defense": "{best} protege tu {piece} de {sq}, que se podía perder.",
+      "insight.good.check.one": "{best} da jaque y deja una sola respuesta legal: {reply}.",
+      "insight.good.check.few": "{best} da jaque y deja solo {n} respuestas legales.",
+      "insight.good.check": "{best} da jaque: el rival tiene que resolverlo antes de hacer otra cosa.",
+      "insight.good.castle": "{best} saca al rey de la columna e y acerca la torre al centro.",
+      "insight.good.development": "{best} pone en juego {pieceDef}, que seguía en su casilla inicial.",
+
       "insight.tag.hangs_piece": "Pieza colgada",
       "insight.tag.missed_capture": "Captura perdida",
       "insight.tag.missed_mate": "Mate perdido",
@@ -257,6 +296,15 @@
       "insight.tag.solid": "Alternativa sólida",
       "insight.tag.loses_material": "Pierde material",
       "insight.tag.tactic_available": "Táctica disponible",
+      "insight.tag.good_mate": "Mate",
+      "insight.tag.good_offer": "Entrega de material",
+      "insight.tag.good_capture": "Captura",
+      "insight.tag.good_promotion": "Coronación",
+      "insight.tag.good_check": "Jaque",
+      "insight.tag.good_threat": "Amenaza",
+      "insight.tag.good_defense": "Defensa",
+      "insight.tag.good_only": "Única jugada",
+      "insight.tag.good_move": "Buena jugada",
       "insight.tag.other": "Otro motivo",
     },
     en: {
@@ -317,6 +365,36 @@
       "insight.no_clear_reason": "The engine prefers {best}. The reason may be positional or a longer tactic.",
       "insight.no_clear_reason.big": "{best} was clearly better. Before moving, check your opponent's captures, checks and threats.",
 
+      // Why a good move is good: every sentence states what the board or the engine's line shows.
+      "insight.good.mate": "{best} is checkmate: the enemy king has no way out.",
+      "insight.good.mate.forced": "{best} starts a forced mate in {n} moves or fewer.",
+      "insight.good.mate.long": "{best} starts a forced mate.",
+      "insight.good.only": "{best} was your only legal move.",
+      "insight.good.offer.taken": "You give up {pieceDef} on {sq}: {byDef} on {sq2} can take it. After {reply}, the engine continues {next}.",
+      "insight.good.offer.declined": "You offer {pieceDef} on {sq}: {byDef} on {sq2} can take it, but the engine prefers {reply}.",
+      "insight.good.offer": "You offer {pieceDef} on {sq}: {byDef} on {sq2} can take it.",
+      "insight.good.left.taken": "You leave {pieceDef} on {sq}, where {byDef} on {sq2} can take it. After {reply}, the engine continues {next}.",
+      "insight.good.left.declined": "You leave {pieceDef} on {sq}, where {byDef} on {sq2} can take it, but the engine prefers {reply}.",
+      "insight.good.sacrifice.back": "{best} is a sacrifice: in the engine's line you give up about {n} points of material and win them back later.",
+      "insight.good.sacrifice": "{best} is a sacrifice: in the engine's line you give up about {n} points of material.",
+      "insight.good.fork": "{best} is a fork: {pieceDef} attacks {targets} at once.",
+      "insight.good.skewer": "{best} is a skewer: it attacks {frontDef}, with {behindDef} behind it on {sq}.",
+      "insight.good.capture.free": "{best} captures {targetDef} on {sq}, which had no defender.",
+      "insight.good.capture.cheaper": "{best} captures {targetDef} on {sq} with a less valuable piece.",
+      "insight.good.capture.win": "{best} captures {targetDef} on {sq}, and the engine's line keeps that gain.",
+      "insight.good.line": "In the engine's line, {best} wins about {n} points of material (a pawn is worth 1, a rook 5).",
+      "insight.good.promotion": "{best} promotes: the pawn becomes a {piece}.",
+      "insight.good.threat.mate": "{best} threatens mate on the next move: {next}.",
+      "insight.good.threat": "{best} threatens {targetDef} on {sq}.",
+      "insight.good.defense.mate": "Your opponent was threatening {reply}, which was mate, and {best} stops it.",
+      "insight.good.defense.moved": "{best} moves your {piece} away from {sq}, where it could be lost.",
+      "insight.good.defense": "{best} protects your {piece} on {sq}, which could be lost.",
+      "insight.good.check.one": "{best} gives check and leaves only one legal reply: {reply}.",
+      "insight.good.check.few": "{best} gives check and leaves only {n} legal replies.",
+      "insight.good.check": "{best} gives check: your opponent has to deal with it before anything else.",
+      "insight.good.castle": "{best} takes the king off the e-file and brings the rook toward the center.",
+      "insight.good.development": "{best} brings {pieceDef} into play from its starting square.",
+
       "insight.tag.hangs_piece": "Hanging piece",
       "insight.tag.missed_capture": "Missed capture",
       "insight.tag.missed_mate": "Missed mate",
@@ -339,6 +417,15 @@
       "insight.tag.solid": "Solid alternative",
       "insight.tag.loses_material": "Loses material",
       "insight.tag.tactic_available": "Tactic available",
+      "insight.tag.good_mate": "Checkmate",
+      "insight.tag.good_offer": "Material offer",
+      "insight.tag.good_capture": "Capture",
+      "insight.tag.good_promotion": "Promotion",
+      "insight.tag.good_check": "Check",
+      "insight.tag.good_threat": "Threat",
+      "insight.tag.good_defense": "Defense",
+      "insight.tag.good_only": "Only move",
+      "insight.tag.good_move": "Good move",
       "insight.tag.other": "Other reason",
     },
   };
@@ -346,12 +433,12 @@
   // Raw message parameters holding a piece letter; each is expanded to the
   // localized noun ("knight") and the noun with its article ("the knight",
   // key + "Def").
-  const PIECE_KEYS = ["piece", "target", "slider", "pinned", "front", "behind"];
+  const PIECE_KEYS = ["piece", "target", "slider", "pinned", "front", "behind", "by"];
   // Raw parameters that hold a move in SAN. They stay English in `raw` and are
   // written with the person's piece letters (R = rey in Spanish notation) only
   // when a message is rendered: Ludus.chess.localizeSan follows the language and
   // the notation setting at that moment.
-  const SAN_KEYS = ["best", "san", "reply"];
+  const SAN_KEYS = ["best", "san", "reply", "next"];
 
   // The tags that say what the best move WINS; an answer gets one of them (two
   // that say "it wins something" repeat each other or, worse, differ).
@@ -1598,7 +1685,8 @@
       const file = FILE_LETTERS[best.toIdx & 7];
       const onto = (desc) => desc && desc.piece === "R" && fileIsOpen(cells, desc.toIdx & 7) && !fileIsOpen(cells, desc.fromIdx & 7);
       const seventh = (desc) => desc && desc.piece === "R" && (desc.fromIdx & 7) === (desc.toIdx & 7)
-        && fileIsOpen(cells, desc.toIdx & 7) && relativeRank(mover, desc.toIdx) === 7;
+        && fileIsOpen(cells, desc.toIdx & 7) && relativeRank(mover, desc.toIdx) === 7
+        && attackedSquares(desc.after.board, desc.toIdx).some((idx) => desc.after.board[idx] === (mover === "w" ? "p" : "P"));
       if (onto(best) && !onto(user)) {
         pushCandidate(list, "open_file", "insight.open_file", { best: best.san, file });
       } else if (seventh(best) && !seventh(user)) {
@@ -1768,6 +1856,170 @@
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Why a good move is good
+  // ---------------------------------------------------------------------------
+
+  // Findings of analyzeBestSide that also hold as praise: their praise wording, or
+  // null when the sentence already says what the move does and is kept as it is.
+  const GOOD_WORDING = {
+    "insight.missed_mate.san": ["good_mate", "insight.good.mate"],
+    "insight.missed_mate.forced": ["good_mate", "insight.good.mate.forced"],
+    "insight.missed_mate.generic": ["good_mate", "insight.good.mate.long"],
+    "insight.missed_capture.free": ["good_capture", "insight.good.capture.free"],
+    "insight.missed_capture.cheaper": ["good_capture", "insight.good.capture.cheaper"],
+    "insight.missed_capture.win": ["good_capture", "insight.good.capture.win"],
+    "insight.fork": ["fork_available", "insight.good.fork"],
+    "insight.skewer": ["pin_or_skewer", "insight.good.skewer"],
+    "insight.pin": null,
+    "insight.discovered": null,
+    "insight.back_rank.exploit": null,
+    "insight.tactic_available": ["tactic_available", "insight.good.line"],
+    "insight.open_file": null,
+    "insight.open_file.seventh": null,
+    "insight.outpost": null,
+    "insight.trade_when_ahead": null,
+    "insight.endgame.king": null,
+    "insight.endgame.passed": null,
+  };
+
+  // The same position with the other side to move, or null when that is not a
+  // position (the side that would pass is in check).
+  function passTurn(pos) {
+    if (pos.inCheck(pos.turn)) return null;
+    const next = pos.clone();
+    next.turn = other(pos.turn);
+    next.enPassant = -1;
+    return next;
+  }
+
+  // The mate in one `color` has in `pos` if it were its turn: { san } or null.
+  function mateThreat(pos, color) {
+    const view = pos.turn === color ? pos : passTurn(pos);
+    const move = view && findMateInOne(view);
+    return move ? { san: chessApi().moveToSan(view, move) } : null;
+  }
+
+  const realLoss = (threat) => Boolean(threat) && (threat.piece === "P" ? threat.loss >= 1 : threat.loss >= 2);
+
+  // The first moves of the engine's line after `move`: [{ move, san }] for the reply and the move that follows it.
+  function followUp(move) {
+    const out = [];
+    let pos = move.after;
+    for (const uci of (move.pv || []).slice(1, 3)) {
+      const next = findLegalMove(pos.generateMoves(), uci);
+      if (!next) break;
+      out.push({ move: next, san: chessApi().moveToSan(pos, next) });
+      pos = pos.clone();
+      pos.makeMove(next);
+    }
+    return out;
+  }
+
+  // Material put on offer: a piece the opponent can take for more than the move won.
+  function offerReason(move, add) {
+    if (move.mate || (Number.isFinite(move.lineScore) && move.lineScore < -SACRIFICE_MIN_SCORE)) return false;
+    const offered = threatsAfter(move)
+      .filter((entry) => entry.loss - move.gain >= SACRIFICE_MIN)
+      .sort((a, b) => b.loss - a.loss || Number(b.idx === move.toIdx) - Number(a.idx === move.toIdx))[0];
+    if (offered) {
+      // A piece that was already in danger and stays there is left, not offered.
+      const left = offered.idx !== move.toIdx && realLoss(threatOn(move.root, offered.idx, move.color));
+      const [reply, next] = followUp(move);
+      const taken = reply && reply.move.to === offered.idx;
+      const raw = {
+        piece: offered.piece, sq: offered.sq,
+        by: taken ? typeOf(reply.move.piece) : offered.by, sq2: sqOf(taken ? reply.move.from : offered.firstIdx),
+      };
+      const kind = left ? "left" : "offer";
+      if (taken && next) add("good_offer", `insight.good.${kind}.taken`, Object.assign(raw, { reply: reply.san, next: next.san }));
+      else if (reply && !taken) add("good_offer", `insight.good.${kind}.declined`, Object.assign(raw, { reply: reply.san }));
+      else if (!left) add("good_offer", "insight.good.offer", raw);
+      return !left || Boolean(reply);
+    }
+    // The move itself is the sacrifice only when the reply takes the material: a later move of the line may be the one that gives it.
+    const [answer] = followUp(move);
+    if (!isSacrifice(move) || !answer || !answer.move.capture) return false;
+    const evidence = evidenceOf(move);
+    const given = Math.round(-evidence.deltas[1]);
+    if (given < SACRIFICE_MIN) return false;
+    const back = evidence.deep && !evidence.mate && evidence.end >= 0;
+    add("sacrifice_best", back ? "insight.good.sacrifice.back" : "insight.good.sacrifice", { best: move.san, n: given });
+    return true;
+  }
+
+  // Reasons for `move`, the best one or one as good, most telling first. Only facts
+  // the board or the engine's line shows; an empty list when there are none.
+  function goodReasons(ctx, move) {
+    const { chess, mover, phase, legal } = ctx;
+    const opponent = other(mover);
+    const out = [];
+    const add = (tag, key, raw) => out.push({ tag, key, raw, concept: null });
+
+    if (legal.length === 1 && !move.mate) {
+      add("good_only", "insight.good.only", { best: move.san });
+      return out;
+    }
+    const found = [];
+    const mate = mateOfScore(move.lineScore);
+    analyzeBestSide({
+      chess, mover, phase, best: move, user: null, beforeThreats: ctx.beforeThreats, enemyThreatsBefore: ctx.enemyThreatsBefore,
+      missedMateHint: mate && mate.forMover ? mate : null,
+    }, found);
+    found.sort((a, b) => a.priority - b.priority);
+    suppress(found);
+    const praise = (tags) => found.filter((entry) => tags.includes(entry.tag) && entry.key in GOOD_WORDING).forEach((entry) => {
+      const wording = GOOD_WORDING[entry.key];
+      add(wording ? wording[0] : entry.tag, wording ? wording[1] : entry.key, entry.raw);
+    });
+
+    praise(["missed_mate"]);
+    if (move.mate) return out;
+    const offers = offerReason(move, add);
+    // What the line wins is said by the offer when there is one.
+    praise(offers ? TACTIC_TAGS.filter((tag) => tag !== "tactic_available" && tag !== "missed_capture") : TACTIC_TAGS);
+    if (move.promotion) add("good_promotion", "insight.good.promotion", { best: move.san, piece: move.promotion });
+
+    if (!move.check) {
+      const threat = mateThreat(move.after, mover);
+      if (threat && !(mate && mate.forMover)) add("good_threat", "insight.good.threat.mate", { best: move.san, next: threat.san });
+      const danger = chess.inCheck(mover) ? null : mateThreat(chess, opponent);
+      if (danger && !findMateInOne(move.after)) add("good_defense", "insight.good.defense.mate", { best: move.san, reply: danger.san });
+      if (!threat && !move.capture) {
+        const target = hangingList(move.after, opponent)
+          .filter((entry) => entry.loss >= 2 && !realLoss(threatOn(chess, entry.idx, opponent)))
+          .sort((a, b) => b.loss - a.loss)[0];
+        if (target) add("good_threat", "insight.good.threat", { best: move.san, target: target.piece, sq: target.sq });
+      }
+      const saved = ctx.beforeThreats
+        .filter((entry) => entry.piece !== "P"
+          && !realLoss(threatOn(move.after, entry.idx === move.fromIdx ? move.toIdx : entry.idx, mover)))
+        .sort((a, b) => b.loss - a.loss)[0];
+      if (saved) {
+        add("good_defense", saved.idx === move.fromIdx ? "insight.good.defense.moved" : "insight.good.defense",
+          { best: move.san, piece: saved.piece, sq: saved.sq });
+      }
+    }
+    praise(["back_rank", "trade_when_ahead", "open_file", "outpost", "endgame_technique"]);
+
+    if (move.check) {
+      const replies = move.after.generateMoves();
+      if (replies.length === 1) {
+        add("good_check", "insight.good.check.one", { best: move.san, reply: chessApi().moveToSan(move.after, replies[0]) });
+      } else if (replies.length <= 3) {
+        add("good_check", "insight.good.check.few", { best: move.san, n: replies.length });
+      } else if (!out.length) {
+        add("good_check", "insight.good.check", { best: move.san });
+      }
+    }
+    if (move.castle && phase !== "endgame") {
+      add("good_move", "insight.good.castle", { best: move.san });
+    } else if (phase === "opening" && !move.capture && ["N", "B"].includes(move.piece) && HOME_MINORS[mover].includes(move.fromIdx)) {
+      add("development", "insight.good.development", { best: move.san, piece: move.piece });
+    }
+    return out;
+  }
+
   function emptyResult(extra) {
     return Object.assign({
       tags: [], phase: "middlegame", messages: [], conceptIds: [], verdict: "unknown", features: { best: null, user: null },
@@ -1787,8 +2039,7 @@
       gain: desc.gain, loss: destLoss(desc),
     };
     // `sacrifice` replays the engine's line (the costly part of an analysis):
-    // a perfect or equivalent answer never needs it, so it is worked out when
-    // somebody reads it. A plain value wherever the result is copied.
+    // not every answer needs it, so it is worked out when somebody reads it. A plain value wherever the result is copied.
     if (eager) {
       out.sacrifice = isSacrifice(desc);
     } else {
@@ -1837,6 +2088,10 @@
     const slow = Number.isFinite(timing.timeSpentMs) && Number.isFinite(timing.limitMs) && timing.limitMs > 0
       && timing.timeSpentMs >= 0.85 * timing.limitMs;
 
+    const threatContext = () => ({
+      chess, mover, phase, legal, beforeThreats: hangingList(chess, mover), enemyThreatsBefore: hangingList(chess, other(mover)),
+    });
+
     if (verdict === "equivalent" || verdict === "close") {
       if (assessment && assessment.mateExtraMoves > 0 && best) {
         // Both moves mate (or win by force); the user's is just slower.
@@ -1851,13 +2106,7 @@
         pushCandidate(list, "solid", "insight.solid", { san: user.san }, { late: true, concept: null });
       }
     } else if (verdict === "worse" || verdict === "nomove") {
-      const ctx = {
-        chess, mover, phase, best, user,
-        beforeThreats: hangingList(chess, mover),
-        enemyThreatsBefore: hangingList(chess, other(mover)),
-        allowsMateHint: null,
-        missedMateHint: null,
-      };
+      const ctx = Object.assign(threatContext(), { best, user, allowsMateHint: null, missedMateHint: null });
       // Engine facts about forced mates that a mate-in-one search cannot see.
       if (assessment) {
         const userMate = mateOfScore(assessment.userScore);
@@ -1908,6 +2157,12 @@
       chosen.push({ tag: null, key: big ? "insight.no_clear_reason.big" : "insight.no_clear_reason", raw: { best: best.san }, concept: null });
     }
     list.filter((entry) => entry.late && !entry.filler).forEach((entry) => take(entry, MAX_MESSAGES));
+    // A good move gets its reason: up to two for the best one, one next to "a solid alternative".
+    if (verdict === "same") {
+      chosen.push(...goodReasons(threatContext(), user).slice(0, MAX_GOOD_MESSAGES));
+    } else if (chosen.length && chosen[0].key === "insight.solid") {
+      chosen.push(...goodReasons(threatContext(), user).slice(0, MAX_GOOD_MESSAGES - 1));
+    }
     result.tags = tags;
     result.messages = chosen.map((entry) => ({
       key: entry.key,
@@ -1957,7 +2212,7 @@
   }
 
   function tagLabelKey(tag) {
-    return TAGS.includes(tag) ? `insight.tag.${tag}` : "insight.tag.other";
+    return TAGS.includes(tag) || GOOD_TAGS.includes(tag) ? `insight.tag.${tag}` : "insight.tag.other";
   }
 
   // Renders one message ({key, params, raw}) as plain text in `lang` (defaults
@@ -1975,6 +2230,7 @@
 
   return {
     TAGS,
+    GOOD_TAGS,
     MAX_MESSAGES,
     positionFeatures,
     moveFeatures,

@@ -214,7 +214,7 @@ test("home: first run is designed (greeting, five modes, disabled review, daily,
   const root = els.homeEl;
   assert.strictEqual(text(findAll(root, byClass("home-greeting"))[0]), "¡Hola! ¿Empezamos?");
   const modes = findAll(root, (el) => el.hasAttribute("data-mode"));
-  assert.deepStrictEqual(modes.map((el) => el.getAttribute("data-mode")), ["own", "openings", "classics", "review", "duel"]);
+  assert.deepStrictEqual(modes.map((el) => el.getAttribute("data-mode")), ["classics", "own", "openings", "duel", "review"]);
   const review = modes.find(byData("data-mode", "review"));
   assert.strictEqual(review.tagName, "DIV", "with nothing to review the card is not a button");
   assert.ok(review.classList.contains("is-disabled"));
@@ -225,7 +225,7 @@ test("home: first run is designed (greeting, five modes, disabled review, daily,
   assert.ok(findAll(root, byClass("home-fact-text"))[0].textContent.length > 20);
   assert.ok(shown.includes("home"));
   const tiles = findAll(root, byClass("home-tile"));
-  assert.strictEqual(tiles.length, 3);
+  assert.strictEqual(tiles.length, 2, "no row for empty numbers");
   // The page keeps a single h1 and named sections.
   assert.strictEqual(findAll(root, (el) => el.tagName === "H1").length, 1);
   findAll(root, (el) => el.tagName === "SECTION" && el !== root).forEach((section) => assert.ok(section.getAttribute("aria-labelledby") || section.getAttribute("aria-label"), "every section is named"));
@@ -240,12 +240,12 @@ test("home: the daily position is THE primary action, before everything else; th
   const primary = findAll(root, (el) => el.tagName === "BUTTON" && el.classList.contains("btn-primary"));
   assert.strictEqual(primary.length, 1, "one primary action on the whole screen");
   assert.strictEqual(primary[0], findAll(root, (el) => el.tagName === "BUTTON")[0], "and it is the first button of the page");
-  assert.ok(text(primary[0]).includes("Jugar la posición de hoy"));
+  assert.ok(text(primary[0]).includes("Jugar tu primera posición"));
   assert.ok(findAll(root, byClass("home-stats")).length === 0 && findAll(root, byClass("home-level")).length === 0, "no empty streak / XP block");
   primary[0].click();
   await flush();
   assert.strictEqual(calls.sessions.length, 1);
-  assert.strictEqual(calls.sessions[0].kind, "daily", "the first position is today's challenge");
+  assert.strictEqual(calls.sessions[0].kind, "classic", "an easy first position, not today's challenge");
   seedRounds(Ludus, 1);
   await flush();
   assert.ok(findAll(root, byClass("home-stats")).length === 1 && findAll(root, byClass("home-level")).length === 1);
@@ -255,7 +255,7 @@ test("home: the daily position is THE primary action, before everything else; th
   en.Ludus.Screens.home.mount(en.els.homeEl);
   en.Ludus.router.show("home");
   await flush();
-  assert.ok(text(en.els.homeEl).includes("Play today's position") && text(en.els.homeEl).includes("What would you play?"));
+  assert.ok(text(en.els.homeEl).includes("Play your first position") && text(en.els.homeEl).includes("What would you play?"));
 });
 
 test("home: a long name wraps inside the greeting (a class the stylesheet can break), no markup from the name", async () => {
@@ -272,6 +272,8 @@ test("home: a long name wraps inside the greeting (a class the stylesheet can br
 
 test("home: mode cards route to the right place", async () => {
   const { Ludus, els, calls } = createEnv();
+  await Ludus.Classics.load();
+  seedRounds(Ludus, 1);
   Ludus.Screens.home.mount(els.homeEl);
   Ludus.router.show("home");
   await flush();
@@ -340,6 +342,7 @@ test("daily challenge: starts a one-position daily session with its date key; do
   const env = createEnv();
   const { Ludus, els, calls } = env;
   await Ludus.Classics.load();
+  seedRounds(Ludus, 1);
   Ludus.Screens.home.mount(els.homeEl);
   Ludus.router.show("home");
   await flush();
@@ -416,15 +419,12 @@ test("duel setup: two players, mix source, count -> startSession with names and 
   findAll(els.homeEl, byData("data-mode", "duel"))[0].click();
   const dialog = findAll(doc.body, (el) => el.getAttribute("role") === "dialog" && el.classList.contains("modal"))[0];
   assert.ok(dialog, "the duel dialog opened");
-  // UX-022: the dialog says who looks away and what stays hidden, before anybody starts.
-  const fair = findAll(dialog, byClass("duel-fair"))[0];
-  assert.ok(fair && text(fair).includes("se turnan para empezar cada posición") && text(fair).includes("mira para otro lado") && text(fair).includes("queda oculta"), "fairness guidance in the setup dialog");
   const selects = findAll(dialog, (el) => el.tagName === "SELECT" && el.getAttribute("id") && el.getAttribute("id").startsWith("duel-who"));
   assert.strictEqual(selects.length, 2);
   assert.strictEqual(selects[0].value, `p:${first.id}`, "player 1 defaults to the active profile");
   assert.strictEqual(selects[1].value, `p:${second.id}`, "player 2 defaults to the other profile");
   const options = findAll(selects[0], (el) => el.tagName === "OPTION").map((o) => o.textContent);
-  assert.deepStrictEqual(options, ["Ana", "Luis", "Sin perfil (escribir un nombre)"]);
+  assert.deepStrictEqual(options, ["Ana", "Luis", "Sin perfil"]);
   // choose count 5
   const count5 = findAll(dialog, (el) => el.tagName === "INPUT" && el.getAttribute("value") === "5")[0];
   count5.dispatch("change");
@@ -468,7 +468,7 @@ test("duel setup: the same player twice is refused, guests get default names, ow
   await flush();
   assert.strictEqual(calls.sessions.length, 0, "identical names never start a duel");
   const error = findAll(dialog, byClass("field-error"))[0];
-  assert.ok(!error.hidden && text(error).includes("Elegí dos jugadores distintos"));
+  assert.ok(!error.hidden && text(error).includes("Elegí dos participantes diferentes"));
   // Fix the names, pick "Your games": the wizard is opened with the duel data instead of a session.
   guestInputs[0].value = "";
   guestInputs[1].value = "";
@@ -556,14 +556,14 @@ test("landing: hero is localised, sections render, the start button is untouched
   assert.ok(text(els.startBtn).includes("Empezar a entrenar"));
   assert.ok(text(root.querySelector(".ld-lead")).startsWith("Aprendé ajedrez"));
   const sections = findAll(root, (el) => el.tagName === "SECTION" && el.hasAttribute("aria-labelledby"));
-  assert.ok(sections.length >= 4, "steps, sources, privacy and the closing call");
+  assert.ok(sections.length >= 3, "steps, start and privacy");
   const steps = findAll(root, byClass("ld-step"));
   assert.strictEqual(steps.length, 3);
   assert.ok(text(steps[0]).includes("Mirá la posición"));
   assert.ok(text(steps[1]).includes("Jugá y mirá qué tan cerca estuviste"));
   assert.ok(text(steps[2]).includes("Entendé el porqué y volvé más tarde"));
   assert.ok(findAll(root, byClass("mini-board")).length >= 2 && findAll(root, byClass("gauge")).length === 1);
-  assert.ok(text(findAll(root, byClass("ld-private"))[0]).includes("Sin cuenta"));
+  assert.ok(text(findAll(root, byClass("ld-private"))[0]).includes("no tiene servidor"));
   const footer = findAll(root, byClass("ld-footer"))[0];
   assert.ok(text(footer).includes("GPL-3.0-or-later") && text(footer).includes("Stockfish") && text(footer).includes(`Versión ${Ludus.version}`));
   assert.deepStrictEqual(findAll(footer, (el) => el.tagName === "A").map((el) => el.getAttribute("href")), ["privacy.html", "THIRD_PARTY_NOTICES.md"]);
@@ -591,12 +591,12 @@ test("landing: hero is localised, sections render, the start button is untouched
 test("landing: the Google sync claim only appears when sign-in is configured", () => {
   const off = createEnv();
   off.Ludus.Screens.landing.mount(off.els.landingEl);
-  assert.ok(!text(off.els.landingEl).includes("Sincronización opcional"), "no false promise without a client id");
-  assert.ok(text(off.els.landingEl).includes("Vos decidís qué se descarga"));
+  assert.ok(!text(off.els.landingEl).includes("Google Drive"), "no false promise without a client id");
+  assert.ok(text(off.els.landingEl).includes("cuando se lo pedís"));
   const on = createEnv();
   on.Ludus.Auth = { isConfigured: () => true };
   on.Ludus.Screens.landing.mount(on.els.landingEl);
-  assert.ok(text(on.els.landingEl).includes("Sincronización opcional"));
+  assert.ok(text(on.els.landingEl).includes("Google Drive"));
 });
 
 test("shell: nav, aria-current, notebook badge, streak, language labels, hidden on the game screen", async () => {
@@ -862,7 +862,7 @@ test("shell: a storage warning says plainly that progress is not being saved (bl
   Ludus.shell.update();
   assert.ok(text(region()).includes("Tu progreso no se está guardando"));
   const quotaButtons = findAll(region(), (el) => el.tagName === "BUTTON").map((b) => text(b));
-  assert.deepStrictEqual(quotaButtons, ["Ir a Cuenta", "Entendido"]);
+  assert.deepStrictEqual(quotaButtons, ["Ir a Perfiles y datos", "Entendido"]);
   findAll(region(), (el) => el.tagName === "BUTTON")[0].click();
   await flush();
   assert.strictEqual(Ludus.router.current(), "account", "the action goes to Account (download a copy)");
@@ -956,13 +956,13 @@ test("shell: nav clicks call the router, modified clicks are left to the browser
   assert.strictEqual(Ludus.router.current(), "progress");
   doc.getElementById("shell-brand").click();
   assert.strictEqual(Ludus.router.current(), "home");
-  // The "More" sheet on phones lists History, Settings and Account.
+  // The "More" sheet on phones lists the chess school, History, Settings and Profiles and data.
   const more = findAll(doc.body, byClass("sh-more"))[0];
   more.click();
   const sheet = findAll(doc.body, byClass("sheet")).pop();
   const items = findAll(sheet, byClass("sh-more-item"));
-  assert.deepStrictEqual(items.map((el) => text(el)), ["Historia", "Ajustes", "Cuenta"]);
-  items[1].click();
+  assert.deepStrictEqual(items.map((el) => text(el)), ["Escuela", "Historia", "Ajustes", "Perfiles y datos"]);
+  items[2].click();
   assert.strictEqual(Ludus.router.current(), "settings");
 });
 

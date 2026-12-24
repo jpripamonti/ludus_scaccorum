@@ -212,6 +212,7 @@ function open(env, params) {
 const nb = (env) => env.Ludus.Screens.notebook;
 const helpers = (env) => env.Ludus.Screens.notebook.helpers;
 const cardEls = (el) => all(el, ".notebook-card");
+const arrowColor = (el) => q(el, ".mb-arrow").style.props["--mb-c"];
 const startBtn = (el) => q(el, "#notebook-start");
 
 // ---------- pure ----------
@@ -228,8 +229,8 @@ test("text: es and en have the same keys and placeholders, none empty; the title
   assert.strictEqual(nb(env).titleKey, "notebook.title");
   assert.strictEqual(env.Ludus.i18n.t("notebook.title", null, "es"), "Cuaderno");
   assert.strictEqual(env.Ludus.i18n.t("notebook.title", null, "en"), "Notebook");
-  assert.ok(es["notebook.empty.body"].includes("te equivocás") && es["notebook.sub"].includes("jugás"), "voseo");
-  ["notebook.count", "notebook.next.count", "notebook.review.start", "notebook.due.label", "notebook.when.overdue", "notebook.weak.cards", "notebook.count.of", "notebook.boxes.cards"].forEach((key) => {
+  assert.ok(es["notebook.empty.body"].includes("te equivocás") && es["notebook.sub"].includes("dominás"), "voseo");
+  ["notebook.count", "notebook.next.count", "notebook.review.start", "notebook.due.label", "notebook.weak.cards", "notebook.count.of", "notebook.empty.days"].forEach((key) => {
     assert.ok(`${key}.one` in es && `${key}.one` in en, `${key} has a singular`);
   });
 });
@@ -261,7 +262,7 @@ test("when: the words come from the language of the screen", () => {
   assert.strictEqual(t("notebook.when.tomorrow"), "Mañana");
   env.Ludus.i18n.setLanguage("en", { persist: false });
   assert.strictEqual(env.Ludus.i18n.t("notebook.when.days", { n: 3 }), "In 3 days");
-  assert.strictEqual(env.Ludus.i18n.t("notebook.when.overdue.one"), "Overdue since yesterday");
+  assert.strictEqual(env.Ludus.i18n.t("notebook.when.due"), "Ready to review", "a late card is not a reproach");
 });
 
 test("summarize: counts, boxes and the next review of the cards not due yet", () => {
@@ -513,15 +514,16 @@ test("mount is idempotent and cheap: the heading is there before show(), the dat
   nb(env).mount(null);
 });
 
-test("empty notebook: an invitation with two ways to play and how it works; nothing else", () => {
+test("empty notebook: one sentence, the first position to play, your own games as the second way, and the intervals as a line", () => {
   const env = createEnv();
   open(env);
   assert.strictEqual(all(env.el, ".notebook-summary").length, 0);
   assert.strictEqual(all(env.el, ".notebook-card").length, 0);
-  assert.ok(text(env.el).includes("Tu cuaderno todavía está vacío"));
+  assert.ok(text(env.el).includes("Todavía no guardaste errores"));
   const buttons = all(env.el, "button").map((b) => text(b));
-  assert.ok(buttons.includes("Jugar partidas clásicas") && buttons.includes("Analizar tus partidas"), buttons.join("|"));
-  assert.strictEqual(all(env.el, ".notebook-step").length, 3);
+  assert.ok(buttons.includes("Jugar tu primera posición") && buttons.includes("Analizar tus partidas"), buttons.join("|"));
+  assert.strictEqual(all(env.el, ".btn-primary").length, 1, "one main action");
+  deepEq(all(env.el, ".notebook-day").map((d) => text(d)), ["Hoy", "1 día", "3 días", "7 días", "14 días", "30 días"]);
   assert.strictEqual(all(env.el, "h2").length >= 2, true);
   // The buttons lead where they say.
   let opened = null;
@@ -529,11 +531,20 @@ test("empty notebook: an invitation with two ways to play and how it works; noth
   const own = all(env.el, "button").find((b) => text(b) === "Analizar tus partidas");
   own.click();
   deepEq(opened, { mode: "solo" });
-  all(env.el, "button").find((b) => text(b) === "Jugar partidas clásicas").click();
-  assert.strictEqual(env.Ludus.router.current(), "classics", "the first button goes to the classics");
+  let started = 0;
+  env.Ludus.Screens.home = { startHero: () => { started += 1; } };
+  all(env.el, "button").find((b) => text(b) === "Jugar tu primera posición").click();
+  assert.strictEqual(started, 1, "it starts the position, it does not send to another screen");
+  // Someone who already played (and got everything right) is not offered a "first" position.
+  const played = createEnv();
+  played.Ludus.Profile.ensureActive();
+  assert.ok(played.Ludus.Profile.recordRound(round(played, FENS[0], { accuracy: 100, points: 10, qualityCode: "perfect", isBest: true, tags: [] })).ok);
+  open(played);
+  all(played.el, "button").find((b) => text(b) === "Jugar partidas clásicas").click();
+  assert.strictEqual(played.Ludus.router.current(), "classics");
 });
 
-test("summary: the numbers agree with Profile.notebook.counts, the action says how many it takes", () => {
+test("summary: today's session, the cleared ones and the folded chart agree with Profile.notebook.counts", () => {
   const env = createEnv();
   seedCards(env, 8);
   const cards = env.Ludus.Profile.notebook.list({});
@@ -543,18 +554,19 @@ test("summary: the numbers agree with Profile.notebook.counts, the action says h
   const counts = env.Ludus.Profile.notebook.counts(NOW);
   open(env);
   const el = env.el;
-  assert.strictEqual(text(q(el, ".notebook-due-count")), String(counts.due));
-  assert.strictEqual(text(q(el, ".notebook-due-label")), "para repasar ahora");
+  assert.strictEqual(text(q(el, ".notebook-due-count")), String(Math.min(counts.due, 10)));
+  assert.strictEqual(text(q(el, ".notebook-due-label")), "para hoy");
   assert.strictEqual(text(startBtn(el)), `Repasar ${Math.min(counts.due, 10)} ahora`);
-  const stats = all(el, ".notebook-stat").map((s) => text(q(s, ".notebook-stat-value")));
   const listed = env.Ludus.Profile.notebook.list({});
-  deepEq(stats, [String(counts.total), String(listed.filter((c) => c.box >= 3).length), String(counts.new)], "cards, cleared (box 3 or more), new");
+  assert.strictEqual(text(q(el, ".notebook-cleared-label")), `${listed.filter((c) => c.box >= 3).length} de ${counts.total} superadas`, "cleared: box 3 or more");
+  assert.ok(text(q(el, ".notebook-cleared")).includes("cada 7 días o más"), "it says what cleared means");
+  assert.strictEqual(q(el, ".notebook-how").hasAttribute("open"), false, "the method is folded");
   assert.strictEqual(all(el, ".notebook-boxes-svg .notebook-bar, .notebook-boxes-svg .notebook-bar-stub").length, 6);
   const rows = all(q(el, ".notebook-boxes"), "tbody tr");
   assert.strictEqual(rows.length, 6, "a text table for screen readers");
   deepEq(rows.map((r) => Number(text(all(r, "td")[0]))), counts.byBox);
   assert.strictEqual(all(el, ".notebook-card").length, Math.min(12, counts.total));
-  assert.ok(text(q(el, ".notebook-count")).startsWith(`${counts.total} tarjetas`));
+  assert.ok(text(q(el, ".notebook-count")).startsWith(`${counts.total} posiciones`));
 });
 
 test("Review N now: a review session of the due cards, in order, with the card ids and the references", () => {
@@ -597,7 +609,7 @@ test("the 5 / 10 / 20 picker changes the label and the session, is remembered, a
   size(5).click();
   assert.strictEqual(text(startBtn(env.el)), "Repasar 5 ahora");
   const note = q(env.el, ".notebook-due-note");
-  assert.strictEqual(Boolean(note) && text(note).includes("5 de las"), due > 5, "the note says the session takes fewer than are due");
+  assert.strictEqual(Boolean(note) && text(note).includes(`En total esperan ${due}`), due > 5, "the rest is said in small text when the session takes fewer than are due");
   assert.strictEqual(size(5).getAttribute("aria-pressed"), "true");
   assert.strictEqual(env.doc.activeElement.getAttribute("data-size"), "5", "the focus stays on the picker");
   startBtn(env.el).click();
@@ -626,9 +638,9 @@ test("nothing due: it says so, when the next card comes back, and offers to prac
   assert.ok(text(el).includes("Estás al día"));
   assert.strictEqual(all(el, ".notebook-due-count").length, 0);
   assert.ok(/Próximo repaso: Mañana · /.test(text(q(el, ".notebook-due-note"))), text(q(el, ".notebook-due-note")));
-  assert.ok(text(q(el, ".notebook-due-note")).includes("(2 tarjetas)"), "the two box-1 cards return the same day");
+  assert.ok(text(q(el, ".notebook-due-note")).includes("(2 posiciones)"), "the two box-1 cards return the same day");
   assert.strictEqual(text(startBtn(el)), "Practicar igual");
-  assert.ok(q(el, ".notebook-hint") && text(q(el, ".notebook-hint")).includes("sube de caja"));
+  assert.ok(q(el, ".notebook-hint") && text(q(el, ".notebook-hint")).includes("tarda más en volver"));
   startBtn(el).click();
   const call = env.calls[0];
   assert.strictEqual(call.kind, "review");
@@ -645,7 +657,7 @@ test("weak spots: the themes of the open cards, each trains only its own cards; 
   const items = all(env.el, ".notebook-weak-item");
   assert.strictEqual(items.length, 3);
   assert.strictEqual(text(q(items[0], ".notebook-weak-name")), "Pieza colgada", "the most repeated theme first");
-  assert.ok(text(q(items[0], ".notebook-weak-count")).startsWith("5 tarjetas · 5 sin superar"));
+  assert.ok(text(q(items[0], ".notebook-weak-count")).startsWith("5 posiciones · 5 sin superar"));
   assert.strictEqual(q(items[0], ".notebook-weak-train").getAttribute("aria-label"), "Entrenar este punto débil: Pieza colgada");
   q(items[0], ".notebook-weak-train").click();
   const call = env.calls[0];
@@ -681,7 +693,7 @@ test("theme without a lesson is a plain chip, not a button", () => {
   assert.ok(text(q(env.doc.body, ".notebook-concept-modal")).includes("Todavía no tenemos una lección"));
 });
 
-test("cards: board oriented to the side to move with the best-move arrow, origin, your move against the best, pips, next review", () => {
+test("cards: board oriented to the side to move, origin, your move, pips, next review; the answer of a due card is covered", () => {
   const env = createEnv();
   seedCards(env, 3, (i) => ({ source: i === 1 ? "classic" : "own", meta: i === 1 ? { players: "Morphy vs Duke", event: "Paris", year: 1858 } : { players: "Lucía vs Marta", year: 2026, moveNumber: 12 } }));
   open(env);
@@ -689,15 +701,23 @@ test("cards: board oriented to the side to move with the best-move arrow, origin
   assert.strictEqual(cards.length, 3);
   cards.forEach((card) => {
     assert.strictEqual(all(card, "svg.mini-board").length, 1);
-    assert.strictEqual(all(card, "svg.mini-board .mb-arrow").length, 1, "an arrow for the best move");
+    assert.strictEqual(all(card, "svg.mini-board .mb-arrow").length, 1, "an arrow for your move");
+    const stored = env.Ludus.Profile.notebook.get(card.getAttribute("data-card"));
+    assert.strictEqual(arrowColor(card), "var(--color-text-muted)", "not for the best one");
     assert.ok(all(card, ".notebook-pips").length === 1 && all(card, ".notebook-pip").length === 5);
     assert.strictEqual(q(card, ".notebook-pips").getAttribute("role"), "img");
-    assert.strictEqual(q(card, ".notebook-pips").getAttribute("aria-label"), "Tarjeta nueva");
-    assert.ok(q(card, ".notebook-san.is-best"));
+    assert.strictEqual(q(card, ".notebook-pips").getAttribute("aria-label"), "Nueva");
+    assert.strictEqual(all(card, ".notebook-san.is-best").length, 0, "the best move is not drawn");
+    const names = all(card, "[aria-label]").map((n) => n.getAttribute("aria-label")).join(" | ");
+    [stored.bestSan, env.Ludus.chess.localizeSan(stored.bestSan, "es"), env.Ludus.chess.spokenSan(stored.bestSan, "es")].forEach((move) => {
+      assert.ok(!names.includes(move), `an accessible name tells the answer: ${names}`);
+    });
+    assert.strictEqual(all(card, ".notebook-line").length, 0, "the stored lines are not even in the page");
+    assert.strictEqual(text(q(card, ".notebook-reveal")), "Ver respuesta");
     assert.ok(text(card).includes("Tu jugada") && text(card).includes("La mejor"));
-    assert.ok(text(card).includes("Para repasar"), "due");
+    assert.ok(text(card).includes("Lista para repasar"), "due");
     assert.ok(all(card, ".q-badge").length === 1, "the quality of your move");
-    assert.ok(text(card).includes("20% de precisión · 2 pts"), text(card));
+    assert.ok(text(card).includes("20% de precisión"), text(card));
     assert.strictEqual(q(card, "h3").hasAttribute("id"), true);
     assert.strictEqual(card.getAttribute("aria-labelledby"), q(card, "h3").getAttribute("id"));
   });
@@ -727,7 +747,9 @@ test("a card without a stored best move says it will be worked out; a card witho
   const card2 = cardEls(env2.el)[0];
   assert.ok(text(card2).includes("Un error tuyo"), text(card2));
   assert.ok(text(card2).includes("20% de precisión"));
-  assert.strictEqual(all(card2, ".notebook-san").length, 1, "only the best move is known");
+  assert.strictEqual(all(card2, ".notebook-san").length, 0, "your move is not known and the best one is covered");
+  q(card2, ".notebook-reveal").click();
+  assert.strictEqual(all(cardEls(env2.el)[0], ".notebook-san").length, 1, "only the best move is known");
 });
 
 test("filters and sort: status pills, text, theme, sort; the count reads 'x of y'; clearing brings everything back", () => {
@@ -740,17 +762,17 @@ test("filters and sort: status pills, text, theme, sort; the count reads 'x of y
   open(env);
   const el = env.el;
   const listCount = () => text(q(el, ".notebook-count"));
-  assert.strictEqual(listCount(), "8 tarjetas");
+  assert.strictEqual(listCount(), "8 posiciones");
   const status = (s) => q(el, `.notebook-status [data-status="${s}"]`);
   const counts = env.Ludus.Profile.notebook.counts(NOW);
   status("due").click();
-  assert.strictEqual(listCount(), `${counts.due} de 8 tarjetas`);
+  assert.strictEqual(listCount(), `${counts.due} de 8 posiciones`);
   assert.strictEqual(status("due").getAttribute("aria-pressed"), "true");
   assert.strictEqual(status("all").getAttribute("aria-pressed"), "false");
   status("cleared").click();
   assert.strictEqual(cardEls(el).length, all(el, ".notebook-card.is-cleared").length, "only cleared cards");
   status("new").click();
-  assert.ok(cardEls(el).every((c) => text(c).includes("Tarjeta nueva")));
+  assert.ok(cardEls(el).every((c) => text(c).includes("Nueva")));
   status("all").click();
   // text
   const search = q(el, "#notebook-search");
@@ -780,7 +802,7 @@ test("filters and sort: status pills, text, theme, sort; the count reads 'x of y
   assert.strictEqual(cardEls(el).length, 8);
   pick("notebook-f-quality", "interesting");
   assert.strictEqual(all(el, ".notebook-card").length, 0);
-  assert.ok(text(q(el, ".notebook-list-empty")).includes("Ninguna tarjeta coincide"));
+  assert.ok(text(q(el, ".notebook-list-empty")).includes("Ninguna posición coincide"));
   // clear
   const clear = all(el, "button").find((b) => text(b) === "Limpiar filtros" && !b.hasAttribute("hidden"));
   assert.ok(clear);
@@ -880,6 +902,16 @@ test("the screen's search: type the move as it is drawn (Spanish letters) or as 
   const withPiece = cards.filter((c) => /^[NBRQK]/.test(c.bestSan));
   assert.ok(withPiece.length >= 1, "the fixtures have a piece move");
   const target = withPiece[0];
+  // The answer is covered: searching for it must not point at the card. Once shown, it is found.
+  const hiddenSearch = q(env.el, "#notebook-search");
+  hiddenSearch.value = target.bestSan.replace(/[+#]/g, "");
+  hiddenSearch.dispatch("input");
+  env.advance(200);
+  assert.ok(!cardEls(env.el).some((c) => c.getAttribute("data-card") === target.id), "the search does not tell the covered answer");
+  hiddenSearch.value = "";
+  hiddenSearch.dispatch("input");
+  env.advance(200);
+  q(cardEls(env.el).find((c) => c.getAttribute("data-card") === target.id), ".notebook-reveal").click();
   const spanish = env.Ludus.chess.localizeSan(target.bestSan, "es");
   assert.notStrictEqual(spanish, target.bestSan, "the letters differ");
   const search = q(env.el, "#notebook-search");
@@ -911,8 +943,10 @@ test("every move on a card is drawn through the notation setting and said in wor
   open(env);
   const card = cardEls(env.el)[0];
   const fromCard = env.Ludus.Profile.notebook.list({ sort: "due", now: NOW }).find((c) => c.id === card.getAttribute("data-card"));
-  const mine = all(card, ".notebook-san").find((node) => !node.classList.contains("is-best"));
-  const best = q(card, ".notebook-san.is-best");
+  q(card, ".notebook-reveal").click();
+  const shown = cardEls(env.el)[0];
+  const mine = all(shown, ".notebook-san").find((node) => !node.classList.contains("is-best"));
+  const best = q(shown, ".notebook-san.is-best");
   assert.ok(mine && best);
   const drawn = q(best, '[aria-hidden="true"]');
   const spoken = q(best, ".sr-only");
@@ -926,7 +960,7 @@ test("every move on a card is drawn through the notation setting and said in wor
   assert.strictEqual(text(q(bestEn, '[aria-hidden="true"]')), fromCard.bestSan, "English page: the stored letters");
   assert.strictEqual(text(q(bestEn, ".sr-only")), env.Ludus.chess.spokenSan(fromCard.bestSan, "en"));
   // The stored lines: the first move of each is drawn and said the same way, whole lines included.
-  const toggle = q(cardEls(env.el)[0], ".notebook-lines-toggle");
+  const toggle = q(cardEls(env.el)[0], ".notebook-toggle");
   toggle.click();
   const pv = q(cardEls(env.el)[0], ".notebook-line-pv");
   assert.ok(pv && q(pv, '[aria-hidden="true"]') && q(pv, ".sr-only"), "a line has a drawn form and a spoken one");
@@ -940,7 +974,7 @@ test("every move on a card is drawn through the notation setting and said in wor
   assert.ok(text(line).startsWith("Jugada de ejemplo: "), text(line));
 });
 
-test("plurals: a notebook of one card says '0 of 1 card', and the box table names the cards it counts (PB-7)", () => {
+test("plurals: a notebook of one card says '0 of 1 position', and the chart's table names each interval (PB-7)", () => {
   const env = createEnv();
   seedCards(env, 1);
   open(env);
@@ -948,10 +982,10 @@ test("plurals: a notebook of one card says '0 of 1 card', and the box table name
   search.value = "zzzz";
   search.dispatch("input");
   env.advance(200);
-  assert.strictEqual(text(q(env.el, ".notebook-count")), "0 de 1 tarjeta", "no '1 tarjetas'");
+  assert.strictEqual(text(q(env.el, ".notebook-count")), "0 de 1 posición", "no '1 posiciones'");
   env.Ludus.i18n.setLanguage("en", { persist: false });
   nb(env).render();
-  assert.strictEqual(text(q(env.el, ".notebook-count")), "0 of 1 card");
+  assert.strictEqual(text(q(env.el, ".notebook-count")), "0 of 1 position");
   // Several cards keep the plural noun, and the singular of a count of one is not a plural.
   const many = createEnv();
   seedCards(many, 3);
@@ -960,24 +994,23 @@ test("plurals: a notebook of one card says '0 of 1 card', and the box table name
   s2.value = "zzzz";
   s2.dispatch("input");
   many.advance(200);
-  assert.strictEqual(text(q(many.el, ".notebook-count")), "0 de 3 tarjetas");
+  assert.strictEqual(text(q(many.el, ".notebook-count")), "0 de 3 posiciones");
   const rows = all(many.el, ".notebook-boxes table tbody th").map((th) => text(th));
-  assert.strictEqual(rows[0], "Caja 0, tarjetas nuevas: 3");
-  assert.strictEqual(rows[1], "Caja 1: 0 tarjetas, vuelve cada día");
+  assert.strictEqual(rows[0], "Nuevas, todavía sin repasar");
+  assert.strictEqual(rows[1], "Vuelven cada día");
   const one = createEnv();
   seedCards(one, 1);
   one.Ludus.i18n.setLanguage("en", { persist: false });
   open(one);
   const oneRows = all(one.el, ".notebook-boxes table tbody th").map((th) => text(th));
-  assert.strictEqual(oneRows[0], "Box 0, new cards: 1");
-  assert.strictEqual(oneRows[2], "Box 2: 0 cards, comes back every 3 days");
-  assert.strictEqual(many.Ludus.i18n.t("notebook.boxes.cards", { n: 4 }), "4 tarjetas");
-  assert.strictEqual(many.Ludus.i18n.t("notebook.boxes.cards.one"), "1 tarjeta");
+  assert.strictEqual(oneRows[0], "New, not reviewed yet");
+  assert.strictEqual(oneRows[2], "Back every 3 days");
 });
 
-test("terminology: American spelling in English, no tuteo in Spanish (PB-7)", () => {
+test("terminology: American spelling in English, no tuteo in Spanish (PB-7); positions, not cards or boxes", () => {
   const env = createEnv();
   const { es, en } = nb(env).TEXT;
+  Object.keys(es).forEach((key) => assert.ok(!/tarjeta|\bcajas?\b/i.test(es[key]) && !/\b(cards?|box(es)?)\b/i.test(en[key]), `${key}: "${es[key]}" / "${en[key]}"`));
   const british = /\b(practis\w*|analys\w*|colour\w*|favour\w*|centre\w*|defence|licence|organis\w*|recognis\w*|catalogue)\b/i;
   Object.keys(en).forEach((key) => assert.ok(!british.test(en[key]), `${key}: British spelling in "${en[key]}"`));
   // Second person singular imperatives and verbs of the tú register ("vuelve" is third person here: the card comes back).
@@ -1005,16 +1038,16 @@ test("show more: 12 at a time, the focus goes to the first new card", () => {
   q(env.el, ".notebook-more-btn").click();
   assert.strictEqual(cardEls(env.el).length, 30);
   assert.strictEqual(q(env.el, ".notebook-more-btn"), null);
-  assert.strictEqual(text(q(env.el, ".notebook-count")), "30 tarjetas");
+  assert.strictEqual(text(q(env.el, ".notebook-count")), "30 posiciones");
 });
 
-test("stored lines: the toggle shows the engine lines and the history; aria-expanded follows", () => {
+test("details: the toggle shows the history, and the engine lines once the answer is shown; aria-expanded follows", () => {
   const env = createEnv();
   const cards = seedCards(env, 2);
   passCard(env, cards[0], NOW - DAY * 2);
   open(env);
   const card = cardEls(env.el).find((c) => c.getAttribute("data-card") === cards[0].id);
-  const toggle = q(card, ".notebook-lines-toggle");
+  const toggle = q(card, ".notebook-toggle");
   const panel = q(card, ".notebook-panel");
   assert.strictEqual(toggle.getAttribute("aria-expanded"), "false");
   assert.strictEqual(panel.hasAttribute("hidden"), true);
@@ -1022,22 +1055,67 @@ test("stored lines: the toggle shows the engine lines and the history; aria-expa
   toggle.click();
   assert.strictEqual(toggle.getAttribute("aria-expanded"), "true");
   assert.strictEqual(panel.hasAttribute("hidden"), false);
-  assert.strictEqual(text(q(toggle, ".btn-label")), "Líneas", "the label is stable, aria-expanded says the state");
-  assert.strictEqual(all(panel, ".notebook-line").length, 3);
-  assert.strictEqual(text(q(panel, ".notebook-line-eval")), "+1,20", "pawn units with the decimal comma of the language");
+  assert.strictEqual(text(q(toggle, ".btn-label")), "Detalles", "the label is stable, aria-expanded says the state");
+  assert.strictEqual(all(panel, ".notebook-line").length, 0, "the card is due: the lines would tell the answer");
   assert.strictEqual(all(panel, ".notebook-history-item").length, 2, "the creation and the review");
   assert.ok(text(panel).includes("Aprobado") && text(panel).includes("Fallado"));
   // it survives a redraw of the list
   q(env.el, "#notebook-sort").value = "recent";
   q(env.el, "#notebook-sort").dispatch("change");
   const again = cardEls(env.el).find((c) => c.getAttribute("data-card") === cards[0].id);
-  assert.strictEqual(q(again, ".notebook-lines-toggle").getAttribute("aria-expanded"), "true");
+  assert.strictEqual(q(again, ".notebook-toggle").getAttribute("aria-expanded"), "true");
+  // the answer shown: the best move, its arrow and the lines, and the focus on the move
+  q(again, ".notebook-reveal").click();
+  const open1 = cardEls(env.el).find((c) => c.getAttribute("data-card") === cards[0].id);
+  assert.strictEqual(all(open1, ".notebook-reveal").length, 0);
+  assert.strictEqual(arrowColor(open1), "var(--color-perfect)");
+  assert.strictEqual(all(open1, ".notebook-line").length, 3);
+  assert.strictEqual(text(q(open1, ".notebook-line-eval")), "+1,20", "pawn units with the decimal comma of the language");
+  assert.ok(env.doc.activeElement === q(open1, ".notebook-move.is-best .notebook-move-value"), "the focus is not lost with the button");
+  assert.strictEqual(all(env.el, ".notebook-reveal").length, 1, "only that card");
+  // leaving the screen covers it again
+  env.Ludus.router.show("home");
+  env.Ludus.router.show("notebook");
+  assert.strictEqual(all(env.el, ".notebook-reveal").length, 2);
   // a card without lines says so
   const env2 = createEnv();
   seedCards(env2, 1, () => ({ lines: [], bestUci: null, bestSan: "" }));
   open(env2);
-  q(env2.el, ".notebook-lines-toggle").click();
+  q(env2.el, ".notebook-toggle").click();
   assert.ok(text(q(env2.el, ".notebook-panel")).includes("Todavía no hay líneas guardadas"));
+});
+
+test("a card that is not due yet shows its answer: the best move, its arrow and the lines", () => {
+  const env = createEnv();
+  const cards = seedCards(env, 1);
+  passCard(env, cards[0], NOW - 3600000);
+  open(env);
+  const card = cardEls(env.el)[0];
+  assert.strictEqual(all(card, ".notebook-reveal").length, 0);
+  assert.strictEqual(arrowColor(card), "var(--color-perfect)");
+  assert.ok(q(card, ".notebook-san.is-best"));
+  assert.strictEqual(all(card, ".notebook-line").length, 3);
+  assert.strictEqual(q(card, ".notebook-pips").getAttribute("aria-label"), "Vuelve cada día");
+  const h = helpers(env);
+  assert.strictEqual(h.hidesAnswer({ box: 0, reviews: 0, due: NOW + DAY }, NOW), true, "a new card is covered even before its date");
+});
+
+test("once today's session is done, the rest is a choice, not a debt", () => {
+  const env = createEnv();
+  const cards = seedCards(env, 8);
+  cards.slice(0, 5).forEach((card, i) => passCard(env, card, NOW - 60000 - i));
+  env.storageMap.set("ludus.notebook.prefs.v1", JSON.stringify({ v: 1, size: 5, sort: "due" }));
+  open(env);
+  assert.strictEqual(helpers(env).reviewedToday(env.Ludus.Profile.notebook.list({}), NOW), 5);
+  assert.strictEqual(text(q(env.el, ".notebook-due-figure")), "3 más, si querés seguir");
+});
+
+test("trainTag works from another screen: it reads the cards itself", () => {
+  const env = createEnv();
+  seedCards(env, 3, (i) => ({ tags: i < 2 ? ["fork_available"] : ["hangs_piece"] }));
+  nb(env).trainTag("fork_available");
+  assert.strictEqual(env.calls.length, 1);
+  assert.strictEqual(env.calls[0].positions.length, 2);
 });
 
 test("review one card: a session of that card only", () => {
@@ -1047,10 +1125,10 @@ test("review one card: a session of that card only", () => {
   const card = cardEls(env.el).find((c) => c.getAttribute("data-card") === cards[1].id);
   const button = q(card, ".notebook-action");
   assert.ok(text(button).includes("Repasar esta"));
-  assert.ok(button.getAttribute("aria-label").startsWith("Repasar esta tarjeta: "));
+  assert.ok(button.getAttribute("aria-label").startsWith("Repasar esta posición: "));
   button.click();
   const call = env.calls[0];
-  assert.strictEqual(call.title, "Repaso de una tarjeta");
+  assert.strictEqual(call.title, "Repaso de una posición");
   assert.strictEqual(call.positions.length, 1);
   assert.strictEqual(call.positions[0].cardId, cards[1].id);
   assert.strictEqual(call.positions[0].fen, cards[1].fen);
@@ -1062,25 +1140,25 @@ test("remove: asks first; cancel keeps it, confirm deletes it, says so and keeps
   open(env);
   const target = cardEls(env.el).find((c) => c.getAttribute("data-card") === cards[0].id);
   const remove = q(target, ".notebook-remove");
-  assert.ok(remove.getAttribute("aria-label").startsWith("Quitar la tarjeta: "));
+  assert.ok(remove.getAttribute("aria-label").startsWith("Quitar la posición: "));
   remove.click();
   await Promise.resolve();
   let dialog = q(env.doc.body, ".modal");
   assert.ok(dialog, "a confirmation dialog");
   assert.strictEqual(dialog.getAttribute("role"), "alertdialog");
-  assert.ok(text(dialog).includes("¿Quitar esta tarjeta?"));
+  assert.ok(text(dialog).includes("¿Quitar esta posición?"));
   all(dialog, "button").find((b) => text(b) === "Cancelar").click();
   await new Promise((resolve) => setImmediate(resolve));
   assert.strictEqual(env.Ludus.Profile.notebook.list({}).length, 3, "cancel keeps the card");
   cardEls(env.el).find((c) => c.getAttribute("data-card") === cards[0].id).querySelector(".notebook-remove").click();
   await Promise.resolve();
   dialog = all(env.doc.body, ".modal").pop();
-  all(dialog, "button").find((b) => text(b) === "Quitar tarjeta").click();
+  all(dialog, "button").find((b) => text(b) === "Quitar posición").click();
   await new Promise((resolve) => setImmediate(resolve));
   assert.strictEqual(env.Ludus.Profile.notebook.get(cards[0].id), null, "removed from the profile");
   env.advance(10);
   assert.strictEqual(cardEls(env.el).length, 2, "and from the list");
-  assert.ok(all(env.doc.body, ".toast").some((t) => text(t).includes("Tarjeta quitada")), "a toast says so");
+  assert.ok(all(env.doc.body, ".toast").some((t) => text(t).includes("Posición quitada")), "a toast says so");
   // QA A11Y-020: the focus lands on the card now at that place in the list (visible, in the thick of the list), not on the heading above it.
   const left = cardEls(env.el);
   const focusedId = env.doc.activeElement && env.doc.activeElement.getAttribute("id");
@@ -1090,21 +1168,21 @@ test("remove: asks first; cancel keeps it, confirm deletes it, says so and keeps
   const lastCard = cardEls(env.el).find((c) => c.getAttribute("data-card") === order[order.length - 1]);
   q(lastCard, ".notebook-remove").click();
   await Promise.resolve();
-  all(all(env.doc.body, ".modal").pop(), "button").find((b) => text(b) === "Quitar tarjeta").click();
+  all(all(env.doc.body, ".modal").pop(), "button").find((b) => text(b) === "Quitar posición").click();
   await new Promise((resolve) => setImmediate(resolve));
   env.advance(10);
   assert.strictEqual(env.doc.activeElement && env.doc.activeElement.getAttribute("id"), `notebook-card-${order[0]}`, "the last card was removed: the new last one has the focus");
   assert.ok(all(target.ownerDocument.body, "button").length > 0);
 });
 
-test("the Lines button of every card names its card (QA A11Y-020)", () => {
+test("the Details button of every card names its card (QA A11Y-020)", () => {
   const env = createEnv();
   seedCards(env, 3);
   open(env);
-  const names = all(env.el, ".notebook-lines-toggle").map((b) => b.getAttribute("aria-label"));
+  const names = all(env.el, ".notebook-toggle").map((b) => b.getAttribute("aria-label"));
   assert.strictEqual(names.length, 3);
   assert.strictEqual(new Set(names).size, 3, "three different names");
-  assert.ok(names.every((name) => name.startsWith("Líneas")), "they still start with the visible word");
+  assert.ok(names.every((name) => name.startsWith("Detalles")), "they still start with the visible word");
 });
 
 test("a failing game core never breaks the screen: an error toast, the buttons work again", async () => {
@@ -1234,7 +1312,8 @@ test("degrading: without Profile, kit, Insights, Concepts, Scoring or the game c
     const noScoring = createEnv({ skip: ["js/scoring.js"] });
     seedCards(noScoring, 1);
     open(noScoring);
-    q(noScoring.el, ".notebook-lines-toggle").click();
+    q(noScoring.el, ".notebook-toggle").click();
+    q(noScoring.el, ".notebook-reveal").click();
     assert.strictEqual(all(noScoring.el, ".notebook-line").length, 3);
 
     const noGame = createEnv();

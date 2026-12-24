@@ -76,7 +76,7 @@ assert.strictEqual(tagLabelKey("no_such_tag"), "insight.tag.other", "unknown tag
 
   const worst = {
     san: "Qa1xb2#", best: "Qa1xb2#", reply: "Qa1xb2#", piece: "N", target: "N", slider: "B", pinned: "N", front: "Q",
-    behind: "R", sq: "h8", sq2: "h8", file: "h", n: 12, why: "outnumbered",
+    behind: "R", by: "N", next: "Qa1xb2#", sq: "h8", sq2: "h8", file: "h", n: 12, why: "outnumbered",
     targets: [{ p: "R", sq: "a8" }, { p: "K", sq: "e8" }, { p: "Q", sq: "d8" }],
   };
   const notMessages = /^insight\.(piece|pieceDef|fmt|why|tag)\./;
@@ -88,6 +88,8 @@ assert.strictEqual(tagLabelKey("no_such_tag"), "insight.tag.other", "unknown tag
     "insight.pin", "insight.discovered", "insight.outpost", "insight.open_file", "insight.open_file.seventh",
     // what the engine's own line shows (the wording already says "line"), and what the tool could not find
     "insight.slower_mate", "insight.no_clear_reason", "insight.no_clear_reason.big"]);
+  // Praise is only given for what the board or the engine's line shows, so it is stated plainly.
+  const isFact = (key) => FACTS.has(key) || key.startsWith("insight.good.");
   let rendered = 0;
   ["es", "en"].forEach((lang) => {
     Object.keys(STRINGS[lang]).filter((key) => !notMessages.test(key)).forEach((key) => {
@@ -95,7 +97,7 @@ assert.strictEqual(tagLabelKey("no_such_tag"), "insight.tag.other", "unknown tag
       rendered += 1;
       assert.ok(out.length <= 140, `${lang} ${key} is ${out.length} chars: ${out}`);
       assert.ok(!/[{}]/.test(out), `${lang} ${key} has an unfilled placeholder: ${out}`);
-      if (!FACTS.has(key)) assert.ok(HEDGES.test(STRINGS[lang][key]), `${lang} ${key} should be hedged: ${STRINGS[lang][key]}`);
+      if (!isFact(key)) assert.ok(HEDGES.test(STRINGS[lang][key]), `${lang} ${key} should be hedged: ${STRINGS[lang][key]}`);
     });
   });
   assert.ok(rendered >= 80, "both languages were rendered for every message key");
@@ -437,13 +439,88 @@ assert.deepStrictEqual(positionFeatures("4k3/8/8/8/8/8/8/R3K3 w - - 0 1").materi
   assert.ok(trade.conceptIds.includes("trade_when_ahead"));
 }
 
+// ---------- analyzeChoice: why a good move is good ----------
+
+{
+  const { GOOD_TAGS } = Insights;
+  GOOD_TAGS.forEach((tag) => {
+    assert.ok(!TAGS.includes(tag), `${tag} labels a reason, it is not a mistake theme`);
+    ["es", "en"].forEach((lang) => assert.notStrictEqual(i18n.t(tagLabelKey(tag), null, lang), i18n.t("insight.tag.other", null, lang), `${tag} has a ${lang} label`));
+  });
+
+  // The person played the first move of the engine's line, which is the best one.
+  const praise = (fen, pv, score) => {
+    const result = analyzeChoice({ fen, userUci: pv[0], bestUci: pv[0], assessment: { isBest: true }, lines: [{ uci: pv[0], score, pv }] });
+    assert.ok(!result.error, result.error);
+    assert.strictEqual(result.verdict, "same");
+    assert.deepStrictEqual([result.tags, result.conceptIds], [[], []], "a good move never counts as a weak theme");
+    assert.ok(result.messages.length <= 2, "two reasons at most");
+    return result;
+  };
+  const keys = (result) => result.messages.map((entry) => entry.key.replace("insight.good.", ""));
+  const read = (result, lang) => renderMessages(result.messages, lang);
+
+  // Morphy's queen sacrifice against Paulsen: which piece, who can take it and what comes next.
+  const queen = praise("4r1k1/p1pb1ppp/Qbp1r3/8/1P6/2Pq1B2/R2P1PPP/2B2RK1 b - - 0 17", ["d3f3", "g2f3", "e6g6", "g1h1", "d7h3"], 240);
+  assert.strictEqual(read(queen, "es")[0], "Entregás la dama de f3: el peón de g2 puede capturar. Si gxf3, el motor sigue con Tg6+.");
+  assert.strictEqual(read(queen, "en")[0], "You give up the queen on f3: the pawn on g2 can take it. After gxf3, the engine continues Rg6+.");
+
+  // Fischer's 17...Be6: the queen was already attacked and stays there; the engine declines it.
+  const left = praise("r3r1k1/pp3pbp/1qp3p1/2B5/2BP2b1/Q1n2N2/P4PPP/3R1K1R b - - 3 17", ["g4e6", "a3c3", "b6c5", "d4c5", "g7c3", "c4e6"], 183);
+  assert.deepStrictEqual(keys(left), ["left.declined", "threat"]);
+  assert.strictEqual(read(left, "en")[0], "You leave the queen on b6, where the bishop on c5 can take it, but the engine prefers Qxc3.");
+
+  // A piece given away in a lost position is not an offer.
+  const HANGS = "4k3/8/p7/8/8/2N5/8/4K3 w - - 0 1";
+  assert.deepStrictEqual(keys(praise(HANGS, ["c3b5", "a6b5"], -400)), []);
+
+  // Mates: the engine's score gives the length.
+  assert.deepStrictEqual(keys(praise("5r1k/6pp/7N/8/8/8/Q7/K7 w - - 0 1", ["a2g8", "f8g8", "h6f7"], 98000)), ["mate.forced", "offer.taken"]);
+
+  // Threats: mate next move, or a piece that was not in danger before.
+  const mateNext = praise("6k1/5ppp/8/8/8/8/5PPP/1R4K1 b - - 0 1", ["h7h6"], 0);
+  assert.deepStrictEqual(keys(mateNext), ["defense.mate"], "the pawn move stops the mate on b8");
+  assert.ok(/Rb8#/.test(read(mateNext, "en")[0]) && /Tb8#/.test(read(mateNext, "es")[0]));
+  const threat = praise("6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1", ["a1b1"], 300);
+  assert.ok(keys(threat).includes("threat.mate"), "Rb1 threatens Rb8#");
+  assert.deepStrictEqual(keys(praise("4k3/8/8/3n4/8/8/8/R3K3 w - - 0 1", ["a1a5"], 200)), ["threat"]);
+
+  // Captures, defences, checks, promotions, the only move.
+  assert.deepStrictEqual(keys(praise("4k3/8/8/3b4/8/8/8/3RK3 w - - 0 1", ["d1d5", "e8e7", "e1f2"], 500)), ["capture.free"]);
+  assert.deepStrictEqual(keys(praise("4k3/8/8/8/8/1n6/8/R3K3 w - - 0 1", ["a1a8"], 300)), ["check.few"], "nothing is said about the rook while the check hides the attack");
+  assert.ok(keys(praise("4k3/8/8/8/8/1n6/8/R3K3 w - - 0 1", ["a1a7"], 300)).includes("defense.moved"));
+  assert.ok(keys(praise("8/P6k/8/8/8/8/8/K7 w - - 0 1", ["a7a8q"], 900)).includes("promotion"));
+  assert.deepStrictEqual(keys(praise("k7/8/8/8/8/8/1r6/K7 w - - 0 1", ["a1b2"], 0)), ["only"]);
+
+  // Nothing to verify, nothing said.
+  assert.deepStrictEqual(praise("4k3/7p/8/8/8/8/7P/4K3 w - - 0 1", ["h2h3"], 0).messages, []);
+
+  // The seventh rank only "attacks pawns" when there is one to attack.
+  assert.ok(!praise("8/b4k2/8/1R5p/5P2/3qP1P1/4NK2/8 w - - 0 1", ["b5b7", "f7g8", "b7a7"], 20).messages.some((entry) => entry.key === "insight.open_file.seventh"));
+
+  // A move as good as the best: "solid" first, then one reason from its own line.
+  const FREE = "4k3/8/8/3b4/8/8/8/3RK3 w - - 0 1";
+  const solid = analyzeChoice({ fen: FREE, userUci: "d1d5", bestUci: "e1e2", assessment: { isBest: true }, lines: [line("d1d5", "e8e7", "e1f2")] });
+  assert.deepStrictEqual(solid.messages.map((entry) => entry.key), ["insight.solid", "insight.good.capture.free"]);
+  assert.deepStrictEqual(solid.tags, ["solid"]);
+
+  // Every classic position: never an error, and most best moves get a reason.
+  const positions = globalThis.Ludus.ClassicsData.games.flatMap((game) => game.positions);
+  const explained = positions.filter((position) => {
+    const best = position.lines[0];
+    return praise(position.fen, best.pv, best.score).messages.length > 0;
+  }).length;
+  assert.ok(explained >= positions.length * 0.65, `${explained} of ${positions.length} best moves get a reason`);
+  console.log(`  (a reason for ${explained} of the ${positions.length} best moves of the classics)`);
+}
+
 // ---------- analyzeChoice: verdicts ----------
 
 {
-  // A perfect answer: no tags and no messages, even in a rich tactical position.
+  // A perfect answer: no tags (nothing went wrong), only the reason why it is good.
   const perfect = analyzeChoice({ fen: "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1", userUci: "a1a8", bestUci: "a1a8", assessment: { isBest: true } });
   assert.deepStrictEqual(perfect.tags, []);
-  assert.deepStrictEqual(perfect.messages, []);
+  assert.deepStrictEqual(perfect.messages.map((entry) => entry.key), ["insight.good.mate"]);
   assert.deepStrictEqual(perfect.conceptIds, []);
   assert.strictEqual(perfect.verdict, "same");
   assert.strictEqual(perfect.features.best.mate, true, "the caller can still read the features of the best move");

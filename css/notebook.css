@@ -5,9 +5,10 @@
    decorations live here. Tokens come from styles.css, none is redefined.
 
    Layout
-     phone      one column: heading, summary (figure, action, stats, box chart), weak spots as a strip that
-                scrolls sideways, filters, one card per row (board 112px beside the text)
-     tablet     the summary in two columns, cards in one or two columns (board 148px)
+     phone      one column: summary (figure, action, how many are cleared), weak spots as a strip that scrolls
+                sideways, filters, one compact row per card (board 96px, title, your move, when it comes back)
+                that a tap opens
+     tablet     cards in one or two columns with their actions in view (board 148px)
      desktop    summary in two columns, weak spots as one row, cards in two columns
    ========================================================================== */
 
@@ -19,11 +20,6 @@
 
 /* ── Header ── */
 .notebook-head { max-width: 48rem; }
-.notebook-title {
-  font-size: clamp(2.1rem, 1.5rem + 2.6vw, 3.4rem);
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-}
 .notebook-title:focus { outline: none; }
 .notebook-sub { margin-top: var(--space-3); max-width: 58ch; line-height: 1.55; text-wrap: pretty; }
 .notebook-unavailable {
@@ -71,7 +67,7 @@
   letter-spacing: -0.03em;
   color: var(--color-accent);
 }
-.notebook-due-label { font-size: var(--text-lg); font-weight: 600; color: var(--color-text); }
+.notebook-due-label { font-size: var(--text-lg); font-weight: 650; color: var(--color-text); }
 .notebook-due-note { margin: 0; color: var(--color-text-muted); font-size: var(--text-base); line-height: var(--lh-normal); }
 .notebook-clear-title {
   display: flex;
@@ -100,43 +96,25 @@
   margin-top: var(--space-2);
 }
 .notebook-start { min-width: 15rem; }
-.notebook-hint { margin: 0; max-width: 46ch; color: var(--color-text-muted); font-size: var(--text-sm); line-height: var(--lh-normal); }
+.notebook-hint { margin: 0; max-width: 60ch; color: var(--color-text-muted); font-size: var(--text-sm); line-height: var(--lh-normal); }
 
 /* The label wraps above the control when they do not fit side by side (a 320px phone, or a larger text size): the "20" of
    5 / 10 / 20 was cut off there (QA VIS-009). */
 .notebook-size { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
-.notebook-size-label { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
+.notebook-size-label { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 650; }
 .notebook-size-seg > button { min-width: 3.2rem; padding: 0 var(--space-3); }
 
 .is-starting .notebook-start,
 .is-starting .notebook-weak-train,
 .is-starting .notebook-action { pointer-events: none; }
 
-.notebook-side-panel { display: grid; gap: var(--space-5); min-width: 0; }
-.notebook-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-xl);
-  background: rgba(18, 21, 28, 0.05);
-}
-.notebook-stat {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  min-width: 0;
-  padding: var(--space-4);
-}
-.notebook-stat + .notebook-stat { border-left: 1px solid var(--color-hairline); }
-.notebook-stat-value { font-family: var(--font-ui); font-size: var(--text-3xl); font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; }
-.notebook-stat.is-gold .notebook-stat-value { color: var(--color-accent); }
-.notebook-stat-label { color: var(--color-text); font-size: var(--text-sm); font-weight: 650; }
-.notebook-stat-hint { color: var(--color-text-muted); font-size: var(--text-xs); line-height: var(--lh-snug); }
+/* How many are cleared, and the review method folded under it. */
+.notebook-side-panel { display: grid; gap: var(--space-3); align-content: start; min-width: 0; padding-left: var(--space-7); border-left: 1px solid var(--color-hairline); }
+.notebook-cleared { display: grid; gap: var(--space-2); }
+.notebook-cleared-label { margin: 0; font-size: var(--text-lg); font-weight: 650; font-variant-numeric: tabular-nums; }
+.notebook-how-body { display: grid; gap: var(--space-3); padding-top: var(--space-2); }
 
-/* ── Box chart (hand written SVG: thin bars from one baseline, hairline axis, values on the caps) ── */
+/* ── Interval chart (hand written SVG: thin bars from one baseline, hairline axis, values on the caps) ── */
 .notebook-boxes { display: grid; gap: var(--space-2); margin: 0; min-width: 0; }
 .notebook-boxes-title { font-size: var(--text-sm); font-weight: 650; letter-spacing: 0.02em; color: var(--color-text); }
 .notebook-boxes-svg { display: block; width: 100%; max-width: 30rem; height: auto; overflow: visible; }
@@ -145,8 +123,8 @@
 .notebook-bar-stub { fill: var(--color-surface-4); }
 .notebook-bar-axis { stroke: var(--color-hairline-strong); stroke-width: 1; }
 .notebook-bar-value { fill: var(--color-text); font: 700 12px var(--font-ui); font-variant-numeric: tabular-nums; }
-.notebook-bar-label { fill: var(--color-text-muted); font: 500 11px var(--font-ui); }
-.notebook-boxes-caption { margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); line-height: var(--lh-snug); }
+.notebook-bar-label { fill: var(--color-text-muted); font: 400 11px var(--font-ui); }
+.notebook-boxes-caption { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: var(--lh-snug); }
 
 /* ── Weak spots ── */
 .notebook-weak { display: grid; gap: var(--space-4); min-width: 0; }
@@ -181,7 +159,7 @@
 /* ── Toolbar ── */
 .notebook-list { display: grid; gap: var(--space-4); min-width: 0; }
 .notebook-list-head { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-2) var(--space-4); }
-.notebook-count { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.notebook-count { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 650; font-variant-numeric: tabular-nums; }
 .notebook-tools { display: grid; gap: var(--space-3); min-width: 0; }
 .notebook-tools-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); gap: var(--space-3); align-items: end; }
 .notebook-field { min-width: 0; }
@@ -209,8 +187,10 @@
 }
 .notebook-status > [aria-pressed="true"] .notebook-status-n { background: rgba(29, 63, 208, 0.18); color: var(--color-accent); }
 
-.notebook-more { min-width: 0; }
-.notebook-more-summary {
+.notebook-more,
+.notebook-how { min-width: 0; }
+.notebook-more-summary,
+.notebook-how-summary {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -219,14 +199,18 @@
   border-radius: var(--radius-md);
   color: var(--color-text-muted);
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
   list-style: none;
 }
-.notebook-more-summary::-webkit-details-marker { display: none; }
-.notebook-more-summary:hover { color: var(--color-text); }
-.notebook-more-summary .ui-icon { transition: transform var(--dur-2) var(--ease-out); }
-.notebook-more[open] .notebook-more-summary .ui-icon { transform: rotate(180deg); }
+.notebook-more-summary::-webkit-details-marker,
+.notebook-how-summary::-webkit-details-marker { display: none; }
+.notebook-more-summary:hover,
+.notebook-how-summary:hover { color: var(--color-text); }
+.notebook-more-summary .ui-icon,
+.notebook-how-summary .ui-icon { transition: transform var(--dur-2) var(--ease-out); }
+.notebook-more[open] .notebook-more-summary .ui-icon,
+.notebook-how[open] .notebook-how-summary .ui-icon { transform: rotate(180deg); }
 .notebook-more-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); padding: var(--space-2) 0 var(--space-1); }
 .notebook-clear { justify-self: start; }
 
@@ -250,8 +234,6 @@
   gap: var(--space-3) var(--space-4);
 }
 .notebook-card.is-due { border-color: var(--color-accent-mid); box-shadow: var(--shadow-1), inset 3px 0 0 var(--color-accent); }
-.notebook-card > .notebook-tags,
-.notebook-card > .notebook-card-foot,
 .notebook-card > .notebook-actions,
 .notebook-card > .notebook-panel { grid-column: 1 / -1; }
 
@@ -271,7 +253,7 @@
   font-size: var(--text-xs);
   font-weight: 700;
 }
-.notebook-side { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 600; }
+.notebook-side { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 650; }
 .notebook-card-title {
   margin: 0;
   font-family: var(--font-ui);
@@ -291,19 +273,14 @@
 .notebook-san.is-best { color: var(--color-perfect); }
 .notebook-move-meta { color: var(--color-text-muted); font-size: var(--text-sm); }
 
-.notebook-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.notebook-tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .notebook-tag .ui-icon { color: var(--color-accent); }
 .notebook-tag.is-plain { color: var(--color-text-muted); }
 
-.notebook-card-foot {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-hairline);
-}
-.notebook-pips { display: inline-flex; align-items: center; gap: 5px; }
+.notebook-reveal { min-height: var(--hit); margin-left: calc(-1 * var(--space-3)); padding-inline: var(--space-3); color: var(--color-accent); }
+
+.notebook-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-4); margin-top: var(--space-2); }
+.notebook-pips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .notebook-pip { width: 10px; height: 10px; border: 1px solid var(--color-border); border-radius: 50%; background: transparent; }
 .notebook-pip.is-on { border-color: var(--color-accent); background: var(--color-accent); }
 .notebook-pip.is-cleared { border-color: var(--color-perfect); background: var(--color-perfect); }
@@ -311,19 +288,19 @@
 .notebook-when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); margin: 0; min-width: 0; font-size: var(--text-sm); }
 .notebook-when-label { color: var(--color-text-muted); }
 .notebook-when-text { color: var(--color-text); font-weight: 650; }
-.notebook-when.is-due .notebook-when-label,
 .notebook-when.is-due .notebook-when-text { color: var(--color-accent); }
-.notebook-when-date { color: var(--color-text-muted); }
+.notebook-when-date { white-space: nowrap; }
 .notebook-last { grid-column: 1 / -1; margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 
-.notebook-actions { display: grid; grid-template-columns: auto auto minmax(0, 1fr) var(--hit); align-items: center; gap: var(--space-2); }
-.notebook-action { min-width: 0; padding-inline: var(--space-3); }
-.notebook-lines-toggle .ui-icon { transition: transform var(--dur-2) var(--ease-out); }
-.notebook-lines-toggle.is-open .ui-icon { transform: rotate(180deg); }
-.notebook-remove { grid-column: 4; justify-self: end; }
+.notebook-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.notebook-actions .btn { white-space: nowrap; }
+.notebook-action { padding-inline: var(--space-3); }
+.notebook-toggle .ui-icon { transition: transform var(--dur-2) var(--ease-out); }
+.notebook-card.is-open .notebook-toggle .ui-icon { transform: rotate(180deg); }
+.notebook-remove { grid-column: 1 / -1; justify-self: start; margin-left: calc(-1 * var(--space-3)); padding-inline: var(--space-3); }
 .notebook-remove:hover:not(:disabled) { color: var(--color-blunder); }
 
-/* The stored engine lines and the review history of a card. */
+/* The details of a card: themes, dates, stored engine lines, review history, remove. */
 .notebook-panel {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
@@ -350,35 +327,18 @@
 .notebook-more-host:empty { display: none; }
 
 /* ── Empty state ── */
-.notebook-empty { display: grid; gap: var(--space-5); justify-items: center; }
+.notebook-empty { display: grid; gap: var(--space-5); justify-items: center; text-align: center; }
 .notebook-empty > .empty { width: 100%; }
-.notebook-how { display: grid; gap: var(--space-4); width: 100%; }
-.notebook-how .notebook-h2 { text-align: center; }
-.notebook-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
-.notebook-step {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-}
-.notebook-step-n {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--color-accent-mid);
-  border-radius: 50%;
-  background: var(--color-accent-bg);
-  color: var(--color-accent);
-  font-weight: 700;
-}
-.notebook-step-text { min-width: 0; }
-.notebook-step-title { margin: 0; font-size: var(--text-md); font-weight: 650; }
-.notebook-step-body { margin: var(--space-1) 0 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: var(--lh-normal); }
+.notebook-timeline { display: grid; justify-items: center; gap: var(--space-4); width: 100%; margin-top: var(--space-5); }
+/* One line with a dot per interval, today first. */
+.notebook-days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; max-width: 36rem; margin: 0; padding: 0; list-style: none; }
+.notebook-day { position: relative; padding-top: 24px; color: var(--color-text-muted); font-size: var(--text-sm); }
+.notebook-day::before { content: ""; position: absolute; top: 7px; left: 0; right: 0; height: 2px; background: var(--color-accent-mid); }
+.notebook-day:first-child::before { left: 50%; }
+.notebook-day:last-child::before { right: 50%; }
+.notebook-day::after { content: ""; position: absolute; top: 1px; left: calc(50% - 7px); box-sizing: border-box; width: 14px; height: 14px; border: 2px solid var(--color-accent); border-radius: 50%; background: var(--color-bg); }
+.notebook-day.is-now { color: var(--color-text); font-weight: 650; }
+.notebook-day.is-now::after { background: var(--color-accent); }
 
 /* ── Lesson dialog ── */
 .notebook-concept { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
@@ -393,7 +353,8 @@
 
 /* ── Breakpoints ── */
 @media (max-width: 899px) {
-  .notebook-summary { grid-template-columns: minmax(0, 1fr); }
+  .notebook-summary { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+  .notebook-side-panel { padding: var(--space-5) 0 0; border-left: 0; border-top: 1px solid var(--color-hairline); }
 }
 @media (min-width: 720px) {
   .notebook-card { --nb-board: 148px; --card-pad: var(--space-5); }
@@ -407,27 +368,33 @@
   .notebook-size-seg { flex: 1 1 11rem; }
   .notebook-size-seg > button { flex: 1 1 0; min-width: 0; }
   .notebook-tools-row { grid-template-columns: minmax(0, 1fr); }
-  .notebook-stat { padding: var(--space-3); }
-  .notebook-stat-value { font-size: var(--text-2xl); }
-  .notebook-steps { grid-template-columns: minmax(0, 1fr); }
   .notebook-concept { grid-template-columns: minmax(0, 1fr); }
   /* One column: the board is centred and as wide as the dialog allows (it used to hug the left edge at 220px). */
   .notebook-concept-board { width: 100%; max-width: 280px; margin-inline: auto; }
   .notebook-list-head { grid-template-columns: minmax(0, 1fr); }
   .notebook-move { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .notebook-card-foot { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 479px) {
-  .notebook-actions { grid-template-columns: minmax(0, 1fr) auto var(--hit); }
-  .notebook-remove { grid-column: 3; }
-}
-@media (max-width: 400px) {
-  .notebook-stat-hint { display: none; }
-}
-@media (min-width: 1100px) {
-  .notebook-weak-list { grid-auto-columns: minmax(15.5rem, 1fr); }
+
+  /* A closed card is one row: what it is, your move, when it comes back. The button (a chevron here) covers it. */
+  .notebook-cards { gap: var(--space-3); }
+  .notebook-card { --nb-board: 96px; --card-pad: var(--space-3); gap: var(--space-3); }
+  .notebook-card-title { font-size: var(--text-md); }
+  .notebook-card:not(.is-open) .notebook-card-main { padding-right: var(--space-6); }
+  .notebook-card:not(.is-open) .notebook-card-kicker,
+  .notebook-card:not(.is-open) .notebook-card-detail,
+  .notebook-card:not(.is-open) .notebook-move-label,
+  .notebook-card:not(.is-open) .notebook-move-meta,
+  .notebook-card:not(.is-open) .notebook-move.is-best,
+  .notebook-card:not(.is-open) .notebook-pips,
+  .notebook-card:not(.is-open) .notebook-action { display: none; }
+  .notebook-card:not(.is-open) .notebook-moves,
+  .notebook-card:not(.is-open) .notebook-card-foot { margin-top: 0; }
+  .notebook-card:not(.is-open) .notebook-actions { position: absolute; inset: 0; justify-content: flex-end; }
+  .notebook-card:not(.is-open) .notebook-toggle { position: static; min-width: var(--hit); padding-inline: var(--space-3); }
+  .notebook-card:not(.is-open) .notebook-toggle::after { content: ""; position: absolute; inset: 0; }
+  .notebook-card:not(.is-open) .notebook-toggle .btn-label { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .notebook-more-summary .ui-icon,
-  .notebook-lines-toggle .ui-icon { transition: none; }
+  .notebook-how-summary .ui-icon,
+  .notebook-toggle .ui-icon { transition: none; }
 }

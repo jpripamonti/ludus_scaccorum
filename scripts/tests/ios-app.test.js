@@ -90,6 +90,13 @@ const ROOT = path.resolve(__dirname, "..", "..");
       assert.ok(!WEB_WORDS.test(texts[lang][key]), `"${key}" (${lang}) does not talk about the browser`);
     });
   });
+  // The app has no sync: no text it can show may promise it.
+  ["es", "en"].forEach((lang) => {
+    Object.keys(web[lang]).filter((key) => !NOT_IN_APP.test(key)).forEach((key) => {
+      const shown = texts[lang][key] || web[lang][key];
+      assert.ok(!/sincroniz|\bsync/i.test(shown), `"${key}" (${lang}) promises sync in the iPhone app: ${shown}`);
+    });
+  });
   const LUDUS_CONFIG = win.LUDUS_CONFIG;
   const core = require("../../js/ludus.js").createCore({ LUDUS_CONFIG });
   core.i18n.register({ es: { "account.privacy.1": "web" }, en: { "account.privacy.1": "web" } });

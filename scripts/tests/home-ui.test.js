@@ -134,7 +134,7 @@ test("daily: the cycle of Classics.daily is measured and the copy only promises 
 
 test("daily: home asks the question of the position and says which game it comes from, in both languages", async () => {
   const asks = { es: /^Juegan (blancas|negras)\. ¿Qué harías\?$/, en: /^(White|Black) to move\. What would you play\?$/ };
-  const from = { es: /^.+ – .+, \d{4}\. Jugada \d+\.$/, en: /^.+ – .+, \d{4}\. Move \d+\.$/ };
+  const from = { es: /^.+ – .+, \d{4}\. Jugada \d+\. Dificultad: (fácil|media|difícil)\.$/, en: /^.+ – .+, \d{4}\. Move \d+\. Difficulty: (easy|medium|hard)\.$/ };
   for (const language of ["es", "en"]) {
     const env = createEnv({ language });
     const root = await render(env);
@@ -184,8 +184,13 @@ test("plurals: one is singular, 0 and the rest plural, in both languages (PD-3)"
   const forms = [
     ["home.sub.risk", 1, {}, "Tu racha de 1 día depende de que entrenes hoy.", "Your 1-day streak depends on training today."],
     ["home.sub.risk", 5, {}, "Tu racha de 5 días depende de que entrenes hoy.", "Your 5-day streak depends on training today."],
-    ["home.sub.due", 1, {}, "Tenés 1 posición para repasar en tu cuaderno de errores.", "You have 1 position to review in your mistake notebook."],
-    ["home.sub.due", 3, {}, "Tenés 3 posiciones para repasar en tu cuaderno de errores.", "You have 3 positions to review in your mistake notebook."],
+    ["home.review.title", 1, {}, "Tenés 1 posición para repasar", "You have 1 position to review"],
+    ["home.review.title", 3, {}, "Tenés 3 posiciones para repasar", "You have 3 positions to review"],
+    ["home.review.start", 1, {}, "Repasarla ahora", "Review it now"],
+    ["home.review.start", 10, {}, "Repasar 10 ahora", "Review 10 now"],
+    ["home.daily.line.streak", 1, {}, "racha de 1 día", "1-day streak"],
+    ["duel.start.count", 1, {}, "Empezar duelo de 1 posición", "Start duel of 1 position"],
+    ["duel.start.count", 5, {}, "Empezar duelo de 5 posiciones", "Start duel of 5 positions"],
     ["home.daily.risk", 1, {}, "Completalo hoy para no perder tu racha de 1 día.", "Complete it today to keep your 1-day streak."],
     ["home.daily.risk", 12, {}, "Completalo hoy para no perder tu racha de 12 días.", "Complete it today to keep your 12-day streak."],
     ["home.level.progress", 1, { xp: "90", n: "1", next: "Maestro" }, "90 XP · falta 1 para Maestro", "90 XP · 1 to Maestro"],
@@ -204,7 +209,7 @@ test("plurals: one is singular, 0 and the rest plural, in both languages (PD-3)"
   });
   // The singular and its plural exist for every string that counts something, in both languages.
   const { es, en } = Ludus.Screens.home.TEXT;
-  ["home.sub.risk", "home.sub.due", "home.level.progress", "home.daily.risk", "home.daily.streak", "home.mode.review.due", "home.mode.review.clear", "home.stat.streak.hint"].forEach((key) => {
+  ["home.sub.risk", "home.review.title", "home.review.start", "home.daily.line.streak", "duel.start.count", "home.level.progress", "home.daily.risk", "home.daily.streak", "home.mode.review.due", "home.mode.review.clear", "home.stat.streak.hint"].forEach((key) => {
     assert.ok(`${key}.one` in es && `${key}.one` in en, `${key} has a singular`);
     assert.ok(!/\b1 (días|posiciones|partidas|jugadas)\b/.test(es[`${key}.one`]), `${key}.one: "1" followed by a plural`);
   });
@@ -225,14 +230,182 @@ test("plurals in the page: a one-day streak, one position to review, one XP to g
   await check("en", { streak: 1, atRisk: true, dailyStreak: 1, total: 1, due: 0 }, ["Your 1-day streak depends on training today.", "Complete it today to keep your 1-day streak."]);
   const many = await check("es", { streak: 7, atRisk: true, dailyStreak: 7, total: 1, due: 0 }, ["Tu racha de 7 días depende de que entrenes hoy."]);
   assert.ok(!many.includes("1 días"));
-  // One position due: the sub line counts it in words (a streak not at risk, so this line is the one shown).
-  await check("es", { streak: 3, atRisk: false, total: 4, due: 1 }, ["Tenés 1 posición para repasar en tu cuaderno de errores."]);
-  await check("en", { streak: 3, atRisk: false, total: 4, due: 1 }, ["You have 1 position to review in your mistake notebook."]);
-  await check("es", { streak: 3, atRisk: false, total: 9, due: 4 }, ["Tenés 4 posiciones para repasar en tu cuaderno de errores."]);
+  // One position due: the review row counts it in words.
+  await check("es", { streak: 3, atRisk: false, total: 4, due: 1 }, ["1 posición te espera."]);
+  await check("en", { streak: 3, atRisk: false, total: 4, due: 1 }, ["1 position is waiting."]);
+  await check("es", { streak: 3, atRisk: false, total: 9, due: 4 }, ["4 posiciones te esperan."]);
   // One XP to the next level: "falta 1", not "faltan 1".
   const one = await check("es", { streak: 2, atRisk: false, total: 0, due: 0, xpToNext: 1 }, ["falta 1 para"]);
   assert.ok(!one.includes("faltan 1 "));
   await check("es", { streak: 2, atRisk: false, total: 0, due: 0, xpToNext: 40 }, ["faltan 40 para"]);
+});
+
+// ---------- the main action of the hub ----------
+
+const dataMode = (el) => el.getAttribute("data-mode");
+const primaries = (root) => findAll(root, (el) => el.tagName === "BUTTON" && el.classList.contains("btn-primary"));
+const cards = [
+  { id: "c1", fen: "7r/3r1p1p/6p1/1p6/2q5/5PP1/1Q5P/1K1k1B2 w - - 0 38" },
+  { id: "c2", fen: "2r1r3/5pk1/6bp/8/Np1q2P1/1P1Q2P1/5RBP/1N1R3K b - - 0 35" },
+];
+function playable(env) {
+  const sessions = [];
+  env.Ludus.game.startSession = async (spec) => { sessions.push(spec); };
+  return sessions;
+}
+
+test("hub: someone new gets an easy hand-picked position, from the button and from the board, and the daily stays for later", async () => {
+  const env = createEnv();
+  const sessions = playable(env);
+  const root = await render(env);
+  assert.strictEqual(primaries(root).length, 1);
+  assert.ok(text(primaries(root)[0]).includes("Jugar tu primera posición"));
+  assert.ok(text(root).includes("Dificultad: fácil"));
+  primaries(root)[0].click();
+  await flush();
+  findAll(root, byClass("home-daily-visual"))[0].click();
+  await flush();
+  assert.strictEqual(sessions.length, 2);
+  sessions.forEach((spec) => {
+    assert.strictEqual(spec.kind, "classic", "the first position does not spend today's challenge");
+    assert.strictEqual(spec.positions.length, 1);
+    assert.strictEqual(spec.positions[0].classic.difficulty, 1);
+  });
+  // What needs nothing from the person goes first, the empty review last, and there is no row for empty numbers.
+  assert.deepStrictEqual(findAll(root, dataMode).map(dataMode), ["classics", "own", "openings", "duel", "review"]);
+  assert.strictEqual(findAll(root, (el) => el.getAttribute("data-fkey") === "tile-progress").length, 0);
+});
+
+test("hub: every hand-picked first position exists, is easy and has one move clearly better than the rest", async () => {
+  const { Ludus } = createEnv();
+  await Ludus.Classics.load();
+  const { FIRST_POSITIONS } = require("../../js/ui/home.js");
+  FIRST_POSITIONS.forEach(([gameId, ply]) => {
+    const position = Ludus.Classics.positions(gameId).find((item) => item.classic.ply === ply);
+    assert.ok(position, `${gameId} ${ply}`);
+    assert.strictEqual(position.classic.difficulty, 1);
+    const [best, second] = position.reference.lines;
+    assert.ok(best.score - second.score >= 200, `${gameId} ${ply}`);
+  });
+});
+
+test("hub: once someone has played, the red button is today's challenge", async () => {
+  const env = createEnv();
+  const sessions = playable(env);
+  stubProfile(env.Ludus, { streak: 1 });
+  const root = await render(env);
+  assert.ok(text(primaries(root)[0]).includes("Jugar la posición de hoy"));
+  primaries(root)[0].click();
+  await flush();
+  assert.strictEqual(sessions[0].kind, "daily");
+  assert.ok(sessions[0].positions[0].dailyKey);
+});
+
+test("hub: challenge done and mistakes due, the review is the main action, without its answer", async () => {
+  for (const [language, title, start, line] of [
+    ["es", "Tenés 33 posiciones para repasar", "Repasar 10 ahora", "Desafío de hoy: 87% de precisión · racha de 1 día"],
+    ["en", "You have 33 positions to review", "Review 10 now", "Today's challenge: 87% accuracy · 1-day streak"],
+  ]) {
+    const env = createEnv({ language });
+    const { Ludus } = env;
+    const sessions = playable(env);
+    stubProfile(Ludus, { streak: 1, total: 44, due: 33, dailyDone: true, dailyStreak: 1 });
+    Ludus.Profile.notebook.due = (now, limit) => cards.slice(0, limit);
+    Ludus.Screens.notebook = { helpers: { positionFromCard: (card) => ({ id: `notebook:${card.id}`, fen: card.fen, cardId: card.id }) } };
+    const root = await render(env);
+    assert.strictEqual(text(findAll(root, byClass("home-daily-title"))[0]), title);
+    assert.strictEqual(primaries(root).length, 1, "one red action");
+    assert.strictEqual(text(primaries(root)[0]), start);
+    assert.strictEqual(text(findAll(root, byClass("home-daily-note"))[0]), line, "the finished challenge is one line");
+    const board = findAll(findAll(root, byClass("home-daily-visual"))[0], byClass("mini-board"))[0];
+    assert.strictEqual(findAll(board, (el) => /mb-(arrow|hl)/.test(el.getAttribute("class") || "")).length, 0, "no arrow or mark gives the answer away");
+    assert.strictEqual(dataMode(findAll(root, dataMode)[0]), "review", "and its row is the first one");
+    primaries(root)[0].click();
+    await flush();
+    assert.strictEqual(sessions[0].kind, "review");
+    assert.deepStrictEqual(Array.from(sessions[0].positions, (p) => p.cardId), ["c1", "c2"], "starts with the position on the board");
+  }
+});
+
+test("hub: challenge done and nothing due, the classics are the red action and no dead board is shown", async () => {
+  const env = createEnv();
+  stubProfile(env.Ludus, { streak: 1, total: 4, due: 0, dailyDone: true, dailyStreak: 1 });
+  const root = await render(env);
+  assert.ok(text(primaries(root)[0]).includes("Seguir con clásicos"));
+  assert.strictEqual(findAll(root, byClass("mini-board")).length, 0);
+  assert.notStrictEqual(dataMode(findAll(root, dataMode)[0]), "review");
+});
+
+// ---------- the landing ----------
+
+test("landing: the scoring example is a stored position and its points are the scorer's", async () => {
+  const { Ludus } = createEnv();
+  await Ludus.Classics.load();
+  const { EXAMPLE } = require("../../js/ui/home.js");
+  const stored = Ludus.Classics.positions(EXAMPLE.gameId).find((item) => item.classic.ply === EXAMPLE.ply);
+  assert.strictEqual(stored.fen, EXAMPLE.fen);
+  const lines = stored.reference.lines;
+  EXAMPLE.lines.forEach((line, i) => assert.deepStrictEqual([lines[i].uci, lines[i].san, lines[i].score], [line.uci, line.san, line.score]));
+  const real = Ludus.Scoring.assess({ lines, userUci: EXAMPLE.userUci, masterUci: stored.gameMoveUci });
+  assert.ok(real.points >= 8 && real.points < 9, `a close second: ${real.points}`);
+  assert.notStrictEqual(EXAMPLE.userUci.slice(0, 2), EXAMPLE.lines[0].uci.slice(0, 2), "two different pieces: the arrows cannot merge");
+  const el = Ludus.util.h("main", null);
+  Ludus.Screens.landing.mount(el);
+  assert.strictEqual(text(findAll(el, byClass("gauge-value"))[0]), String(real.points).replace(".", ","));
+});
+
+test("landing: the static Spanish hero of index.html says what the app renders", () => {
+  const html = fs.readFileSync(path.join(repoRoot, "index.html"), "utf8");
+  const { es } = createEnv().Ludus.Screens.home.TEXT;
+  [["ld-eyebrow", "ld.eyebrow"], ["ld-title", "ld.title"], ["ld-lead", "ld.lead"], ["ld-assure", "ld.assure"], ["ld-hero-caption", "ld.board"], ["ld-how-link", "ld.how"], ["btn-label", "ld.cta"]].forEach(([name, key]) => {
+    assert.ok(new RegExp(`class="[^"]*\\b${name}"[^>]*>([^<]*)<`).exec(html.slice(html.indexOf("ld-hero")))[1] === es[key], `${name} = ${key}`);
+  });
+  assert.ok(!/obligatori|required/i.test(Object.values(es).join(" ")), "nothing hints at an account asked for later");
+});
+
+test("landing: the start button opens the first position once app.js has gone home", async () => {
+  const env = createEnv();
+  const { Ludus, doc } = env;
+  const sessions = playable(env);
+  const el = Ludus.util.h("main", null, Ludus.util.h("button", { id: "landing-start-btn" }));
+  doc.body.appendChild(el);
+  Ludus.Screens.home.mount(env.homeEl);
+  Ludus.Screens.landing.mount(el);
+  el.querySelector("#landing-start-btn").click();
+  await flush();
+  assert.strictEqual(sessions.length, 0, "nothing starts when home could not be shown");
+  el.querySelector("#landing-start-btn").click();
+  Ludus.router.show("home"); // what app.js does on the same click
+  await flush();
+  assert.strictEqual(sessions.length, 1);
+  assert.strictEqual(sessions[0].positions[0].classic.difficulty, 1);
+});
+
+// ---------- the duel dialog ----------
+
+test("duel: the button says how many positions, only when that is known", async () => {
+  const env = createEnv();
+  await env.Ludus.Classics.load();
+  env.Ludus.Screens.home.openDuelSetup();
+  const dialog = findAll(env.doc.body, (el) => el.classList.contains("modal")).pop();
+  const label = () => text(findAll(dialog, (el) => el.tagName === "BUTTON" && el.classList.contains("btn-primary"))[0]);
+  const choose = (value) => findAll(dialog, (el) => el.tagName === "INPUT" && el.getAttribute("value") === value)[0].dispatch("change");
+  assert.strictEqual(label(), "Empezar duelo de 10 posiciones");
+  choose("5");
+  assert.strictEqual(label(), "Empezar duelo de 5 posiciones");
+  choose("game");
+  await flush();
+  assert.strictEqual(label(), "Empezar duelo", "no game chosen yet");
+  choose("20");
+  const select = findAll(dialog, (el) => el.tagName === "SELECT" && (el.getAttribute("id") || "").endsWith("-game"))[0];
+  select.value = "opera-1858";
+  select.dispatch("change");
+  const n = env.Ludus.Classics.positions("opera-1858", { count: 20 }).length;
+  assert.ok(n < 20, "the game holds fewer positions than were asked for");
+  assert.strictEqual(label(), `Empezar duelo de ${n} posiciones`);
+  choose("own");
+  assert.strictEqual(label(), "Empezar duelo");
+  assert.strictEqual(findAll(dialog, byClass("duel-fair")).length, 0);
 });
 
 // ---------- the fact card: moves follow the notation setting ----------

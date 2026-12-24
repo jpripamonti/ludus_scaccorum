@@ -1,12 +1,13 @@
 // Screen "notebook": the mistake notebook with spaced repetition (Leitner boxes).
-//   Summary      cards due now, total, cleared and new, the next review date, a small chart of the five boxes and the
-//                big action "Review N now" (N = 5 / 10 / 20 per session); when nothing is due it says when the next
-//                card comes back and offers to practice anyway with the cards of the lowest boxes
+//   Summary      today's session ("10 for today", N = 5 / 10 / 20) with the big action, the total waiting in small text, how many are
+//                cleared, and "How reviews work" folded (next review date, chart of the intervals); when nothing is due it says when
+//                the next position comes back and offers to practice anyway with the ones of the lowest boxes
 //   Weak spots   the themes (Ludus.Insights tags) that repeat in the cards, each with "Train this weakness"
-//   Cards        filters (status, origin, theme, phase, how bad the mistake was, text) and sort; every card has a
-//                mini board (side to move at the bottom, arrow on the best move), where it comes from, your move
-//                against the best one, theme chips that open the lesson, the five box pips with the next review in
-//                words, and actions: review this one, see the stored engine lines, remove
+//   Cards        filters (status, origin, theme, phase, how bad the mistake was, text) and sort; every card has a mini board (side to
+//                move at the bottom), where it comes from, your move and when it comes back; its details hold the themes, the dates,
+//                the stored engine lines, the review history and remove. On a phone a closed card is one compact row.
+//                A card that is due or new keeps its answer (best move, arrow, lines) behind "Show answer": the person is about to be
+//                asked for it (hidesAnswer).
 // Contract: docs/ARCHITECTURE.md sections 11, 15, 19 and 20; styles in css/notebook.css (prefix .notebook-).
 //
 //   Ludus.Screens.notebook.mount(el)    el = #screen-notebook. Idempotent and cheap (the data loads in show()).
@@ -15,6 +16,7 @@
 //   Ludus.Screens.notebook.hide()       stops the search debounce; nothing else runs in the background.
 //   Ludus.Screens.notebook.render()     repaints from the current state (also on language:changed).
 //   Ludus.Screens.notebook.openConcept(tag)  the lesson of a theme in a dialog (also used by the progress screen).
+//   Ludus.Screens.notebook.trainTag(tag, button)  a review of the active profile's cards of one theme (also used by the progress screen).
 //   Ludus.Screens.notebook.titleKey     "notebook.title", the i18n key of document.title.
 //
 // Grading is not done here: a review is a session of kind "review" whose positions carry source "notebook" and the
@@ -78,69 +80,63 @@
     es: {
       "notebook.title": "Cuaderno",
       "notebook.heading": "Tu cuaderno de errores",
-      "notebook.sub": "Cada posición en la que te equivocaste vuelve a intervalos cada vez más largos, hasta que la jugás bien varias veces seguidas.",
+      "notebook.sub": "Las posiciones que fallaste vuelven cada vez más espaciadas, hasta que las dominás.",
       "notebook.unavailable": "El cuaderno no está disponible en este momento.",
 
-      "notebook.empty.title": "Tu cuaderno todavía está vacío",
-      "notebook.empty.body": "Cada vez que te equivocás en una posición la guardamos acá y te la volvemos a mostrar más adelante. Jugá unas posiciones y empezá a llenarlo.",
+      "notebook.empty.title": "Todavía no guardaste errores",
+      "notebook.empty.body": "Cuando te equivocás en una posición, la guardamos acá para que la vuelvas a jugar.",
+      "notebook.empty.first": "Jugar tu primera posición",
       "notebook.empty.classics": "Jugar partidas clásicas",
       "notebook.empty.own": "Analizar tus partidas",
-      "notebook.empty.how": "Cómo funciona",
-      "notebook.empty.step1.title": "Te equivocás",
-      "notebook.empty.step1.body": "Una jugada con menos de 70% de precisión guarda la posición.",
-      "notebook.empty.step2.title": "Se guarda",
-      "notebook.empty.step2.body": "Con la jugada del motor y el tema del error, en la caja 0.",
-      "notebook.empty.step3.title": "Vuelve",
-      "notebook.empty.step3.body": "A 1, 3, 7, 14 y 30 días: cada acierto la sube de caja.",
+      "notebook.empty.how": "Cuándo vuelve cada posición",
+      "notebook.empty.today": "Hoy",
+      "notebook.empty.days": "{n} días",
+      "notebook.empty.days.one": "1 día",
 
       "notebook.summary": "Resumen del cuaderno",
-      "notebook.due.label": "para repasar ahora",
-      "notebook.due.label.one": "para repasar ahora",
+      "notebook.due.label": "para hoy",
+      "notebook.due.label.one": "para hoy",
+      "notebook.due.label.extra": "más, si querés seguir",
       "notebook.due.clear": "Estás al día",
-      "notebook.due.clear.body": "No hay tarjetas para repasar ahora.",
-      "notebook.due.session": "La sesión toma {n} de las {due}.",
+      "notebook.due.session": "En total esperan {due}, sin apuro.",
       "notebook.next": "Próximo repaso: {when}",
-      "notebook.next.count": "{n} tarjetas",
-      "notebook.next.count.one": "1 tarjeta",
-      "notebook.next.after": "Después de estas: {when}",
-      "notebook.next.none": "Ninguna tarjeta tiene un repaso pendiente.",
+      "notebook.next.count": "{n} posiciones",
+      "notebook.next.count.one": "1 posición",
+      "notebook.next.after": "Las próximas: {when}",
+      "notebook.next.none": "Ninguna posición tiene un repaso pendiente.",
       "notebook.review.start": "Repasar {n} ahora",
       "notebook.review.start.one": "Repasar 1 ahora",
       "notebook.review.size": "Posiciones por sesión",
       "notebook.review.size.n": "{n} posiciones",
-      "notebook.review.hint": "Cada repaso aprobado sube la tarjeta de caja; uno fallado la manda a la caja 1.",
+      "notebook.review.hint": "Si la resolvés bien, tarda más en volver. Si no, vuelve mañana.",
       "notebook.practice.start": "Practicar igual",
-      "notebook.practice.hint": "Practicar antes de tiempo también cuenta como repaso: si la aprobás, la tarjeta sube de caja.",
-      "notebook.stat.total": "Tarjetas",
-      "notebook.stat.cleared": "Superadas",
-      "notebook.stat.cleared.hint": "En la caja 3 o más",
-      "notebook.stat.new": "Nuevas",
-      "notebook.stat.new.hint": "Todavía sin repasar",
-      "notebook.boxes.title": "Cajas de repaso",
-      "notebook.boxes.caption": "Cuántas tarjetas hay en cada caja y cada cuánto vuelven. Las azules ya están superadas.",
-      "notebook.boxes.new": "Nueva",
+      "notebook.practice.hint": "Practicar antes de tiempo también cuenta: si la resolvés bien, tarda más en volver.",
+      "notebook.stat.cleared": "{n} de {total} superadas",
+      "notebook.stat.cleared.def": "Una posición está superada cuando ya vuelve cada {days} días o más.",
+      "notebook.how": "Cómo funciona el repaso",
+      "notebook.boxes.title": "Cada cuánto vuelven tus posiciones",
+      "notebook.boxes.caption": "Con cada acierto, la posición pasa a la columna siguiente. Las azules ya están superadas.",
+      "notebook.boxes.new": "Nuevas",
       "notebook.boxes.day": "{n} d",
-      "notebook.boxes.aria": "Caja {n}: {count}, vuelve {interval}",
-      "notebook.boxes.cards": "{n} tarjetas",
-      "notebook.boxes.cards.one": "1 tarjeta",
-      "notebook.boxes.aria.new": "Caja 0, tarjetas nuevas: {count}",
+      "notebook.boxes.aria": "Vuelven {interval}",
+      "notebook.boxes.aria.new": "Nuevas, todavía sin repasar",
       "notebook.boxes.interval": "cada {n} días",
       "notebook.boxes.interval.one": "cada día",
-      "notebook.boxes.col.box": "Caja",
-      "notebook.boxes.col.cards": "Tarjetas",
+      "notebook.boxes.col.box": "Cada cuánto vuelven",
+      "notebook.boxes.col.cards": "Posiciones",
 
       "notebook.weak.title": "Puntos débiles",
-      "notebook.weak.lead": "Los temas que más se repiten en tus errores. Entrená uno y repasá solo esas tarjetas.",
+      "notebook.weak.lead": "Los temas que más se repiten en tus errores.",
       "notebook.weak.list": "Puntos débiles del cuaderno",
-      "notebook.weak.cards": "{n} tarjetas · {open} sin superar",
-      "notebook.weak.cards.one": "1 tarjeta · {open} sin superar",
-      "notebook.weak.train": "Entrenar este punto débil",
+      "notebook.weak.cards": "{n} posiciones · {open} sin superar",
+      "notebook.weak.cards.one": "1 posición · {open} sin superar",
+      "notebook.weak.train": "Entrenar",
       "notebook.weak.train.aria": "Entrenar este punto débil: {tag}",
-      "notebook.weak.show": "Ver tarjetas",
-      "notebook.weak.filter": "Ver las tarjetas de {tag}",
+      "notebook.weak.show": "Ver posiciones",
+      "notebook.weak.filter": "Ver las posiciones de {tag}",
 
-      "notebook.list.title": "Tus tarjetas",
-      "notebook.list.region": "Tarjetas del cuaderno",
+      "notebook.list.title": "Tus posiciones",
+      "notebook.list.region": "Posiciones del cuaderno",
       "notebook.search": "Buscar",
       "notebook.search.placeholder": "Jugadores, evento o jugada",
       "notebook.search.clear": "Borrar la búsqueda",
@@ -171,19 +167,18 @@
       "notebook.phase.opening": "Apertura",
       "notebook.phase.middlegame": "Medio juego",
       "notebook.phase.endgame": "Final",
-      "notebook.count": "{n} tarjetas",
-      "notebook.count.one": "1 tarjeta",
-      "notebook.count.of": "{n} de {total} tarjetas",
-      "notebook.count.of.one": "1 de {total} tarjetas",
-      "notebook.count.of.single": "{n} de 1 tarjeta",
+      "notebook.count": "{n} posiciones",
+      "notebook.count.one": "1 posición",
+      "notebook.count.of": "{n} de {total} posiciones",
+      "notebook.count.of.one": "1 de {total} posiciones",
+      "notebook.count.of.single": "{n} de 1 posición",
       "notebook.more": "Mostrar más",
       "notebook.more.n": "Mostrar más ({n} restantes)",
-      "notebook.list.empty.title": "Ninguna tarjeta coincide",
+      "notebook.list.empty.title": "Ninguna posición coincide",
       "notebook.list.empty.body": "Probá con otros filtros o borrá la búsqueda.",
 
       "notebook.card.fallback": "Posición {n}",
-      "notebook.card.named": "{title} (tarjeta {n})",
-      "notebook.card.aria": "Tarjeta: {title}",
+      "notebook.card.named": "{title} (posición {n})",
       "notebook.origin.own": "Tu partida",
       "notebook.origin.own.vs": "Tu partida contra {name}",
       "notebook.origin.classic": "Partida clásica",
@@ -195,47 +190,44 @@
       "notebook.card.yours": "Tu jugada",
       "notebook.card.yours.unknown": "Un error tuyo",
       "notebook.card.best": "La mejor",
+      "notebook.card.reveal": "Ver respuesta",
+      "notebook.card.reveal.aria": "Ver respuesta: {title}",
       "notebook.card.best.pending": "Se calcula cuando la repases",
       "notebook.card.accuracy": "{n}% de precisión",
-      "notebook.card.points": "{n} pts",
       "notebook.card.last": "Último repaso: {n}% de precisión",
       "notebook.card.never": "Todavía no la repasaste.",
-      "notebook.card.board": "Posición de la tarjeta",
-      "notebook.box.label": "Caja {n} de 5",
-      "notebook.box.new": "Tarjeta nueva",
-      "notebook.box.pips": "{label}",
-      "notebook.box.cleared": "superada",
+      "notebook.card.board": "Tablero de la posición",
+      "notebook.box.label": "Vuelve {interval}",
+      "notebook.box.new": "Nueva",
       "notebook.when.label": "Próximo repaso",
-      "notebook.when.today": "Hoy",
+      "notebook.when.date": "Fecha del repaso: {date}",
       "notebook.when.later": "Hoy, más tarde",
-      "notebook.when.overdue": "Vencida hace {n} días",
-      "notebook.when.overdue.one": "Vencida desde ayer",
       "notebook.when.tomorrow": "Mañana",
       "notebook.when.days": "En {n} días",
-      "notebook.when.due": "Para repasar",
+      "notebook.when.due": "Lista para repasar",
       "notebook.action.review": "Repasar esta",
-      "notebook.action.review.aria": "Repasar esta tarjeta: {title}",
-      "notebook.action.lines": "Líneas",
-      "notebook.action.lines.aria": "Líneas y repasos: {title}",
+      "notebook.action.review.aria": "Repasar esta posición: {title}",
+      "notebook.action.details": "Detalles",
+      "notebook.action.details.aria": "Detalles: {title}",
       "notebook.action.remove": "Quitar",
-      "notebook.action.remove.aria": "Quitar la tarjeta: {title}",
+      "notebook.action.remove.aria": "Quitar la posición: {title}",
       "notebook.lines.title": "Líneas guardadas del motor",
-      "notebook.lines.empty": "Todavía no hay líneas guardadas: el motor las calcula cuando repasás la tarjeta.",
+      "notebook.lines.empty": "Todavía no hay líneas guardadas: el motor las calcula cuando repasás la posición.",
       "notebook.lines.rank": "Línea {n}",
       "notebook.history.title": "Historial de repasos",
       "notebook.history.pass": "Aprobado",
       "notebook.history.fail": "Fallado",
       "notebook.history.empty": "Todavía sin repasos.",
 
-      "notebook.remove.title": "¿Quitar esta tarjeta?",
-      "notebook.remove.body": "Se borra de tu cuaderno y no vuelve a aparecer para repasar. Si te equivocás de nuevo en esta posición, se crea otra vez.",
-      "notebook.remove.confirm": "Quitar tarjeta",
-      "notebook.remove.done": "Tarjeta quitada del cuaderno.",
-      "notebook.remove.failed": "No pudimos quitar la tarjeta. Probá de nuevo.",
+      "notebook.remove.title": "¿Quitar esta posición?",
+      "notebook.remove.body": "Se borra de tu cuaderno y no vuelve para repasar. Si te equivocás de nuevo en ella, se guarda otra vez.",
+      "notebook.remove.confirm": "Quitar posición",
+      "notebook.remove.done": "Posición quitada del cuaderno.",
+      "notebook.remove.failed": "No pudimos quitar la posición. Probá de nuevo.",
 
       "notebook.session.review": "Repaso del cuaderno",
       "notebook.session.practice": "Práctica del cuaderno",
-      "notebook.session.one": "Repaso de una tarjeta",
+      "notebook.session.one": "Repaso de una posición",
       "notebook.session.tag": "Repaso: {tag}",
       "notebook.error.start": "No pudimos empezar el repaso. Probá de nuevo.",
       "notebook.error.game": "El juego no está disponible en este momento.",
@@ -250,69 +242,63 @@
     en: {
       "notebook.title": "Notebook",
       "notebook.heading": "Your mistake notebook",
-      "notebook.sub": "Every position you got wrong comes back at growing intervals, until you play it well several times in a row.",
+      "notebook.sub": "The positions you got wrong come back at growing intervals, until you master them.",
       "notebook.unavailable": "The notebook is not available right now.",
 
-      "notebook.empty.title": "Your notebook is still empty",
-      "notebook.empty.body": "Whenever you get a position wrong we save it here and show it to you again later. Play a few positions to start filling it.",
+      "notebook.empty.title": "No mistakes saved yet",
+      "notebook.empty.body": "When you get a position wrong, we save it here so you can play it again.",
+      "notebook.empty.first": "Play your first position",
       "notebook.empty.classics": "Play classic games",
       "notebook.empty.own": "Analyze your games",
-      "notebook.empty.how": "How it works",
-      "notebook.empty.step1.title": "You slip",
-      "notebook.empty.step1.body": "A move below 70% accuracy saves the position.",
-      "notebook.empty.step2.title": "It is saved",
-      "notebook.empty.step2.body": "With the engine's move and the theme of the mistake, in box 0.",
-      "notebook.empty.step3.title": "It comes back",
-      "notebook.empty.step3.body": "After 1, 3, 7, 14 and 30 days: every pass moves it up a box.",
+      "notebook.empty.how": "When each position comes back",
+      "notebook.empty.today": "Today",
+      "notebook.empty.days": "{n} days",
+      "notebook.empty.days.one": "1 day",
 
       "notebook.summary": "Notebook summary",
-      "notebook.due.label": "to review now",
-      "notebook.due.label.one": "to review now",
+      "notebook.due.label": "for today",
+      "notebook.due.label.one": "for today",
+      "notebook.due.label.extra": "more, if you want to keep going",
       "notebook.due.clear": "You are all caught up",
-      "notebook.due.clear.body": "There are no cards to review right now.",
-      "notebook.due.session": "The session takes {n} of the {due}.",
+      "notebook.due.session": "{due} are waiting in all. No rush.",
       "notebook.next": "Next review: {when}",
-      "notebook.next.count": "{n} cards",
-      "notebook.next.count.one": "1 card",
-      "notebook.next.after": "After these: {when}",
-      "notebook.next.none": "No card has a review pending.",
+      "notebook.next.count": "{n} positions",
+      "notebook.next.count.one": "1 position",
+      "notebook.next.after": "Next ones: {when}",
+      "notebook.next.none": "No position has a review pending.",
       "notebook.review.start": "Review {n} now",
       "notebook.review.start.one": "Review 1 now",
       "notebook.review.size": "Positions per session",
       "notebook.review.size.n": "{n} positions",
-      "notebook.review.hint": "Every review you pass moves the card up a box; one you fail sends it back to box 1.",
+      "notebook.review.hint": "Get it right and it comes back later. Miss it and it returns tomorrow.",
       "notebook.practice.start": "Practice anyway",
-      "notebook.practice.hint": "Practicing early counts as a review too: if you pass it, the card moves up a box.",
-      "notebook.stat.total": "Cards",
-      "notebook.stat.cleared": "Cleared",
-      "notebook.stat.cleared.hint": "In box 3 or higher",
-      "notebook.stat.new": "New",
-      "notebook.stat.new.hint": "Not reviewed yet",
-      "notebook.boxes.title": "Review boxes",
-      "notebook.boxes.caption": "How many cards sit in each box and how often they come back. The blue ones are cleared.",
+      "notebook.practice.hint": "Practicing early counts too: get it right and it comes back later.",
+      "notebook.stat.cleared": "{n} of {total} cleared",
+      "notebook.stat.cleared.def": "A position is cleared once it comes back every {days} days or more.",
+      "notebook.how": "How reviews work",
+      "notebook.boxes.title": "How often your positions come back",
+      "notebook.boxes.caption": "Each time you get a position right it moves to the next column. The blue ones are cleared.",
       "notebook.boxes.new": "New",
       "notebook.boxes.day": "{n} d",
-      "notebook.boxes.aria": "Box {n}: {count}, comes back {interval}",
-      "notebook.boxes.cards": "{n} cards",
-      "notebook.boxes.cards.one": "1 card",
-      "notebook.boxes.aria.new": "Box 0, new cards: {count}",
+      "notebook.boxes.aria": "Back {interval}",
+      "notebook.boxes.aria.new": "New, not reviewed yet",
       "notebook.boxes.interval": "every {n} days",
       "notebook.boxes.interval.one": "every day",
-      "notebook.boxes.col.box": "Box",
-      "notebook.boxes.col.cards": "Cards",
+      "notebook.boxes.col.box": "How often they come back",
+      "notebook.boxes.col.cards": "Positions",
 
       "notebook.weak.title": "Weak spots",
-      "notebook.weak.lead": "The themes that repeat most in your mistakes. Train one and review only those cards.",
+      "notebook.weak.lead": "The themes that repeat most in your mistakes.",
       "notebook.weak.list": "Weak spots of the notebook",
-      "notebook.weak.cards": "{n} cards · {open} not cleared",
-      "notebook.weak.cards.one": "1 card · {open} not cleared",
-      "notebook.weak.train": "Train this weakness",
+      "notebook.weak.cards": "{n} positions · {open} not cleared",
+      "notebook.weak.cards.one": "1 position · {open} not cleared",
+      "notebook.weak.train": "Train",
       "notebook.weak.train.aria": "Train this weakness: {tag}",
-      "notebook.weak.show": "Show cards",
-      "notebook.weak.filter": "Show the cards about {tag}",
+      "notebook.weak.show": "Show positions",
+      "notebook.weak.filter": "Show the positions about {tag}",
 
-      "notebook.list.title": "Your cards",
-      "notebook.list.region": "Notebook cards",
+      "notebook.list.title": "Your positions",
+      "notebook.list.region": "Notebook positions",
       "notebook.search": "Search",
       "notebook.search.placeholder": "Players, event or move",
       "notebook.search.clear": "Clear the search",
@@ -343,19 +329,18 @@
       "notebook.phase.opening": "Opening",
       "notebook.phase.middlegame": "Middlegame",
       "notebook.phase.endgame": "Endgame",
-      "notebook.count": "{n} cards",
-      "notebook.count.one": "1 card",
-      "notebook.count.of": "{n} of {total} cards",
-      "notebook.count.of.one": "1 of {total} cards",
-      "notebook.count.of.single": "{n} of 1 card",
+      "notebook.count": "{n} positions",
+      "notebook.count.one": "1 position",
+      "notebook.count.of": "{n} of {total} positions",
+      "notebook.count.of.one": "1 of {total} positions",
+      "notebook.count.of.single": "{n} of 1 position",
       "notebook.more": "Show more",
       "notebook.more.n": "Show more ({n} left)",
-      "notebook.list.empty.title": "No card matches",
+      "notebook.list.empty.title": "No position matches",
       "notebook.list.empty.body": "Try other filters or clear the search.",
 
       "notebook.card.fallback": "Position {n}",
-      "notebook.card.named": "{title} (card {n})",
-      "notebook.card.aria": "Card: {title}",
+      "notebook.card.named": "{title} (position {n})",
       "notebook.origin.own": "Your game",
       "notebook.origin.own.vs": "Your game against {name}",
       "notebook.origin.classic": "Classic game",
@@ -367,47 +352,44 @@
       "notebook.card.yours": "Your move",
       "notebook.card.yours.unknown": "A mistake of yours",
       "notebook.card.best": "The best",
+      "notebook.card.reveal": "Show answer",
+      "notebook.card.reveal.aria": "Show answer: {title}",
       "notebook.card.best.pending": "Worked out when you review it",
       "notebook.card.accuracy": "{n}% accuracy",
-      "notebook.card.points": "{n} pts",
       "notebook.card.last": "Last review: {n}% accuracy",
       "notebook.card.never": "You have not reviewed it yet.",
-      "notebook.card.board": "Position of the card",
-      "notebook.box.label": "Box {n} of 5",
-      "notebook.box.new": "New card",
-      "notebook.box.pips": "{label}",
-      "notebook.box.cleared": "cleared",
+      "notebook.card.board": "Board of the position",
+      "notebook.box.label": "Back {interval}",
+      "notebook.box.new": "New",
       "notebook.when.label": "Next review",
-      "notebook.when.today": "Today",
+      "notebook.when.date": "Review date: {date}",
       "notebook.when.later": "Later today",
-      "notebook.when.overdue": "Overdue by {n} days",
-      "notebook.when.overdue.one": "Overdue since yesterday",
       "notebook.when.tomorrow": "Tomorrow",
       "notebook.when.days": "In {n} days",
-      "notebook.when.due": "Due",
+      "notebook.when.due": "Ready to review",
       "notebook.action.review": "Review this one",
-      "notebook.action.review.aria": "Review this card: {title}",
-      "notebook.action.lines": "Lines",
-      "notebook.action.lines.aria": "Lines and reviews: {title}",
+      "notebook.action.review.aria": "Review this position: {title}",
+      "notebook.action.details": "Details",
+      "notebook.action.details.aria": "Details: {title}",
       "notebook.action.remove": "Remove",
-      "notebook.action.remove.aria": "Remove the card: {title}",
+      "notebook.action.remove.aria": "Remove the position: {title}",
       "notebook.lines.title": "Stored engine lines",
-      "notebook.lines.empty": "No lines are stored yet: the engine works them out when you review the card.",
+      "notebook.lines.empty": "No lines are stored yet: the engine works them out when you review the position.",
       "notebook.lines.rank": "Line {n}",
       "notebook.history.title": "Review history",
       "notebook.history.pass": "Passed",
       "notebook.history.fail": "Failed",
       "notebook.history.empty": "No reviews yet.",
 
-      "notebook.remove.title": "Remove this card?",
-      "notebook.remove.body": "It is deleted from your notebook and will not come back to review. If you get this position wrong again, a new card is created.",
-      "notebook.remove.confirm": "Remove card",
-      "notebook.remove.done": "Card removed from the notebook.",
-      "notebook.remove.failed": "We could not remove the card. Try again.",
+      "notebook.remove.title": "Remove this position?",
+      "notebook.remove.body": "It is deleted from your notebook and will not come back to review. If you get it wrong again, it is saved again.",
+      "notebook.remove.confirm": "Remove position",
+      "notebook.remove.done": "Position removed from the notebook.",
+      "notebook.remove.failed": "We could not remove the position. Try again.",
 
       "notebook.session.review": "Notebook review",
       "notebook.session.practice": "Notebook practice",
-      "notebook.session.one": "Review of one card",
+      "notebook.session.one": "Review of one position",
       "notebook.session.tag": "Review: {tag}",
       "notebook.error.start": "We could not start the review. Try again.",
       "notebook.error.game": "The game is not available right now.",
@@ -499,9 +481,20 @@
 
   function whenText(dueTs, now) {
     const when = whenOf(dueTs, now);
-    if (when.kind === "overdue") return tCount("notebook.when.overdue", when.n);
+    if (when.due) return t("notebook.when.due");
     if (when.kind === "days") return t("notebook.when.days", { n: when.n });
     return t(`notebook.when.${when.kind}`);
+  }
+
+  // A due or new card is about to be asked: its answer stays covered until the person asks to see it.
+  function hidesAnswer(card, now) {
+    return isDue(card, now) || statusOf(card) === "new";
+  }
+
+  // How many cards were reviewed on the local day of `now` (the entry in box 0 is the mistake itself, not a review).
+  function reviewedToday(cards, now) {
+    return (Array.isArray(cards) ? cards : [])
+      .filter((card) => (card.history || []).some((entry) => entry.box !== 0 && localDayNumber(entry.ts) === localDayNumber(now))).length;
   }
 
   // Counts, boxes and the next review of the whole notebook (computed here, from the cards, so the numbers on
@@ -954,6 +947,8 @@
     size: DEFAULT_SIZE,
     shown: PAGE_SIZE,
     expanded: new Set(),
+    revealed: new Set(),
+    howOpen: false,
     moreOpen: false,
     refs: {},
     offs: [],
@@ -1123,11 +1118,20 @@
     return move ? move.quality : null;
   }
 
-  // The two moves a card shows on its face, as stored (English letters): yours and the best one.
+  function bestSanOf(card) {
+    return card.bestSan || (Array.isArray(card.lines) && card.lines[0] && card.lines[0].san) || "";
+  }
+
+  function answerCovered(card) {
+    const known = card.bestSan || card.bestUci || (Array.isArray(card.lines) && card.lines.length > 0);
+    return Boolean(known) && hidesAnswer(card, state.now) && !state.revealed.has(card.id);
+  }
+
+  // The moves a card shows, as stored (English letters): yours and the best one, unless the answer is still covered (a search must not
+  // tell it either).
   function sansOfCard(card) {
     const mine = yourMoveOf(card, state.rounds);
-    const best = card.bestSan || (Array.isArray(card.lines) && card.lines[0] && card.lines[0].san) || "";
-    return [mine && mine.san, best];
+    return [mine && mine.san, answerCovered(card) ? "" : bestSanOf(card)];
   }
 
   function filterContext() {
@@ -1288,7 +1292,8 @@
 
   function pips(card, clearedBox) {
     const box = Math.max(0, Math.min(5, Number(card.box) || 0));
-    const label = box === 0 ? t("notebook.box.new") : t("notebook.box.label", { n: box });
+    const { leitner } = profileConstants();
+    const label = box === 0 ? t("notebook.box.new") : t("notebook.box.label", { interval: tCount("notebook.boxes.interval", leitner[box]) });
     const items = [];
     for (let i = 1; i <= 5; i += 1) {
       items.push(h("span", { class: `notebook-pip${i <= box ? " is-on" : ""}${i <= box && box >= clearedBox ? " is-cleared" : ""}` }));
@@ -1314,12 +1319,9 @@
     return origin.title || t("notebook.card.fallback", { n: index + 1 });
   }
 
-  function movesBlock(card) {
+  function movesBlock(card, named, onReveal) {
     const mine = yourMoveOf(card, state.rounds);
     const rows = [];
-    const yourMeta = [];
-    if (mine && finite(mine.accuracy)) yourMeta.push(t("notebook.card.accuracy", { n: numberFormat(mine.accuracy, 0) }));
-    if (mine && finite(mine.points)) yourMeta.push(t("notebook.card.points", { n: numberFormat(mine.points, 1) }));
     if (mine) {
       const ui = L().ui;
       rows.push(h("div", { class: "notebook-move is-yours" },
@@ -1327,21 +1329,24 @@
         h("dd", { class: "notebook-move-value" },
           mine.san ? sanNode(mine.san, "notebook-san") : null,
           mine.quality && ui && typeof ui.qualityBadge === "function" ? ui.qualityBadge(mine.quality) : null,
-          yourMeta.length ? h("span", { class: "notebook-move-meta" }, yourMeta.join(" · ")) : null)));
+          finite(mine.accuracy) ? h("span", { class: "notebook-move-meta" }, t("notebook.card.accuracy", { n: numberFormat(mine.accuracy, 0) })) : null)));
     }
-    const bestSan = card.bestSan || (Array.isArray(card.lines) && card.lines[0] && card.lines[0].san) || "";
+    const bestSan = bestSanOf(card);
+    let best;
+    if (answerCovered(card)) {
+      best = h("button", { type: "button", class: "btn btn-ghost notebook-reveal", "aria-label": t("notebook.card.reveal.aria", { title: named }), onclick: onReveal },
+        h("span", { class: "btn-label" }, t("notebook.card.reveal")));
+    } else best = bestSan ? sanNode(bestSan, "notebook-san is-best") : h("span", { class: "notebook-move-meta" }, t("notebook.card.best.pending"));
     rows.push(h("div", { class: "notebook-move is-best" },
       h("dt", { class: "notebook-move-label" }, t("notebook.card.best")),
-      h("dd", { class: "notebook-move-value" },
-        bestSan ? sanNode(bestSan, "notebook-san is-best") : h("span", { class: "notebook-move-meta" }, t("notebook.card.best.pending")))));
+      h("dd", { class: "notebook-move-value" }, best)));
     return h("dl", { class: "notebook-moves" }, rows);
   }
 
-  function linesPanel(card, panelId, open) {
+  function linesBlock(card) {
     const language = lang();
     const Scoring = L().Scoring;
     const lines = Array.isArray(card.lines) ? card.lines : [];
-    const history = Array.isArray(card.history) ? card.history.slice().reverse() : [];
     const evalText = (score) => {
       try {
         return Scoring && typeof Scoring.formatEval === "function" ? Scoring.formatEval(score, language) : String(score);
@@ -1349,22 +1354,34 @@
         return String(score);
       }
     };
+    return h("div", { class: "notebook-panel-block" },
+      h("h4", { class: "notebook-panel-title" }, t("notebook.lines.title")),
+      lines.length
+        ? h("ol", { class: "notebook-lines" }, lines.map((line, index) => {
+          const moves = line.pv && line.pv.length ? line.pv : [line.uci];
+          const first = formatPv(card.fen, moves, undefined, shownSan);
+          const spoken = formatPv(card.fen, moves, undefined, spokenSan);
+          return h("li", { class: "notebook-line" },
+            h("span", { class: "notebook-line-eval", "aria-label": `${t("notebook.lines.rank", { n: index + 1 })}: ${evalText(line.score)}` }, evalText(line.score)),
+            // Drawn in the notation the person chose, said in words (a line of "Nxd5 Nc6 Bxc6" is not spelled out letter by letter).
+            spoken && spoken !== first
+              ? h("span", { class: "notebook-line-pv" }, h("span", { "aria-hidden": "true" }, first), " ", h("span", { class: "sr-only" }, spoken))
+              : h("span", { class: "notebook-line-pv" }, first));
+        }))
+        : h("p", { class: "notebook-panel-empty" }, t("notebook.lines.empty")));
+  }
+
+  // What opens under a card: the themes, the dates, the stored lines (once the answer may be seen), the history and remove.
+  function detailsPanel(card, panelId, open, removeButton) {
+    const history = Array.isArray(card.history) ? card.history.slice().reverse() : [];
+    const lastLine = card.reviews > 0 && finite(card.lastAccuracy)
+      ? t("notebook.card.last", { n: numberFormat(card.lastAccuracy, 0) })
+      : t("notebook.card.never");
     return h("div", { class: "notebook-panel", id: panelId, hidden: !open },
-      h("div", { class: "notebook-panel-block" },
-        h("h4", { class: "notebook-panel-title" }, t("notebook.lines.title")),
-        lines.length
-          ? h("ol", { class: "notebook-lines" }, lines.map((line, index) => {
-            const moves = line.pv && line.pv.length ? line.pv : [line.uci];
-            const first = formatPv(card.fen, moves, undefined, shownSan);
-            const spoken = formatPv(card.fen, moves, undefined, spokenSan);
-            return h("li", { class: "notebook-line" },
-              h("span", { class: "notebook-line-eval", "aria-label": `${t("notebook.lines.rank", { n: index + 1 })}: ${evalText(line.score)}` }, evalText(line.score)),
-              // Drawn in the notation the person chose, said in words (a line of "Nxd5 Nc6 Bxc6" is not spelled out letter by letter).
-              spoken && spoken !== first
-                ? h("span", { class: "notebook-line-pv" }, h("span", { "aria-hidden": "true" }, first), " ", h("span", { class: "sr-only" }, spoken))
-                : h("span", { class: "notebook-line-pv" }, first));
-          }))
-          : h("p", { class: "notebook-panel-empty" }, t("notebook.lines.empty"))),
+      card.tags && card.tags.length ? h("div", { class: "notebook-tags" }, card.tags.map(tagChip)) : null,
+      h("p", { class: "notebook-last" }, lastLine, " ",
+        h("span", { class: "notebook-when-date" }, t("notebook.when.date", { date: dateText(card.due, { weekday: "short", day: "numeric", month: "short" }) }))),
+      answerCovered(card) ? null : linesBlock(card),
       h("div", { class: "notebook-panel-block" },
         h("h4", { class: "notebook-panel-title" }, t("notebook.history.title")),
         history.length
@@ -1372,21 +1389,27 @@
             h("span", { class: "notebook-history-date" }, dateText(entry.ts, { day: "numeric", month: "short" })),
             h("span", { class: "notebook-history-acc" }, t("notebook.card.accuracy", { n: numberFormat(entry.accuracy, 0) })),
             h("span", { class: `notebook-history-flag ${entry.passed ? "is-pass" : "is-fail"}` }, entry.passed ? t("notebook.history.pass") : t("notebook.history.fail")))))
-          : h("p", { class: "notebook-panel-empty" }, t("notebook.history.empty"))));
+          : h("p", { class: "notebook-panel-empty" }, t("notebook.history.empty"))),
+      removeButton);
+  }
+
+  // The arrows of the small board: the move that was wrong while the answer is covered, the best one when it is not.
+  function cardArrows(card) {
+    const covered = answerCovered(card);
+    const mine = covered ? yourMoveOf(card, state.rounds) : null;
+    const move = uciSquares(covered ? mine && mine.uci : card.bestUci || (card.lines && card.lines[0] && card.lines[0].uci));
+    return move ? [{ from: move.from, to: move.to, color: covered ? "user" : "best" }] : [];
   }
 
   function cardNode(card, index) {
     const ui = L().ui;
     const { cleared } = profileConstants();
     const title = cardTitle(card, index);
-    // The accessible names say which card: two cards of one game share a title, and twelve "Lines" buttons were indistinguishable (QA A11Y-020).
+    // The accessible names say which card: two cards of one game share a title, and twelve "Details" buttons were indistinguishable (QA A11Y-020).
     const named = t("notebook.card.named", { title, n: index + 1 });
     const origin = originOf(card, { t, profileName: state.profileName, localize: localizeMeta });
     const side = card.sideToMove === "b" || card.sideToMove === "w" ? card.sideToMove : sideOfFen(card.fen);
-    const bestUci = card.bestUci || (card.lines && card.lines[0] && card.lines[0].uci) || "";
-    const arrow = uciSquares(bestUci);
     const due = isDue(card, state.now);
-    const when = whenOf(card.due, state.now);
     const open = state.expanded.has(card.id);
     const panelId = `notebook-panel-${card.id}`;
     const headId = `notebook-card-${card.id}`;
@@ -1396,35 +1419,26 @@
       "aria-label": t("notebook.action.review.aria", { title: named }),
       onclick: () => { void reviewOne(card, reviewButton); },
     }, icon("play", { size: 18 }), h("span", { class: "btn-label" }, t("notebook.action.review")));
-    const linesButton = h("button", {
+    // On a phone the button of a closed card covers the whole row (css/notebook.css), so a tap anywhere opens it.
+    const toggle = h("button", {
       type: "button",
-      class: `btn btn-ghost notebook-action notebook-lines-toggle${open ? " is-open" : ""}`,
-      // The visible word is "Lines" on every card: the name says which card (12 identical buttons were one undifferentiated list, QA A11Y-020).
-      "aria-label": t("notebook.action.lines.aria", { title: named }),
+      class: "btn btn-ghost notebook-toggle",
+      "aria-label": t("notebook.action.details.aria", { title: named }),
       "aria-expanded": String(open),
       "aria-controls": panelId,
-      onclick: () => toggleLines(card, linesButton),
-    }, h("span", { class: "btn-label" }, t("notebook.action.lines")), icon("chevron-down", { size: 16 }));
+      onclick: () => toggleDetails(card, toggle),
+    }, h("span", { class: "btn-label" }, t("notebook.action.details")), icon("chevron-down", { size: 16 }));
     const removeButton = h("button", {
       type: "button",
-      class: "btn btn-ghost btn-icon notebook-remove",
+      class: "btn btn-ghost notebook-remove",
       "aria-label": t("notebook.action.remove.aria", { title: named }),
-      title: t("notebook.action.remove"),
       onclick: () => { void removeCard(card, removeButton); },
-    }, trashIcon(18));
-    const lastLine = card.reviews > 0 && finite(card.lastAccuracy)
-      ? t("notebook.card.last", { n: numberFormat(card.lastAccuracy, 0) })
-      : t("notebook.card.never");
-    return h("li", { class: "notebook-item" },
-      h("article", { class: `card notebook-card${due ? " is-due" : ""}${card.box >= cleared ? " is-cleared" : ""}`, "aria-labelledby": headId, "data-card": card.id },
+    }, trashIcon(18), h("span", { class: "btn-label" }, t("notebook.action.remove")));
+    const item = h("li", { class: "notebook-item" },
+      h("article", { class: `card notebook-card${due ? " is-due" : ""}${card.box >= cleared ? " is-cleared" : ""}${open ? " is-open" : ""}`, "aria-labelledby": headId, "data-card": card.id },
         h("div", { class: "notebook-card-board" },
           ui && typeof ui.miniBoard === "function"
-            ? ui.miniBoard(card.fen, {
-              size: 132,
-              orientation: side,
-              arrows: arrow ? [{ from: arrow.from, to: arrow.to, color: "best" }] : [],
-              label: t("notebook.card.board"),
-            })
+            ? ui.miniBoard(card.fen, { size: 132, orientation: side, arrows: cardArrows(card), label: t("notebook.card.board") })
             : null),
         h("div", { class: "notebook-card-main" },
           h("p", { class: "notebook-card-kicker" },
@@ -1432,27 +1446,35 @@
             h("span", { class: "notebook-side" }, t(`notebook.side.${side}`))),
           h("h3", { class: "notebook-card-title", id: headId }, title),
           origin.detail.length ? h("p", { class: "notebook-card-detail" }, origin.detail.join(" · ")) : null,
-          movesBlock(card)),
-        card.tags && card.tags.length ? h("div", { class: "notebook-tags" }, card.tags.map(tagChip)) : null,
-        h("div", { class: "notebook-card-foot" },
-          pips(card, cleared),
-          h("p", { class: `notebook-when${due ? " is-due" : ""}` },
-            h("span", { class: "notebook-when-label" }, due ? t("notebook.when.due") : t("notebook.when.label")),
-            h("span", { class: "notebook-when-text" }, whenText(card.due, state.now)),
-            !due || when.kind === "overdue" ? h("span", { class: "notebook-when-date" }, dateText(card.due, { weekday: "short", day: "numeric", month: "short" })) : null),
-          h("p", { class: "notebook-last" }, lastLine)),
-        h("div", { class: "notebook-actions" }, reviewButton, linesButton, removeButton),
-        linesPanel(card, panelId, open)));
+          movesBlock(card, named, () => revealAnswer(card, index, item)),
+          h("div", { class: "notebook-card-foot" },
+            h("p", { class: `notebook-when${due ? " is-due" : ""}` },
+              due ? null : h("span", { class: "notebook-when-label" }, t("notebook.when.label")),
+              h("span", { class: "notebook-when-text" }, whenText(card.due, state.now))),
+            pips(card, cleared))),
+        h("div", { class: "notebook-actions" }, reviewButton, toggle),
+        detailsPanel(card, panelId, open, removeButton)));
+    return item;
   }
 
-  function toggleLines(card, button) {
+  // Shows the answer of one card in its place in the list; the focus goes to the move that appears.
+  function revealAnswer(card, index, item) {
+    state.revealed.add(card.id);
+    const next = cardNode(card, index);
+    if (!item.parentNode) return;
+    item.parentNode.insertBefore(next, item);
+    item.parentNode.removeChild(item);
+    focusNode(next.querySelector(".notebook-move.is-best .notebook-move-value"));
+  }
+
+  function toggleDetails(card, button) {
     const open = !state.expanded.has(card.id);
     if (open) state.expanded.add(card.id);
     else state.expanded.delete(card.id);
     button.setAttribute("aria-expanded", String(open));
-    button.classList.toggle("is-open", open);
     const panel = state.container ? state.container.querySelector(`#notebook-panel-${card.id}`) : null;
     setHidden(panel, !open);
+    if (panel && panel.parentNode) panel.parentNode.classList.toggle("is-open", open);
   }
 
   async function removeCard(card, button) {
@@ -1484,6 +1506,7 @@
       return;
     }
     state.expanded.delete(card.id);
+    state.revealed.delete(card.id);
     toast(t("notebook.remove.done"), "success");
     // Profile emits notebook:changed, which repaints. The focus goes to the card that now sits where the removed one was (the next one, or the
     // last one when it was the last), scrolled into view: the list heading could be hundreds of pixels above the viewport (QA A11Y-020).
@@ -1492,13 +1515,6 @@
   }
 
   // ----- summary -----
-
-  function statTile(label, value, hint, tone) {
-    return h("li", { class: `notebook-stat${tone ? ` is-${tone}` : ""}` },
-      h("span", { class: "notebook-stat-value" }, numberFormat(value)),
-      h("span", { class: "notebook-stat-label" }, label),
-      hint ? h("span", { class: "notebook-stat-hint" }, hint) : null);
-  }
 
   function boxChart(summary) {
     const { leitner, cleared } = profileConstants();
@@ -1522,7 +1538,7 @@
       h("caption", null, t("notebook.boxes.title")),
       h("thead", null, h("tr", null, h("th", { scope: "col" }, t("notebook.boxes.col.box")), h("th", { scope: "col" }, t("notebook.boxes.col.cards")))),
       h("tbody", null, summary.byBox.map((count, i) => h("tr", null,
-        h("th", { scope: "row" }, i === 0 ? t("notebook.boxes.aria.new", { count }) : t("notebook.boxes.aria", { n: i, count: tCount("notebook.boxes.cards", count), interval: tCount("notebook.boxes.interval", leitner[i]) })),
+        h("th", { scope: "row" }, i === 0 ? t("notebook.boxes.aria.new") : t("notebook.boxes.aria", { interval: tCount("notebook.boxes.interval", leitner[i]) })),
         h("td", null, String(count)))))));
     return h("figure", { class: "notebook-boxes", "aria-label": t("notebook.boxes.title") },
       h("figcaption", { class: "notebook-boxes-title" }, t("notebook.boxes.title")),
@@ -1549,54 +1565,54 @@
       }, String(n)))));
   }
 
+  // "Tomorrow · Thursday, October 1 (2 positions)".
+  function nextText(next) {
+    return `${whenText(next.ts, state.now)} · ${dateText(next.ts, { weekday: "long", day: "numeric", month: "long" })} (${tCount("notebook.next.count", next.count)})`;
+  }
+
+  function progressLine(summary) {
+    const ui = L().ui;
+    const { leitner, cleared } = profileConstants();
+    const label = t("notebook.stat.cleared", { n: numberFormat(summary.cleared), total: numberFormat(summary.total) });
+    return h("div", { class: "notebook-cleared" },
+      h("p", { class: "notebook-cleared-label" }, label),
+      ui && typeof ui.progress === "function" ? ui.progress(summary.cleared / summary.total) : null,
+      h("p", { class: "notebook-hint" }, t("notebook.stat.cleared.def", { days: leitner[cleared] })));
+  }
+
+  // The explanation of the review method, folded: it is read once.
+  function howNode(summary) {
+    const how = h("details", { class: "notebook-how", open: state.howOpen, ontoggle: () => { state.howOpen = Boolean(how.open); } },
+      h("summary", { class: "notebook-how-summary" }, icon("chevron-down", { size: 16 }), h("span", null, t("notebook.how"))),
+      h("div", { class: "notebook-how-body" },
+        boxChart(summary),
+        summary.due > 0 && summary.next ? h("p", { class: "notebook-hint" }, t("notebook.next.after", { when: nextText(summary.next) })) : null));
+    return how;
+  }
+
   function summaryNode(summary) {
     const takes = Math.min(summary.due, state.size);
-    const nextCount = summary.next ? summary.next.count : 0;
-    let left;
-    const startButton = summary.due > 0
-      ? h("button", {
-        type: "button",
-        class: "btn btn-primary btn-lg notebook-start",
-        id: "notebook-start",
-        onclick: () => { void reviewDue(startButton); },
-      }, icon("play", { size: 22 }), h("span", { class: "btn-label" }, tCount("notebook.review.start", takes)))
-      : h("button", {
-        type: "button",
-        class: "btn btn-secondary btn-lg notebook-start",
-        id: "notebook-start",
-        onclick: () => { void practiceAnyway(startButton); },
-      }, icon("play", { size: 22 }), h("span", { class: "btn-label" }, t("notebook.practice.start")));
-    if (summary.due > 0) {
-      left = h("div", { class: "notebook-due" },
-        h("p", { class: "notebook-due-figure" },
-          h("span", { class: "notebook-due-count" }, numberFormat(summary.due)),
-          h("span", { class: "notebook-due-label" }, tCount("notebook.due.label", summary.due))),
-        summary.due > takes ? h("p", { class: "notebook-due-note" }, t("notebook.due.session", { n: takes, due: summary.due })) : null,
-        // The rest of the notebook is waiting for its day: say which one is the next.
-        summary.next
-          ? h("p", { class: "notebook-due-note is-after" }, t("notebook.next.after", { when: `${whenText(summary.next.ts, state.now)} · ${dateText(summary.next.ts, { weekday: "long", day: "numeric", month: "long" })}` }),
-            nextCount ? ` (${tCount("notebook.next.count", nextCount)})` : "")
-          : null,
-        h("div", { class: "notebook-cta" }, startButton, sizePicker()),
-        h("p", { class: "notebook-hint" }, t("notebook.review.hint")));
-    } else {
-      left = h("div", { class: "notebook-due is-clear" },
-        h("p", { class: "notebook-clear-title" }, icon("check", { size: 26 }), t("notebook.due.clear")),
-        summary.next
-          ? h("p", { class: "notebook-due-note" }, t("notebook.next", { when: `${whenText(summary.next.ts, state.now)} · ${dateText(summary.next.ts, { weekday: "long", day: "numeric", month: "long" })}` }),
-            nextCount ? ` (${tCount("notebook.next.count", nextCount)})` : "")
-          : h("p", { class: "notebook-due-note" }, t("notebook.next.none")),
-        h("div", { class: "notebook-cta" }, startButton, sizePicker()),
-        h("p", { class: "notebook-hint" }, t("notebook.practice.hint")));
-    }
+    const due = summary.due > 0;
+    const startButton = h("button", {
+      type: "button",
+      class: `btn ${due ? "btn-primary" : "btn-secondary"} btn-lg notebook-start`,
+      id: "notebook-start",
+      onclick: () => { void (due ? reviewDue(startButton) : practiceAnyway(startButton)); },
+    }, icon("play", { size: 22 }), h("span", { class: "btn-label" }, due ? tCount("notebook.review.start", takes) : t("notebook.practice.start")));
+    // The headline is one session, not the whole backlog; once that many were reviewed today, the rest is a choice.
+    const head = due
+      ? [h("p", { class: "notebook-due-figure" },
+        h("span", { class: "notebook-due-count" }, numberFormat(takes)), " ",
+        h("span", { class: "notebook-due-label" }, reviewedToday(state.cards, state.now) >= state.size ? t("notebook.due.label.extra") : tCount("notebook.due.label", takes))),
+      summary.due > takes ? h("p", { class: "notebook-due-note" }, t("notebook.due.session", { due: numberFormat(summary.due) })) : null]
+      : [h("p", { class: "notebook-clear-title" }, icon("check", { size: 26 }), t("notebook.due.clear")),
+        h("p", { class: "notebook-due-note" }, summary.next ? t("notebook.next", { when: nextText(summary.next) }) : t("notebook.next.none"))];
     return h("section", { class: "card card-accent notebook-summary", "aria-label": t("notebook.summary") },
-      left,
-      h("div", { class: "notebook-side-panel" },
-        h("ul", { class: "notebook-stats" },
-          statTile(t("notebook.stat.total"), summary.total),
-          statTile(t("notebook.stat.cleared"), summary.cleared, t("notebook.stat.cleared.hint"), "gold"),
-          statTile(t("notebook.stat.new"), summary.fresh, t("notebook.stat.new.hint"))),
-        boxChart(summary)));
+      h("div", { class: `notebook-due${due ? "" : " is-clear"}` },
+        head,
+        h("div", { class: "notebook-cta" }, startButton, sizePicker()),
+        h("p", { class: "notebook-hint" }, due ? t("notebook.review.hint") : t("notebook.practice.hint"))),
+      h("div", { class: "notebook-side-panel" }, progressLine(summary), howNode(summary)));
   }
 
   function paintSummary() {
@@ -1832,12 +1848,27 @@
 
   // ----- empty state -----
 
+  // Whether the active profile ever played: "your first position" is only said to someone who has none.
+  function hasPlayed() {
+    const Profile = L().Profile;
+    try {
+      return Boolean(Profile && typeof Profile.stats === "function" && Profile.stats().totalPositions > 0);
+    } catch (error) {
+      return false;
+    }
+  }
+
   function emptyNode() {
     const ui = L().ui;
     const router = L().router;
     const game = L().game;
     const go = (id) => () => {
       if (router && typeof router.show === "function") router.show(id);
+    };
+    const first = () => {
+      const home = L().Screens && L().Screens.home;
+      if (home && typeof home.startHero === "function") home.startHero();
+      else go("home")();
     };
     const own = () => {
       if (game && typeof game.openOwnGamesSetup === "function") {
@@ -1850,11 +1881,6 @@
       }
       go("home")();
     };
-    const steps = [1, 2, 3].map((n) => h("li", { class: "notebook-step" },
-      h("span", { class: "notebook-step-n", "aria-hidden": "true" }, String(n)),
-      h("div", { class: "notebook-step-text" },
-        h("h3", { class: "notebook-step-title" }, t(`notebook.empty.step${n}.title`)),
-        h("p", { class: "notebook-step-body" }, t(`notebook.empty.step${n}.body`)))));
     return h("div", { class: "notebook-empty" },
       ui && typeof ui.emptyState === "function"
         ? ui.emptyState({
@@ -1862,22 +1888,25 @@
           title: t("notebook.empty.title"),
           body: t("notebook.empty.body"),
           level: 2,
-          action: { label: t("notebook.empty.classics"), kind: "primary", icon: "columns", onClick: go("classics") },
+          action: hasPlayed()
+            ? { label: t("notebook.empty.classics"), kind: "primary", icon: "columns", onClick: go("classics") }
+            : { label: t("notebook.empty.first"), kind: "primary", icon: "play", onClick: first },
         })
         : h("p", null, t("notebook.empty.title")),
-      h("div", { class: "notebook-empty-more" },
-        h("button", { type: "button", class: "btn btn-secondary", onclick: own }, icon("download", { size: 18 }), h("span", { class: "btn-label" }, t("notebook.empty.own")))),
-      h("section", { class: "notebook-how", "aria-labelledby": "notebook-how-title" },
-        h("h2", { class: "notebook-h2", id: "notebook-how-title" }, t("notebook.empty.how")),
-        h("ol", { class: "notebook-steps" }, steps)));
+      h("button", { type: "button", class: "btn btn-secondary", onclick: own }, icon("download", { size: 18 }), h("span", { class: "btn-label" }, t("notebook.empty.own"))),
+      h("section", { class: "notebook-timeline", "aria-labelledby": "notebook-timeline-title" },
+        h("h2", { class: "notebook-h2", id: "notebook-timeline-title" }, t("notebook.empty.how")),
+        h("ol", { class: "notebook-days", role: "list" }, profileConstants().leitner.map((days) => h("li", { class: `notebook-day${days === 0 ? " is-now" : ""}` },
+          days === 0 ? t("notebook.empty.today") : tCount("notebook.empty.days", days)))),
+        h("p", { class: "notebook-hint" }, t("notebook.review.hint"))));
   }
 
   // ---------- The screen ----------
 
-  function headNode() {
+  function headNode(withSub) {
     return h("header", { class: "notebook-head" },
-      h("h1", { class: "screen-title notebook-title", "data-screen-title": "", tabindex: "-1" }, t("notebook.heading")),
-      h("p", { class: "screen-sub notebook-sub" }, t("notebook.sub")));
+      h("h1", { class: "screen-title is-tab notebook-title", "data-screen-title": "", tabindex: "-1" }, t("notebook.heading")),
+      withSub ? h("p", { class: "screen-sub notebook-sub" }, t("notebook.sub")) : null);
   }
 
   function render() {
@@ -1899,7 +1928,7 @@
     const summary = summarize(state.cards, state.now);
     state.refs.summaryHost = h("div", { class: "notebook-summary-host" });
     const weak = weakNode();
-    container.appendChild(h("div", { class: "notebook" }, headNode(), state.refs.summaryHost, weak, listNode(summary)));
+    container.appendChild(h("div", { class: "notebook" }, headNode(true), state.refs.summaryHost, weak, listNode(summary)));
     paintSummary();
     paintList();
   }
@@ -2024,6 +2053,7 @@
     },
     hide() {
       state.visible = false;
+      state.revealed.clear(); // an answer seen today is covered again the next time the card is due
       if (state.searchTimer && typeof root.clearTimeout === "function") root.clearTimeout(state.searchTimer);
       state.searchTimer = null;
       if (state.refreshTimer !== null && typeof root.clearTimeout === "function") root.clearTimeout(state.refreshTimer);
@@ -2035,6 +2065,10 @@
       render();
     },
     openConcept,
+    trainTag(tag, button) {
+      load();
+      return trainTag(tag, button);
+    },
     destroy() {
       screen.hide();
       state.offs.splice(0).forEach((off) => off());
@@ -2053,6 +2087,8 @@
       isDue,
       statusOf,
       whenOf,
+      hidesAnswer,
+      reviewedToday,
       summarize,
       cleanSize,
       cleanFilters,

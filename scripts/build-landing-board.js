@@ -23,5 +23,6 @@ for (let y = 0; y < 8; y += 1) for (let x = 0; x < 8; x += 1) if ((x + y) % 2) s
 const cx = 1.5 * S;
 const out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360"><path fill="#fff" d="M0 0h360v360H0z"/><path fill="#b9c5ee" d="${squares}"/>`
   + `<path d="M${cx} ${5 * S}V38" stroke="#1d3fd0" stroke-width="8" fill="none"/><path d="M${cx} 12l17 30h-34z" fill="#1d3fd0"/>${pieces}`
-  + `<circle cx="104" cy="22.500" r="19" fill="#00706e"/><path d="M94 11h6l-1 15h-4zM94.500 28.500h5v5h-5zM107 11h6l-1 15h-4zM107.500 28.500h5v5h-5z" fill="#fff"/></svg>\n`;
+  // The mark sits on the corner of b8, the square the queen goes to.
+  + `<g transform="translate(${2 * S - 4} 15) scale(.7)"><circle r="19" fill="#00706e" stroke="#fff" stroke-width="3"/><path d="M-10-11.500h6l-1 15h-4zM-9.500 6h5v5h-5zM3-11.500h6l-1 15h-4zM3.500 6h5v5h-5z" fill="#fff"/></g></svg>\n`;
 fs.writeFileSync(path.join(ROOT, "assets/landing/board.svg"), out);

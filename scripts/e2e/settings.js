@@ -35,6 +35,7 @@
 //   reflow     320 px, text at 100 % and 130 %, es / en: no sideways scroll, no tile label broken inside a word, no check
 //              badge over a label.
 //   motion     No animation keeps running under prefers-reduced-motion or a11y.motion = reduce.
+//   sections   The side nav marks the section on screen; under 960px the sections are a closed list that opens in place.
 //   layout     Seven viewports x es / en: no horizontal scroll, nothing sticking out, 44x44 targets, no clipped
 //              label, no overlapping controls, no repeated id, no raw key, every text at 4.5:1 (3:1 large) on the
 //              colours it sits on, also with high contrast and the largest text; axe with LUDUS_AXE.
@@ -56,7 +57,18 @@ const allValues = (page) => page.evaluate(() => {
   Ludus.Settings.schema.forEach((spec) => { out[spec.path] = Ludus.Settings.get(spec.path); });
   return out;
 });
-const openSettings = (browser, vp, options = {}) => open(browser, vp, Object.assign({ hash: "#/settings", screen: "settings" }, options));
+// Opens every closed part: the sections of the phone's list and "Advanced scoring".
+async function openAll(page) {
+  for (const part of await page.locator("#screen-settings .settings-fold[aria-expanded=\"false\"]").elementHandles()) await part.click();
+  if (!(await page.locator(".settings-advanced").evaluate((el) => el.open))) await page.locator(".settings-advanced-summary").click();
+}
+
+// `closed: true` leaves the screen as a person finds it.
+async function openSettings(browser, vp, options = {}) {
+  const ctx = await open(browser, vp, Object.assign({ hash: "#/settings", screen: "settings" }, options));
+  if (!options.closed) await openAll(ctx.page);
+  return ctx;
+}
 const DESKTOP = { name: "desktop-1280", w: 1280, h: 800, touch: false };
 const PHONE = { name: "phone-390", w: 390, h: 844, touch: true };
 
@@ -132,6 +144,7 @@ async function persistFlow(browser) {
 
   await page.reload();
   await page.waitForFunction(() => window.Ludus && Ludus.router.current() === "settings");
+  await openAll(page);
   const after = await allValues(page);
   Object.keys(expected).forEach((pathName) => assert.deepStrictEqual(after[pathName], expected[pathName], `${pathName} survives a reload`));
   // ...and the controls show it
@@ -163,7 +176,6 @@ async function appliesFlow(browser) {
     await clickTile(page, "board.theme", theme);
     assert.strictEqual(await html.getAttribute("data-board-theme"), theme);
     assert.strictEqual(await page.locator(".settings-preview-board svg.mini-board").getAttribute("data-board-theme"), theme);
-    assert.strictEqual(await page.locator(".settings-chip[data-chip=\"board\"]").count(), 1);
   }
   const light = (theme) => page.evaluate((name) => {
     const probe = document.createElement("div");
@@ -473,18 +485,58 @@ async function motionFlow(browser) {
   await ctx.context.close();
 }
 
+// ---------- scenario: sections ----------
+
+// Wide: the side nav marks the section on screen from the start. Narrow: a list of closed sections, all on the first screen, that open in
+// place; "Advanced scoring" starts closed in both.
+async function sectionsFlow(browser) {
+  const wide = await openSettings(browser, DESKTOP, { lang: "en", tag: "sections-wide", closed: true });
+  const marked = () => wide.page.locator(".settings-nav-btn[aria-current=\"true\"]").evaluateAll((els) => els.map((el) => el.getAttribute("data-nav")));
+  await settle(wide.page, 600);
+  assert.deepStrictEqual(await marked(), ["board"], "opening Settings marks the section on screen");
+  assert.ok(!(await wide.page.locator("table.settings-table").isVisible()), "advanced scoring starts closed");
+  await wide.page.locator("button[data-nav=\"sound\"]").click();
+  await wide.page.waitForFunction(() => document.querySelector(".settings-nav-btn[aria-current=\"true\"]").getAttribute("data-nav") === "sound", null, { timeout: 4000 });
+  await wide.page.evaluate(() => window.scrollTo(0, 0));
+  await wide.page.waitForFunction(() => document.querySelector(".settings-nav-btn[aria-current=\"true\"]").getAttribute("data-nav") === "board", null, { timeout: 4000 });
+  checkProblems("sections-wide", wide.problems);
+  await wide.context.close();
+
+  const phone = await openSettings(browser, PHONE, { lang: "es", tag: "sections-phone", closed: true });
+  const { page } = phone;
+  const folds = page.locator(".settings-fold");
+  assert.strictEqual(await folds.count(), 6);
+  const lastBottom = await folds.last().evaluate((el) => el.getBoundingClientRect().bottom);
+  assert.ok(lastBottom < PHONE.h - 60, `every section is on the first screen (${lastBottom})`);
+  await folds.nth(3).focus();
+  await page.keyboard.press("Enter");
+  assert.ok(await settingsRow(page, "sound.enabled").isVisible(), "Enter opens the section in place");
+  assert.ok(!(await settingsRow(page, "board.theme").isVisible()));
+  await clickSwitch(page, "sound.enabled");
+  assert.strictEqual(await folds.nth(3).locator(".settings-fold-value").innerText(), "Sin sonido");
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.waitForSelector(".settings-nav");
+  assert.strictEqual(await folds.count(), 0, "turned wide, the side nav takes over");
+  checkProblems("sections-phone", phone.problems);
+  await phone.context.close();
+  step("the side nav marks the right section; the phone's list opens in place");
+}
+
 // ---------- scenario: layout ----------
 
 async function layoutFlow(browser, axeMode) {
   for (const vp of viewportsFromEnv()) {
     for (const lang of ["es", "en"]) {
-      const ctx = await openSettings(browser, vp, { lang, tag: `${vp.name}-${lang}`, bypassCSP: axeMode });
+      const ctx = await openSettings(browser, vp, { lang, tag: `${vp.name}-${lang}`, bypassCSP: axeMode, closed: true });
       const { page } = ctx;
       await settle(page, 600);
+      await inspect(ctx, "closed", "#screen-settings", { axe: axeMode, fullPage: true });
+      await openAll(page);
+      await settle(page, 300);
       await inspect(ctx, "default", "#screen-settings", { axe: axeMode, fullPage: true });
       // each section scrolled into view: the layout of a section does not depend on the scroll position
-      for (const id of ["board", "judge", "play", "sound", "access"]) {
-        await page.locator(`button[data-nav="${id}"]`).click();
+      for (const nav of await page.locator(".settings-nav-btn").elementHandles()) {
+        await nav.click();
         await settle(page, 500);
       }
       // the stress states: high contrast and the largest text (also hides nothing: the probes see every row)
@@ -579,6 +631,7 @@ const scenarios = [
   ["reset", resetFlow],
   ["reflow", reflowFlow],
   ["motion", motionFlow],
+  ["sections", sectionsFlow],
   ["layout", (browser) => layoutFlow(browser, Boolean(AXE_PATH))],
 ];
 if (AXE_PATH) scenarios.push(["axe", axeFlow]);

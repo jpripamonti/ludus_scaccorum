@@ -19,7 +19,7 @@
 // It asserts, for each viewport (1280x800 and 390x844): no console errors, no
 // uncaught page errors, no failed or 4xx/5xx requests (service worker requests
 // included); the landing screen is visible; Ludus.chess.Chess exists and every
-// script carries the build version; the start button leads to the home hub;
+// script carries the build version; the start button opens the first position;
 // the own-games wizard (opened through Ludus.game.openOwnGamesSetup) still
 // steps forward/back and toggles duel mode, and its back button goes home;
 // the ES/EN toggle switches language. On the desktop run it also waits for the service worker
@@ -156,9 +156,12 @@ async function runViewport(browser, viewport) {
   assert.ok(info.iconHrefs.includes("assets/icons/icon-192.png"), "the PNG icon is declared");
   assert.ok(info.iconHrefs.includes("assets/brand/favicon.svg"), "the SVG favicon is declared");
 
-  // ----- Start button leads home; the wizard is opened from there -----
-  step("start button goes to the home hub, not straight into the wizard");
+  // ----- Start button opens the first position; home comes after it -----
+  step("start button opens an easy first position without a clock, and leaving it goes home");
   await page.locator("#landing-start-btn").click();
+  await page.waitForFunction(() => Ludus.router.current() === "game");
+  assert.deepStrictEqual(await page.evaluate(() => [Ludus.game.session().positions, STATE.positions[0].classic.difficulty, STATE.clockMode]), [1, 1, "untimed"]);
+  await page.evaluate(() => Ludus.game.abort());
   await page.locator("#screen-home").waitFor({ state: "visible" });
   assert.strictEqual(await page.evaluate(() => Ludus.router.current()), "home");
   assert.strictEqual(await isHidden(page, "#landing-screen"), true, "landing hides");
@@ -187,13 +190,14 @@ async function runViewport(browser, viewport) {
 
   // ----- Language toggle -----
   step("language toggle switches to English and back");
-  await page.locator("#language-btn-en").click();
+  // On a phone the switch is out of sight here (it shows on the landing, settings and account), so it is pressed by script.
+  await page.locator("#language-btn-en").evaluate((button) => button.click());
   await page.waitForFunction(() => document.documentElement.lang === "en");
   assert.strictEqual(await page.locator("#language-btn-en").getAttribute("aria-checked"), "true");
   assert.strictEqual(await page.locator("#language-btn-es").getAttribute("aria-checked"), "false");
   assert.match(await page.locator(".wizard-header h2").innerText(), /3 steps/, "wizard heading is English");
   assert.strictEqual(await page.evaluate(() => localStorage.getItem("ludus.language")), "en", "the choice is stored");
-  await page.locator("#language-btn-es").click();
+  await page.locator("#language-btn-es").evaluate((button) => button.click());
   await page.waitForFunction(() => document.documentElement.lang === "es");
   assert.match(await page.locator(".wizard-header h2").innerText(), /3 pasos/, "wizard heading is Spanish again");
 

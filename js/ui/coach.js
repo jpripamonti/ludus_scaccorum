@@ -149,7 +149,7 @@
       "coach.unit.points.other": "{n} puntos",
       "coach.unit.pp.one": "{n} punto porcentual",
       "coach.unit.pp.other": "{n} puntos porcentuales",
-      "coach.cmp.same": "Jugaste la mejor jugada.",
+      "coach.cmp.alreadyWorse": "Tu posición ya era peor antes de mover: no había nada mejor que {pct}%.",
       "coach.cmp.equivalent": "Tan buena como la mejor: la diferencia es mínima.",
       "coach.cmp.master.rank": "La jugada de {name} era la opción {rank} del motor.",
       "coach.cmp.master.out": "La jugada de {name} no estaba entre las primeras opciones del motor.",
@@ -178,21 +178,23 @@
       "coach.note.provisional": "Puntos estimados: esta jugada no se pudo medir a fondo.",
       "coach.note.fallback": "El motor fuerte todavía no estaba listo: esta ronda la evaluó el de respaldo, que analiza menos a fondo. Tomá los puntos como una estimación.",
       "coach.note.refining": "Refinando el análisis…",
-      "coach.verdict.brilliant": "¡Brillante! Encontraste la mejor jugada y era un sacrificio: entregás material a cambio de algo mejor.",
-      "coach.verdict.brilliantEquivalent": "¡Brillante! Tu jugada es tan buena como la mejor y es un sacrificio: entregás material a cambio de algo mejor.",
-      "coach.verdict.great": "Gran jugada: las demás jugadas eran claramente peores, y la encontraste.",
-      "coach.verdict.greatEquivalent": "Gran jugada: elegiste una tan buena como la mejor, y las demás eran claramente peores.",
+      "coach.verdict.brilliant": "Encontraste la mejor jugada, y es un sacrificio: entregás material a cambio de algo mejor.",
+      "coach.verdict.brilliantMaster": "Encontraste la jugada de {master}, la mejor. Es un sacrificio: entregás material a cambio de algo mejor.",
+      "coach.verdict.brilliantEquivalent": "Tu jugada es tan buena como la mejor, y es un sacrificio: entregás material a cambio de algo mejor.",
+      "coach.verdict.great": "La encontraste, y las demás jugadas eran claramente peores.",
+      "coach.verdict.greatMaster": "Encontraste la jugada de {master}, la mejor. Las demás eran claramente peores.",
+      "coach.verdict.greatEquivalent": "Elegiste una tan buena como la mejor, y las demás eran claramente peores.",
       "coach.verdict.perfect": "Encontraste la mejor jugada.",
       "coach.verdict.equivalent": "Tan buena como la mejor: el motor lista {best} primero, pero la diferencia en chances de ganar es mínima.",
-      "coach.verdict.masterSame": "Jugaste lo mismo que {master}: la mejor jugada.",
+      "coach.verdict.masterSame": "Encontraste la jugada de {master}, la mejor.",
       "coach.verdict.masterSameEquivalent": "Jugaste lo mismo que {master}. El motor prefiere {best} por muy poco: las dos son igual de buenas.",
       "coach.verdict.very_good": "Muy cerca de la mejor: el motor prefiere {best}, pero la tuya casi no pierde nada.",
-      "coach.verdict.good": "Buena jugada, aunque {best} era algo más fuerte.",
-      "coach.verdict.interesting": "Imprecisa: cede un poco de terreno. {best} era mejor.",
-      "coach.verdict.dubious": "Dudosa: cede parte de tu ventaja. Con {best} la posición estaba mejor.",
-      "coach.verdict.dubiousNoEdge": "Dudosa: {best} era claramente mejor y tu jugada empeora la posición.",
-      "coach.verdict.bad": "Un error: esta jugada empeora tu posición. {best} era el camino.",
-      "coach.verdict.blunder": "Un error grave: te cuesta muchas chances de ganar. Mirá {best}.",
+      "coach.verdict.good": "Funciona, aunque {best} era algo más fuerte.",
+      "coach.verdict.interesting": "Cede un poco de terreno. {best} era mejor.",
+      "coach.verdict.dubious": "Cede parte de tu ventaja. Con {best} la posición estaba mejor.",
+      "coach.verdict.dubiousNoEdge": "{best} era claramente mejor: tu jugada empeora la posición.",
+      "coach.verdict.bad": "Esta jugada empeora tu posición. {best} era el camino.",
+      "coach.verdict.blunder": "Te cuesta muchas chances de ganar. Mirá {best}.",
       "coach.verdict.allows_mate": "Esta jugada le permite un mate forzado al rival. Antes de mover, revisá sus jaques. Era mejor {best}.",
       "coach.verdict.missed_mate": "Había un mate forzado y no lo jugaste: {best}.",
       "coach.verdict.missedMateWinning": "Seguías ganando ({eval}), pero había un mate forzado: {best}. Un mate perdido cuesta puntos igual.",
@@ -202,8 +204,7 @@
       "coach.verdict.skip": "Salteaste esta posición. La mejor era {best}.",
       "coach.verdict.revealed": "Miraste la respuesta: 0 puntos esta vez, pero ya conocés la idea: {best}.",
       "coach.verdict.no_move": "No elegiste ninguna jugada. La mejor era {best}.",
-      "coach.insight.perfect": "No hay nada para corregir: jugaste lo mismo que el motor.",
-      "coach.insight.solid": "Tu jugada es una alternativa razonable: el motor la considera casi igual de buena.",
+      "coach.insight.line": "Según el motor, puede seguir así: {moves}",
       "coach.insight.unknown": "El motor prefiere {best}, pero no encontramos un motivo lo bastante claro como para explicarlo sin dudas.",
       "coach.lines.caption": "{engine}, profundidad {depth}",
       "coach.lines.engine.stockfish": "Stockfish",
@@ -242,7 +243,9 @@
       "coach.duel.winnerTag": "Ganó la ronda",
       "coach.sum.winnerTag": "Ganó el duelo",
       "coach.duel.noMove": "Sin jugada",
-      "coach.think.goal": "Encontrá la mejor jugada. Cuanto más cerca esté de la del motor, más puntos.",
+      "coach.think.goal": "Encontrá la mejor jugada.",
+      "coach.think.scoring": "Cuanto más cerca esté de la del motor, más puntos.",
+      "coach.think.players": "{a} contra {b}",
       "coach.think.eyebrow.classic": "Partida clásica",
       "coach.think.eyebrow.own": "Tu partida",
       "coach.think.eyebrow.review": "Repaso de errores",
@@ -259,12 +262,12 @@
       "coach.eval.title": "Evaluando tu jugada",
       "coach.eval.sub": "El motor compara tu jugada con la mejor.",
       "coach.sum.title": "Sesión completada",
-      "coach.sum.titleDuel": "Duelo terminado",
-      "coach.sum.accuracy": "Precisión media",
-      "coach.sum.points": "Puntos",
-      "coach.sum.of": "{points} / {max}",
-      "coach.sum.time": "Duración",
-      "coach.sum.positions": "Posiciones",
+      "coach.sum.accuracy": "Precisión media: {acc}%",
+      "coach.sum.lead.miss": "Para volver a mirar",
+      "coach.sum.lead.hit": "Tu mejor jugada",
+      "coach.sum.lead.played": "Jugaste {san}",
+      "coach.sum.lead.best": "La mejor era {san}",
+      "coach.sum.lead.open": "Ver el análisis",
       "coach.sum.breakdown": "Cómo fueron tus jugadas",
       "coach.sum.breakdownAria": "Distribución de jugadas por calidad",
       "coach.sum.list": "Las posiciones de la sesión",
@@ -274,10 +277,11 @@
       "coach.sum.rewards": "Lo que ganaste",
       "coach.sum.xp": "+{xp} XP",
       "coach.sum.achievements": "Logros nuevos",
-      "coach.sum.cards.one": "{n} posición se sumó a tu cuaderno para repasarla.",
-      "coach.sum.cards.other": "{n} posiciones se sumaron a tu cuaderno para repasarlas.",
+      "coach.sum.cards.one": "{n} posición queda en tu cuaderno. Te toca repasarla {when}.",
+      "coach.sum.cards.other": "{n} posiciones quedan en tu cuaderno. La primera te toca {when}.",
       "coach.sum.noRewards": "Jugá con tu perfil para sumar experiencia y armar tu cuaderno de errores.",
-      "coach.sum.playAgain": "Jugar otra vez",
+      "coach.sum.more": "Más posiciones",
+      "coach.sum.ownAgain": "Otra sesión con tus partidas",
       "coach.sum.rematch": "Revancha",
       "coach.sum.review": "Repasar mis errores ahora",
       "coach.sum.reviewPlayer": "Repasar errores de {name}",
@@ -334,7 +338,7 @@
       "coach.unit.points.other": "{n} points",
       "coach.unit.pp.one": "{n} percentage point",
       "coach.unit.pp.other": "{n} percentage points",
-      "coach.cmp.same": "You played the best move.",
+      "coach.cmp.alreadyWorse": "Your position was already worse before you moved: nothing did better than {pct}%.",
       "coach.cmp.equivalent": "As good as the best: the difference is tiny.",
       "coach.cmp.master.rank": "{name}'s move was the engine's {rank} choice.",
       "coach.cmp.master.out": "{name}'s move was not among the engine's top choices.",
@@ -363,21 +367,23 @@
       "coach.note.provisional": "Estimated points: this move could not be measured in depth.",
       "coach.note.fallback": "The strong engine was not ready yet: this round was scored by the backup engine, which looks less deeply. Take the points as an estimate.",
       "coach.note.refining": "Refining the analysis…",
-      "coach.verdict.brilliant": "Brilliant! You found the best move and it was a sacrifice: you give up material for something better.",
-      "coach.verdict.brilliantEquivalent": "Brilliant! Your move is as good as the best one and it is a sacrifice: you give up material for something better.",
-      "coach.verdict.great": "Great move: every other move was clearly worse, and you found it.",
-      "coach.verdict.greatEquivalent": "Great move: you chose one as good as the best, and every other move was clearly worse.",
+      "coach.verdict.brilliant": "You found the best move, and it is a sacrifice: you give up material for something better.",
+      "coach.verdict.brilliantMaster": "You found {master}'s move, the best one. It is a sacrifice: you give up material for something better.",
+      "coach.verdict.brilliantEquivalent": "Your move is as good as the best one, and it is a sacrifice: you give up material for something better.",
+      "coach.verdict.great": "You found it, and every other move was clearly worse.",
+      "coach.verdict.greatMaster": "You found {master}'s move, the best one. Every other move was clearly worse.",
+      "coach.verdict.greatEquivalent": "You chose one as good as the best, and every other move was clearly worse.",
       "coach.verdict.perfect": "You found the best move.",
       "coach.verdict.equivalent": "As good as the best: the engine lists {best} first, but the difference in win chance is negligible.",
-      "coach.verdict.masterSame": "You played the same move as {master}: the best move.",
+      "coach.verdict.masterSame": "You found {master}'s move, the best one.",
       "coach.verdict.masterSameEquivalent": "You played the same move as {master}. The engine prefers {best} by a hair: both are equally good.",
       "coach.verdict.very_good": "Very close to the best: the engine prefers {best}, but yours loses almost nothing.",
-      "coach.verdict.good": "A good move, although {best} was a little stronger.",
-      "coach.verdict.interesting": "An inaccuracy: it gives up a little ground. {best} was better.",
-      "coach.verdict.dubious": "Dubious: it gives up part of your advantage. The position was better after {best}.",
-      "coach.verdict.dubiousNoEdge": "Dubious: {best} was clearly better and your move worsens the position.",
-      "coach.verdict.bad": "A mistake: this move makes your position worse. {best} was the way to go.",
-      "coach.verdict.blunder": "A serious mistake: it costs you a lot of win chance. Look at {best}.",
+      "coach.verdict.good": "It works, although {best} was a little stronger.",
+      "coach.verdict.interesting": "It gives up a little ground. {best} was better.",
+      "coach.verdict.dubious": "It gives up part of your advantage. The position was better after {best}.",
+      "coach.verdict.dubiousNoEdge": "{best} was clearly better: your move worsens the position.",
+      "coach.verdict.bad": "This move makes your position worse. {best} was the way to go.",
+      "coach.verdict.blunder": "It costs you a lot of win chance. Look at {best}.",
       "coach.verdict.allows_mate": "This move lets the opponent force a checkmate. Check their checks before you move. {best} was better.",
       "coach.verdict.missed_mate": "There was a forced mate and you did not play it: {best}.",
       "coach.verdict.missedMateWinning": "You were still winning ({eval}), but there was a forced mate: {best}. A missed mate still costs points.",
@@ -387,8 +393,7 @@
       "coach.verdict.skip": "You skipped this position. The best move was {best}.",
       "coach.verdict.revealed": "You looked at the answer: 0 points this time, but now you know the idea: {best}.",
       "coach.verdict.no_move": "You did not choose a move. The best move was {best}.",
-      "coach.insight.perfect": "Nothing to fix: you played the same move as the engine.",
-      "coach.insight.solid": "Your move is a reasonable alternative: the engine rates it almost as good.",
+      "coach.insight.line": "According to the engine, play can go on like this: {moves}",
       "coach.insight.unknown": "The engine prefers {best}, but we could not find a reason clear enough to explain it with confidence.",
       "coach.lines.caption": "{engine}, depth {depth}",
       "coach.lines.engine.stockfish": "Stockfish",
@@ -427,7 +432,9 @@
       "coach.duel.winnerTag": "Round winner",
       "coach.sum.winnerTag": "Duel winner",
       "coach.duel.noMove": "No move",
-      "coach.think.goal": "Find the best move. The closer it is to the engine's choice, the more points you earn.",
+      "coach.think.goal": "Find the best move.",
+      "coach.think.scoring": "The closer it is to the engine's choice, the more points you earn.",
+      "coach.think.players": "{a} vs {b}",
       "coach.think.eyebrow.classic": "Classic game",
       "coach.think.eyebrow.own": "Your game",
       "coach.think.eyebrow.review": "Mistake review",
@@ -444,12 +451,12 @@
       "coach.eval.title": "Scoring your move",
       "coach.eval.sub": "The engine is comparing your move with the best one.",
       "coach.sum.title": "Session complete",
-      "coach.sum.titleDuel": "Duel finished",
-      "coach.sum.accuracy": "Average accuracy",
-      "coach.sum.points": "Points",
-      "coach.sum.of": "{points} / {max}",
-      "coach.sum.time": "Time",
-      "coach.sum.positions": "Positions",
+      "coach.sum.accuracy": "Average accuracy: {acc}%",
+      "coach.sum.lead.miss": "Worth another look",
+      "coach.sum.lead.hit": "Your best move",
+      "coach.sum.lead.played": "You played {san}",
+      "coach.sum.lead.best": "The best move was {san}",
+      "coach.sum.lead.open": "See the analysis",
       "coach.sum.breakdown": "How your moves went",
       "coach.sum.breakdownAria": "Moves by quality",
       "coach.sum.list": "The positions of this session",
@@ -459,10 +466,11 @@
       "coach.sum.rewards": "What you earned",
       "coach.sum.xp": "+{xp} XP",
       "coach.sum.achievements": "New achievements",
-      "coach.sum.cards.one": "{n} position was added to your notebook to review.",
-      "coach.sum.cards.other": "{n} positions were added to your notebook to review.",
+      "coach.sum.cards.one": "{n} position is in your notebook. It is due {when}.",
+      "coach.sum.cards.other": "{n} positions are in your notebook. The first is due {when}.",
       "coach.sum.noRewards": "Play with your profile to earn experience and build your mistake notebook.",
-      "coach.sum.playAgain": "Play again",
+      "coach.sum.more": "More positions",
+      "coach.sum.ownAgain": "Another session with your games",
       "coach.sum.rematch": "Rematch",
       "coach.sum.review": "Review my mistakes now",
       "coach.sum.reviewPlayer": "Review {name}'s mistakes",
@@ -663,6 +671,8 @@
         ? { key: "coach.verdict.masterSame", params: { master: context.masterName } }
         : { key: "coach.verdict.masterSameEquivalent", params: { master: context.masterName, best } };
     }
+    if (first && sameAsMaster && code === "brilliant") return { key: "coach.verdict.brilliantMaster", params: { master: context.masterName } };
+    if (first && sameAsMaster && code === "great") return { key: "coach.verdict.greatMaster", params: { master: context.masterName } };
     if (!first && code === "perfect") return { key: "coach.verdict.equivalent", params };
     if (!first && code === "brilliant") return { key: "coach.verdict.brilliantEquivalent", params };
     if (!first && code === "great") return { key: "coach.verdict.greatEquivalent", params };
@@ -748,6 +758,17 @@
     return meta;
   }
 
+  // The name a classic game is known by ("La Inmortal"), or "".
+  function classicTitle(gameId, lang) {
+    const classics = L().Classics;
+    try {
+      const game = gameId && classics && typeof classics.get === "function" ? classics.get(gameId) : null;
+      return game && game.title ? String(game.title[lang] || game.title.es || "") : "";
+    } catch (error) {
+      return "";
+    }
+  }
+
   // The kind of a classic position ("sacrifice", "only-move"...) in words. It names the idea of the position, so it is
   // never shown before the answer (see renderThinking): the result card shows it afterwards.
   function themeInfo(code, lang) {
@@ -780,6 +801,7 @@
     const note = classic && classic.note && typeof classic.note === "object" ? classic.note[lang] || classic.note.es || "" : "";
     return {
       eyebrow: t(`coach.think.eyebrow.${eyebrowKind}`, {}, lang),
+      title: classicTitle(classic && classic.gameId, lang),
       event: String(meta.event || "").trim(),
       year: String(meta.year || "").trim(),
       players: String(meta.players || "").trim(),
@@ -789,7 +811,6 @@
       note: String(note || ""),
       moverName: kind === "own" ? "" : moverSurname(rawMeta.players, side),
       link,
-      eco: String(meta.eco || "").trim(),
       lang,
     };
   }
@@ -866,6 +887,19 @@
 
   // ---------- Summary ----------
 
+  // The tone of a score gauge from its share of the maximum: one scale for a session and for each player of a duel.
+  const scoreTone = (ratio) => (ratio >= 0.85 ? "perfect" : ratio >= 0.65 ? "good" : ratio >= 0.4 ? "dubious" : "blunder");
+
+  // The position the closing summary shows large: the costliest answer that missed, or, when none did, the finest one.
+  function leadRound(rounds) {
+    const list = Array.isArray(rounds) ? rounds : [];
+    const points = (round) => Number(round.points) || 0;
+    const rank = (round) => QUALITY_CODES.indexOf(knownQuality(round.quality));
+    const misses = list.filter((round) => !round.hit);
+    if (misses.length) return misses.reduce((lead, round) => (points(round) < points(lead) ? round : lead));
+    return list.length ? list.reduce((lead, round) => (rank(round) < rank(lead) ? round : lead)) : null;
+  }
+
   // record: SessionRecord (docs section 9); rounds: [{ index, fen, side, quality (of the primary answer), points,
   // hit, san, bestSan, bestUci, userUci, players: [{ name, san, uci, points, quality }] }]; rewards: { xp, cards,
   // unlocked, levelBefore, levelAfter }; mode: "solo" | "duel".
@@ -902,7 +936,7 @@
     const accuracy = Number.isFinite(record.avgAccuracy) ? record.avgAccuracy : 0;
     const ratio = maxPoints > 0 ? points / maxPoints : 0;
     const tone = ratio >= 0.85 ? "great" : ratio >= 0.65 ? "good" : ratio >= 0.4 ? "ok" : "low";
-    const gaugeTone = ratio >= 0.85 ? "perfect" : ratio >= 0.65 ? "good" : ratio >= 0.4 ? "dubious" : "blunder";
+    const gaugeTone = scoreTone(ratio);
     const hits = rounds.filter((round) => round.hit).length;
     let duelInfo = null;
     if (duel) {
@@ -999,7 +1033,7 @@
     });
   }
 
-  // Arrows for a mini board: the best move (green) and the one the person played (blue).
+  // Arrows for a mini board: the best move (green) and the one the person played (ink).
   function roundArrows(best, played) {
     const arrows = [];
     const add = (uci, color) => {
@@ -1019,6 +1053,8 @@
     quiet_best: "lightbulb", sacrifice_best: "sparkles", back_rank: "shield", fork_available: "swords", pin_or_skewer: "target",
     discovered_attack: "eye", missed_promotion: "star", development: "rook", king_safety: "shield", endgame_technique: "book",
     open_file: "rook", outpost: "flag", trade_when_ahead: "refresh", time_trouble: "clock", solid: "check", other: "info",
+    good_mate: "trophy", good_offer: "sparkles", good_capture: "target", good_promotion: "star", good_check: "target",
+    good_threat: "swords", good_defense: "shield", good_only: "flag", good_move: "check",
   };
 
   // The tags the kit has no picture for are drawn here, in the same style as the kit's (24 grid, 1.75 stroke, round, currentColor, so
@@ -1086,16 +1122,14 @@
   }
 
   // The text alternative of a gauge, in full and in the page language (RK-2). The kit's own is "7.5 de 10" (a decimal point in Spanish, no unit,
-  // and nothing at all about what is being counted): "7.5 out of 10 points" / "7,5 de 10 puntos" for a score, "Average accuracy: 87%" for the
-  // percentage of a summary (unit "percent", the label says what it is).
-  function gaugeName(value, max, lang, unit, label) {
-    if (unit === "percent") return `${label ? `${label}: ` : ""}${formatNumber(value, lang, 0)}%`;
+  // and nothing at all about what is being counted): "7.5 out of 10 points" / "7,5 de 10 puntos".
+  function gaugeName(value, max, lang) {
     return t("coach.gauge.aria", { value: formatNumber(value, lang), max: formatNumber(max, lang) }, lang);
   }
 
-  function gaugeNode(value, max, size, tone, label, lang, unit) {
+  function gaugeNode(value, max, size, tone, label, lang) {
     const kit = ui();
-    const name = gaugeName(value, max, lang, unit, label);
+    const name = gaugeName(value, max, lang);
     if (typeof kit.gauge === "function") {
       try {
         const node = kit.gauge({ value, max, size, tone, label });
@@ -1142,10 +1176,11 @@
     const opts = extra || {};
     const lang = langOf(model.lang);
     clear(el);
-    const title = [model.event, model.year].filter(Boolean).join(" · ");
-    const meta = [];
-    if (model.moveNumber !== null) meta.push(t("coach.think.move", { n: model.moveNumber }, lang));
-    if (model.eco) meta.push(`ECO ${model.eco}`);
+    const sides = model.players.split(/\s+vs\.?\s+/i);
+    const players = sides.length === 2 ? t("coach.think.players", { a: sides[0], b: sides[1] }, lang) : model.players;
+    const who = [players, model.year].filter(Boolean).join(", ");
+    const title = model.title || who || model.event;
+    const meta = [model.eyebrow, model.event !== title ? model.event : "", model.moveNumber !== null ? t("coach.think.move", { n: model.moveNumber }, lang) : ""].filter(Boolean);
 
     if (opts.duel) {
       el.appendChild(h("section", { class: "co-turnbanner", "aria-live": "polite" },
@@ -1161,14 +1196,13 @@
       el.appendChild(h("p", { class: "co-note co-note-warn", role: "note" }, icon("alert", 16), h("span", null, t("coach.think.backup", {}, lang))));
     }
 
+    // What to do comes first: on a phone the sheet shows two or three lines.
     // The kind of position (sacrifice, only move...) is deliberately not drawn here: naming the idea of the
     // position before the answer would hand over the very thing the person is training to find. The result shows it.
     const ctx = [
-      h("div", { class: "co-ctx-top" },
-        h("p", { class: "co-eyebrow co-eyebrow-gold" }, model.eyebrow)),
       title ? h("h2", { class: "co-ctx-title" }, title) : null,
-      model.players ? h("p", { class: "co-ctx-players" }, model.players) : null,
-      meta.length ? h("p", { class: "co-ctx-meta" }, meta.join(" · ")) : null,
+      model.title && who ? h("p", { class: "co-ctx-players" }, who) : null,
+      h("p", { class: "co-ctx-meta" }, meta.join(" · ")),
       model.moverName ? h("p", { class: "co-ctx-mover" }, icon("users", 16), h("span", null, t("coach.think.master", { name: model.moverName }, lang))) : null,
     ];
     if (model.link) {
@@ -1181,12 +1215,12 @@
         "aria-label": t("coach.link.aria", { label }, lang),
       }, icon("external", 16), h("span", null, label)));
     }
-    el.appendChild(card(ctx, "co-ctx"));
-
-    el.appendChild(card([
-      h("p", { class: "co-goal-text" }, icon("target", 18), h("span", null, t("coach.think.goal", {}, lang))),
-      opts.hintCosts ? h("p", { class: "co-goal-hints" }, icon("lightbulb", 16), h("span", null, t("coach.think.hints", { p1: opts.hintCosts[0], p2: opts.hintCosts[1] }, lang))) : null,
-    ], "co-goal"));
+    el.appendChild(h("section", { class: "co-brief" },
+      h("p", { class: "co-goal" }, icon("target", 18), h("span", null, t("coach.think.goal", {}, lang))),
+      h("div", { class: "co-ctx" }, ctx),
+      h("div", { class: "co-rules" },
+        h("p", null, t("coach.think.scoring", {}, lang)),
+        opts.hintCosts ? h("p", null, t("coach.think.hints", { p1: opts.hintCosts[0], p2: opts.hintCosts[1] }, lang)) : null)));
   }
 
   // The line above the board in a duel: "Ana plays White". `text` is the whole sentence, `name` the player inside it. A name is whatever a
@@ -1233,7 +1267,7 @@
 
   // ---------- DOM: the result of a solo round ----------
 
-  function heroChips(context, answer, lang, rewards) {
+  function heroChips(context, answer, lang) {
     const chips = [];
     const assessment = answer.assessment || {};
     if (answer.hintsUsed >= 3) {
@@ -1245,8 +1279,6 @@
     else if (Number.isFinite(answer.timeSpentMs) && answer.timeSpentMs > 0 && answer.uci) {
       chips.push(plainChip(t("coach.chip.time", { seconds: Math.max(1, Math.round(answer.timeSpentMs / 1000)) }, lang), null, "clock"));
     }
-    const reward = rewardModel(rewards, Date.now(), lang);
-    if (reward && reward.xp > 0) chips.push(plainChip(t("coach.chip.xp", { xp: reward.xp }, lang), "gold", "star"));
     // "Missed mate" is a fact about the move whatever label the ladder gives it: a chip, so the title keeps the one vocabulary.
     if (answer.uci && assessment.reason === "missed_mate") chips.push(plainChip(t("coach.label.missedMate", {}, lang), "warn", "alert"));
     // The score of a round the backup engine judged is an estimate: said next to the score, not only in the long notes below.
@@ -1259,13 +1291,13 @@
     const info = qualityInfo(answer.uci ? assessment.qualityCode : "no_move", lang);
     const points = Number.isFinite(assessment.points) ? assessment.points : 0;
     const max = Number.isFinite(assessment.maxPoints) ? assessment.maxPoints : 10;
-    const chips = heroChips(context, answer, lang, options && options.rewards);
-    const label = info.label;
+    const chips = heroChips(context, answer, lang);
     return h("section", { class: "co-hero", "data-q": info.code },
       h("div", { class: "co-hero-gauge" }, gaugeNode(points, max, options && options.gaugeSize ? options.gaugeSize : 116, info.tone, t("coach.gauge.label", {}, lang), lang)),
       h("div", { class: "co-hero-copy" },
         h("h2", { class: "co-hero-title", tabindex: "-1", "data-focus": "" },
-          h("span", { class: "co-glyph", "aria-hidden": "true" }, info.glyph), h("span", null, label)),
+          h("span", { class: "co-glyph", "aria-hidden": "true" }, info.glyph),
+          h("span", null, info.label, answer.uci && answer.san ? [" ", h("span", { class: "co-hero-move" }, showSan(answer.san, lang))] : null)),
         h("p", { class: "co-hero-verdict" }, verdictText(context, answer, lang))),
       chips.length ? h("div", { class: "co-chips" }, chips) : null);
   }
@@ -1278,9 +1310,12 @@
     return notes;
   }
 
+  const engineLines = (context) => (Array.isArray(context.lines) ? context.lines.filter((line) => line && (line.san || line.uci)) : []);
+
   // A disclosure that explains the numbers of a card ("win chance", the signed evaluation, "Stockfish, depth"). A real button
   // (a title attribute does not exist on a phone); it stays open once the person opened it.
   const helpOpen = {};
+
   function helpBlock(id, keys, lang) {
     const open = Boolean(helpOpen[id]);
     const body = h("div", { class: "co-help-body", id, hidden: !open }, keys.map((key) => h("p", null, t(key, {}, lang))));
@@ -1356,6 +1391,16 @@
     return String(note[lang] || note.es || note.en || "");
   }
 
+  function noteQuote(context, lang) {
+    const note = noteText(context.masterNote, lang);
+    return note ? h("figure", { class: "co-quote" }, h("figcaption", { class: "co-quote-cap" }, t("coach.section.note", {}, lang)), h("blockquote", null, note)) : null;
+  }
+
+  // The colour of a bar: the best move is green whoever found it; in a duel the two players keep their own colours.
+  function barKind(row, duel) {
+    return !duel && row.tags.some((tag) => tag.kind === "best") ? "best" : row.tags[0].kind;
+  }
+
   function compareCard(context, answers, options) {
     const lang = options.lang;
     const bars = winBars(context, answers[answers.length - 1]);
@@ -1365,7 +1410,7 @@
         h("strong", { class: "co-cmp-san" }, row.san || "-"),
         row.evalText ? h("span", { class: "co-cmp-eval", title: t("coach.eval", { eval: row.evalText }, lang) }, row.evalText) : null),
       h("div", { class: "co-cmp-tags" }, row.tags.map((tag) => h("span", { class: "co-tag", "data-kind": tag.kind }, tag.text))),
-      Number.isFinite(row.pct) ? winBar(row.pct, row.tags[0].kind, lang) : null));
+      Number.isFinite(row.pct) ? winBar(row.pct, barKind(row, options.duel), lang) : null));
     const foot = [];
     const first = answers[0];
     // The note is computed from the same rounded numbers the bars print, so the arithmetic on screen always adds up
@@ -1374,28 +1419,31 @@
     const userPct = bars.user === null ? null : Math.round(clamp(bars.user, 0, 100));
     const gapPts = bestPct !== null && userPct !== null ? bestPct - userPct : 0;
     if (!options.duel && first && first.uci && playedBest(context, first)) {
-      foot.push(h("p", { class: "co-cmp-note co-cmp-good" }, icon("check", 15), h("span", null, t("coach.cmp.same", {}, lang))));
+      // The band already said that this was the best move; what needs a word is a low number beside it.
+      if (bestPct !== null && bestPct < 48) foot.push(h("p", { class: "co-cmp-note" }, t("coach.cmp.alreadyWorse", { pct: bestPct }, lang)));
     } else if (!options.duel && first && first.uci && first.assessment && first.assessment.isBest) {
       // Inside the tolerance band: another move is listed first, but this one is just as good.
       foot.push(h("p", { class: "co-cmp-note co-cmp-good" }, icon("check", 15), h("span", null, t("coach.cmp.equivalent", {}, lang))));
     } else if (!options.duel && first && first.uci && gapPts >= 1) {
       foot.push(h("p", { class: "co-cmp-note" }, t("coach.loss", { best: bestPct, user: userPct, pts: unitText("pp", gapPts, lang) }, lang)));
     }
-    if (context.master && Number.isFinite(context.master.rank)) {
+    const masterFoundBest = context.master && context.best && context.master.uci === context.best.uci;
+    if (masterFoundBest) {
+      // The tags on the row of the best move say it.
+    } else if (context.master && Number.isFinite(context.master.rank)) {
       foot.push(h("p", { class: "co-cmp-note" }, t(context.masterName ? "coach.cmp.master.rank" : "coach.cmp.game.rank", { name: context.masterName || "", rank: rankText(context.master.rank, lang) }, lang)));
-    } else if (context.master && context.master.uci && context.master.uci !== (context.best && context.best.uci)) {
+    } else if (context.master && context.master.uci) {
       foot.push(h("p", { class: "co-cmp-note" }, t(context.masterName ? "coach.cmp.master.out" : "coach.cmp.game.out", { name: context.masterName || "" }, lang)));
     }
-    const note = noteText(context.masterNote, lang);
-    if (note) {
-      foot.push(h("figure", { class: "co-quote" }, h("figcaption", { class: "co-quote-cap" }, t("coach.section.note", {}, lang)), h("blockquote", null, note)));
-    }
+    // Alone, the note of the master belongs to "Why" (insightsCard); a duel has no such card.
+    if (options.duel) foot.push(noteQuote(context, lang));
     return card([
       eyebrow(t("coach.section.compare", {}, lang), "target"),
       h("p", { class: "co-caption" }, t("coach.winChance", {}, lang)),
       h("ul", { class: "co-cmp" }, items),
       foot,
-      helpBlock("co-help-cmp", ["coach.help.winChance", "coach.help.eval"], lang),
+      // Explained once in the panel: with the lines of the engine, or here when there are none.
+      engineLines(context).length ? null : helpBlock("co-help-cmp", ["coach.help.winChance", "coach.help.eval"], lang),
     ], "co-compare");
   }
 
@@ -1423,26 +1471,40 @@
     return card(parts, "co-opening");
   }
 
+  // The first moves of the line of the move played (or of the best one), when it goes on beyond the move itself.
+  function bestLineText(context, lang) {
+    const lines = Array.isArray(context.lines) ? context.lines.filter(Boolean) : [];
+    const line = lines.find((entry) => entry.isUser) || lines.find((entry) => entry.isBest);
+    const sans = line && Array.isArray(line.pvSan) ? line.pvSan.slice(0, 4) : [];
+    if (sans.length < 2) return "";
+    const moves = pvTokens(context.fen, sans).map((tok) => (tok.number ? `${tok.number} ${showSan(tok.san, lang)}` : showSan(tok.san, lang))).join(" ");
+    return t("coach.insight.line", { moves }, lang);
+  }
+
+  // Why the answer was right or wrong: what Insights found, then the note of the master. With neither, a right move shows how
+  // the line goes on and a wrong one says that no clear reason was found. An empty card is not drawn.
   function insightsCard(context, answer, lang) {
     if (!answer) return null;
     const list = insightTexts(answer, lang);
-    let body;
+    const quote = noteQuote(context, lang);
+    const right = answer.uci && (playedBest(context, answer) || Boolean(answer.assessment && (answer.assessment.qualityCode === "perfect" || answer.assessment.isBest)));
+    let body = null;
     if (list.length) {
       body = h("ul", { class: "co-insights" }, list.map((entry) => h("li", { class: "co-insight" },
         h("span", { class: "co-insight-icon", "aria-hidden": "true" }, insightIcon(entry.tag, 18)),
         h("div", { class: "co-insight-body" },
           h("p", { class: "co-insight-text" }, entry.text),
           h("span", { class: "co-insight-tag" }, tagLabel(entry.tag, lang))))));
-    } else if (answer.uci && playedBest(context, answer)) {
-      body = h("p", { class: "co-empty" }, t("coach.insight.perfect", {}, lang));
-    } else if (answer.uci && answer.assessment && (answer.assessment.qualityCode === "perfect" || answer.assessment.isBest)) {
-      body = h("p", { class: "co-empty" }, t("coach.insight.solid", {}, lang));
-    } else {
+    } else if (right && !quote) {
+      const line = bestLineText(context, lang);
+      if (line) body = h("p", { class: "co-insight-text" }, line);
+    } else if (!right && !quote) {
       body = h("p", { class: "co-empty" }, t("coach.insight.unknown", { best: context.best && context.best.san ? showSan(context.best.san, lang) : "-" }, lang));
     }
     // What kind of position this was (sacrifice, only move...): told now that the answer is in, not before.
     const theme = themeInfo(context.classicKind, lang);
-    const parts = [eyebrow(t("coach.section.why", {}, lang), "lightbulb"), body];
+    if (!body && !quote && !theme) return null;
+    const parts = [eyebrow(t("coach.section.why", {}, lang), "lightbulb"), body, quote];
     if (theme) {
       parts.push(h("div", { class: "co-theme" },
         h("p", { class: "co-theme-head" }, h("span", { class: "co-theme-label" }, t("coach.theme.title", {}, lang)), plainChip(theme.label, "gold")),
@@ -1530,7 +1592,7 @@
   // ---------- Engine lines and the stepper ----------
 
   function linesCard(context, lang, options) {
-    const lines = Array.isArray(context.lines) ? context.lines.filter((line) => line && (line.san || line.uci)) : [];
+    const lines = engineLines(context);
     if (!lines.length) return null;
     const api = options || {};
     const engine = context.engine || {};
@@ -1625,7 +1687,7 @@
       eyebrow(t("coach.section.lines", {}, lang), "columns"),
       h("p", { class: "co-caption" }, `${caption} · ${t("coach.lines.hint", {}, lang)}`),
       list,
-      helpBlock("co-help-lines", ["coach.help.engine"], lang),
+      helpBlock("co-help-lines", ["coach.help.winChance", "coach.help.eval", "coach.help.engine"], lang),
     ], "co-lines");
   }
 
@@ -1701,12 +1763,12 @@
     if (!answer) return;
     clear(el);
     [
-      hero(context, answer, lang, { rewards: context.rewards && context.rewards[0], gaugeSize: opts.gaugeSize }),
+      hero(context, answer, lang, { gaugeSize: opts.gaugeSize }),
       ...notesFor(context, answer, lang),
-      compareCard(context, [answer], { lang }),
-      openingCard(context, lang),
       insightsCard(context, answer, lang),
       conceptsRow(answer, lang),
+      compareCard(context, [answer], { lang }),
+      openingCard(context, lang),
       linesCard(context, lang, opts),
       rewardsCard(context.rewards && context.rewards[0], lang),
       factCard(context.fact, lang),
@@ -1793,10 +1855,6 @@
     return minutes > 0 ? `${minutes} min ${String(seconds).padStart(2, "0")} s` : `${seconds} s`;
   }
 
-  function statBlock(label, value) {
-    return h("div", { class: "co-sum-stat" }, h("dt", null, label), h("dd", null, value));
-  }
-
   // The bar and its legend for a list of { code, count, info } segments (one player, or the solo session).
   function segmentsBlock(segments, lang, ariaLabel) {
     const bar = h("div", { class: "co-seg", role: "img", "aria-label": ariaLabel || t("coach.sum.breakdownAria", {}, lang) },
@@ -1810,8 +1868,13 @@
   }
 
   function breakdownCard(summary, lang) {
-    if (!summary.segments.length) return null;
-    return card([eyebrow(t("coach.sum.breakdown", {}, lang), "chart"), ...segmentsBlock(summary.segments, lang)], "co-breakdown");
+    // One quality only: there is no mix to draw.
+    if (summary.segments.length < 2) return null;
+    return card([
+      eyebrow(t("coach.sum.breakdown", {}, lang), "chart"),
+      ...segmentsBlock(summary.segments, lang),
+      h("p", { class: "co-caption co-breakdown-acc" }, t("coach.sum.accuracy", { acc: formatNumber(summary.accuracy, lang, 0) }, lang)),
+    ], "co-breakdown");
   }
 
   function summaryRewards(summary, lang) {
@@ -1840,12 +1903,6 @@
       }
       if (rewards.levelUp) parts.push(h("p", { class: "co-note co-note-gold", role: "status" }, icon("sparkles", 16), h("span", null, t("coach.level.up", {}, lang))));
     }
-    if (rewards && rewards.cards > 0) {
-      any = true;
-      const i18n = L().i18n;
-      const key = i18n && typeof i18n.plural === "function" ? i18n.plural(lang, rewards.cards, { one: "coach.sum.cards.one", other: "coach.sum.cards.other" }) : rewards.cards === 1 ? "coach.sum.cards.one" : "coach.sum.cards.other";
-      parts.push(h("p", { class: "co-note co-note-info" }, icon("book", 16), h("span", null, t(key, { n: rewards.cards }, lang))));
-    }
     if (rewards && Array.isArray(rewards.unlocked) && rewards.unlocked.length) {
       any = true;
       parts.push(h("p", { class: "co-caption co-caption-strong" }, t("coach.sum.achievements", {}, lang)));
@@ -1856,7 +1913,38 @@
       });
     }
     if (!any) parts.push(h("p", { class: "co-empty" }, t("coach.sum.noRewards", {}, lang)));
-    return card(parts, "co-sum-rewards");
+    return h("section", { class: "co-sum-rewards" }, parts);
+  }
+
+  // What comes back: how many positions of the session are waiting in the notebook, and when the first one is due.
+  function notebookLine(rewards, lang) {
+    if (!rewards || !(rewards.cards > 0) || !Number.isFinite(rewards.nextDue)) return null;
+    const key = rewards.cards === 1 ? "coach.sum.cards.one" : "coach.sum.cards.other";
+    return h("p", { class: "co-sum-notebook" }, icon("book", 18), h("span", null, t(key, { n: rewards.cards, when: whenText(rewards.nextDue, Date.now(), lang) }, lang)));
+  }
+
+  // The most instructive position of the session, large: what was played, what was best, and a tap to its analysis.
+  function leadCard(summary, lang, api) {
+    const round = leadRound(summary.rounds);
+    if (!round) return null;
+    const kit = ui();
+    const info = qualityInfo(round.quality, lang);
+    const title = t(round.hit ? "coach.sum.lead.hit" : "coach.sum.lead.miss", {}, lang);
+    const isBest = Boolean(round.userUci) && round.userUci === round.bestUci;
+    const played = (show) => (round.san ? t("coach.sum.lead.played", { san: show(round.san, lang) }, lang) : t("coach.duel.noMove", {}, lang));
+    const best = (show) => (isBest || !round.bestSan ? "" : t("coach.sum.lead.best", { san: show(round.bestSan, lang) }, lang));
+    const board = typeof kit.miniBoard === "function"
+      ? kit.miniBoard(round.fen, { size: 360, orientation: round.side === "b" ? "b" : "w", arrows: roundArrows(round.bestUci, round.userUci), label: t("coach.sum.pos", { n: round.index + 1 }, lang) })
+      : null;
+    const name = [`${t("coach.sum.open", { n: round.index + 1 }, lang)}`, played(speakSan), round.san ? info.label : "", best(speakSan)].filter(Boolean).join(". ");
+    return h("section", { class: "co-sum-lead" },
+      eyebrow(title, round.hit ? "star" : "eye"),
+      h("button", { type: "button", class: "co-lead", "aria-label": name, onclick: () => { if (api && typeof api.onOpenRound === "function") api.onOpenRound(round.index); } },
+        board ? h("span", { class: "co-pos-board" }, board) : null,
+        h("span", { class: "co-lead-copy" },
+          h("span", { class: "co-lead-move", "data-q": info.code }, h("span", { class: "co-glyph", "aria-hidden": "true" }, info.glyph), h("span", null, round.san ? `${played(showSan)}: ${info.label.toLowerCase()}` : played(showSan))),
+          best(showSan) ? h("span", { class: "co-lead-best" }, best(showSan)) : null,
+          h("span", { class: "co-lead-open" }, t("coach.sum.lead.open", {}, lang), icon("arrow-right", 16)))));
   }
 
   function positionCard(summary, round, lang, api) {
@@ -1899,10 +1987,10 @@
     return h("li", { class: cls("co-sum-duelist", winner && "is-winner"), "data-player": String(side + 1) },
       winner ? h("span", { class: "co-player-crown" }, icon("trophy", 13), t("coach.sum.winnerTag", {}, lang)) : null,
       h("h3", { class: "co-sum-duelname", title: info.name }, info.name),
-      h("div", { class: "co-sum-duelgauge" }, gaugeNode(info.score, max, 104, winner ? "gold" : "good", "", lang)),
+      h("div", { class: "co-sum-duelgauge" }, gaugeNode(info.score, max, 104, scoreTone(info.score / max), "", lang)),
       h("p", { class: "co-caption" }, t("coach.sum.duelAcc", { acc: formatNumber(info.accuracy, lang, 0) }, lang)),
       h("p", { class: "co-caption" }, hitsText(info.hits, info.total, lang)),
-      info.segments.length ? h("div", { class: "co-sum-duelmix" }, ...segmentsBlock(info.segments, lang, `${info.name}: ${t("coach.sum.breakdownAria", {}, lang)}`)) : null,
+      info.segments.length > 1 ? h("div", { class: "co-sum-duelmix" }, ...segmentsBlock(info.segments, lang, `${info.name}: ${t("coach.sum.breakdownAria", {}, lang)}`)) : null,
       ...earnedLines);
   }
 
@@ -1913,39 +2001,41 @@
     clear(el);
     const duel = summary.mode === "duel" && summary.duel;
     if (el.classList && typeof el.classList.toggle === "function") el.classList.toggle("co-summary-duel", Boolean(duel));
-    const gaugeValue = summary.accuracy;
-    const heroCopy = [
-      h("p", { class: "co-eyebrow co-eyebrow-gold" }, t(duel ? "coach.sum.titleDuel" : "coach.sum.title", {}, lang)),
-      h("h2", { class: "co-sum-title", tabindex: "-1", "data-focus": "" }, duel
-        ? (summary.duel.winner === -1 ? t("coach.sum.draw", {}, lang) : t("coach.sum.winner", { name: summary.duel.names[summary.duel.winner] }, lang))
-        : t(`coach.sum.tone.${summary.tone}`, {}, lang)),
-      summary.title ? h("p", { class: "co-sum-sub" }, summary.title) : null,
-    ];
-    // A duel shows no merged points or hits (they belong to two people): the positions played and the time, then one card each.
-    const stats = h("dl", { class: "co-sum-stats" },
-      duel ? null : statBlock(t("coach.sum.points", {}, lang), t("coach.sum.of", { points: formatNumber(summary.points, lang), max: formatNumber(summary.maxPoints, lang, 0) }, lang)),
-      statBlock(t("coach.sum.positions", {}, lang), duel ? String(summary.positions) : hitsText(summary.hits, summary.positions, lang)),
-      summary.durationMs > 0 ? statBlock(t("coach.sum.time", {}, lang), formatDuration(summary.durationMs, lang)) : null);
-    const heroVisual = duel ? null : h("div", { class: "co-sum-gauge" }, gaugeNode(gaugeValue, 100, 150, summary.gaugeTone, t("coach.sum.accuracy", {}, lang), lang, "percent"));
-    const hero = h("section", { class: cls("co-sum-hero", duel && "co-sum-hero-duel"), "data-tone": summary.tone }, heroVisual, h("div", { class: "co-sum-copy" }, heroCopy, stats));
+    const time = summary.durationMs > 0 ? formatDuration(summary.durationMs, lang) : "";
+    // A duel shows no merged points or hits (they belong to two people): the face-off, then one card each.
+    const copy = duel
+      ? [
+        h("h2", { class: "co-sum-title", tabindex: "-1", "data-focus": "" }, summary.duel.winner === -1 ? t("coach.sum.draw", {}, lang) : t("coach.sum.winner", { name: summary.duel.names[summary.duel.winner] }, lang)),
+        h("p", { class: "co-sum-face" },
+          h("span", null, summary.duel.names[0]), " ",
+          h("strong", null, `${formatNumber(summary.duel.scores[0], lang)} - ${formatNumber(summary.duel.scores[1], lang)}`), " ",
+          h("span", null, summary.duel.names[1])),
+        h("p", { class: "co-sum-stats" }, [summary.title, time].filter(Boolean).join(" · ")),
+      ]
+      : [
+        h("h2", { class: "co-sum-title", tabindex: "-1", "data-focus": "" }, t(`coach.sum.tone.${summary.tone}`, {}, lang)),
+        summary.title ? h("p", { class: "co-sum-sub" }, summary.title) : null,
+        h("p", { class: "co-sum-stats" }, [hitsText(summary.hits, summary.positions, lang), time].filter(Boolean).join(" · ")),
+      ];
+    const visual = duel ? null : h("div", { class: "co-sum-gauge" }, gaugeNode(summary.points, summary.maxPoints || 10, 120, summary.gaugeTone, t("coach.gauge.label", {}, lang), lang));
+    const hero = h("section", { class: cls("co-sum-hero", duel && "co-sum-hero-duel"), "data-tone": duel ? "duel" : summary.tone }, h("div", { class: "co-sum-copy" }, copy), visual);
     const note = summary.noMorePositions ? h("p", { class: "co-note co-note-info", role: "note" }, icon("info", 16), h("span", null, t("coach.sum.noMore", {}, lang))) : null;
     const players = duel ? h("ol", { class: "co-sum-duel", "aria-label": t("coach.section.duel", {}, lang) }, [0, 1].map((side) => duelistCard(summary, side, lang))) : null;
-    // Columns on a wide screen: the verdict and the mix of moves on the left, what the session earned on the right (the tall
-    // one: every achievement is listed), and the positions as a row of their own under both: no half-empty column. On a
-    // phone they simply stack in this order. A duel is not recorded as progress of one person: no experience card, no merged mix.
-    const main = h("div", { class: "co-sum-col co-sum-main" }, [hero, note, players, duel ? null : breakdownCard(summary, lang)].filter(Boolean));
-    const aside = duel ? null : h("div", { class: "co-sum-col co-sum-aside" }, [summaryRewards(summary, lang)]);
-    const grid = summary.rounds.length
+    // In reading order (a phone stacks them): the band, the position to look at again and what comes back to the notebook, all the
+    // positions, then the mix of moves and what was earned. A wide screen puts the last two beside the big board (css/coach.css).
+    // A duel is not recorded as progress of one person: no experience, no merged mix, no single position.
+    const main = duel ? null : h("div", { class: "co-sum-col co-sum-main" }, [leadCard(summary, lang, opts), notebookLine(summary.rewards, lang)].filter(Boolean));
+    const aside = duel ? null : h("div", { class: "co-sum-col co-sum-aside" }, [breakdownCard(summary, lang), summaryRewards(summary, lang)].filter(Boolean));
+    // One position alone is already the big board of a solo summary.
+    const grid = summary.rounds.length > (duel ? 0 : 1)
       ? h("section", { class: "co-sum-positions", "aria-label": t("coach.sum.list", {}, lang) },
         eyebrow(t("coach.sum.list", {}, lang), "columns"),
         h("ul", { class: "co-pos-grid" }, summary.rounds.map((round) => positionCard(summary, round, lang, opts))))
       : null;
-    el.appendChild(main);
-    if (aside && aside.children.length) el.appendChild(aside);
-    if (grid) el.appendChild(grid);
+    [hero, note, players, main, grid, aside].filter(Boolean).forEach((node) => el.appendChild(node));
   }
 
-  // The buttons of the footer: play again / rematch, review, share, home. The static
+  // The buttons of the footer: more positions / rematch, review, share, home. The static
   // "home" button of index.html stays (app.js binds it); the rest is rebuilt each time.
   function renderSummaryActions(el, summary, api) {
     if (!el || !getDoc() || !summary) return;
@@ -1960,11 +2050,13 @@
       if (node && node.setAttribute) node.setAttribute("data-co", "");
       return node;
     };
-    const buttons = [];
+    // One main action: more of the same when the session can go on; else the review that is due; else the way home.
+    let primary = null;
     if (opts.canReplay !== false) {
-      buttons.push(make(t(summary.mode === "duel" ? "coach.sum.rematch" : "coach.sum.playAgain", {}, lang), {
-        kind: "primary", size: "lg", block: true, icon: "refresh", id: "summary-again-btn", onClick: () => opts.onPlayAgain && opts.onPlayAgain(),
-      }));
+      const duel = summary.mode === "duel";
+      primary = make(t(duel ? "coach.sum.rematch" : summary.kind === "own" ? "coach.sum.ownAgain" : "coach.sum.more", {}, lang), {
+        kind: "primary", size: "lg", block: true, icon: duel ? "refresh" : "arrow-right", id: "summary-again-btn", onClick: () => opts.onPlayAgain && opts.onPlayAgain(),
+      });
     }
     const secondary = [];
     const reviewers = summary.mode === "duel" && Array.isArray(opts.reviewPlayers) ? opts.reviewPlayers.filter((player) => player && player.name) : null;
@@ -1976,17 +2068,25 @@
         }));
       });
     } else if (opts.canReview) {
-      secondary.push(make(t("coach.sum.review", {}, lang), { kind: "secondary", icon: "book", id: "summary-review-btn", onClick: () => opts.onReview && opts.onReview() }));
+      const review = make(t("coach.sum.review", {}, lang), {
+        kind: primary ? "secondary" : "primary", size: primary ? undefined : "lg", icon: "book", id: "summary-review-btn", onClick: () => opts.onReview && opts.onReview(),
+      });
+      if (primary) secondary.push(review);
+      else primary = review;
     }
     secondary.push(make(t("coach.sum.share", {}, lang), { kind: "secondary", icon: "external", id: "summary-share-btn", onClick: () => opts.onShare && opts.onShare() }));
-    buttons.filter(Boolean).forEach((node) => el.insertBefore(node, home));
+    if (primary) el.insertBefore(primary, home);
+    if (home && home.classList) {
+      home.classList.toggle("btn-primary", !primary);
+      home.classList.toggle("btn-ghost", Boolean(primary));
+    }
     if (secondary.filter(Boolean).length) {
       const row = h("div", { class: "co-summary-row", "data-co": "" }, secondary.filter(Boolean));
       el.insertBefore(row, home);
     }
-    // On two columns (a phone) the play-again button takes a row of its own, and the home button takes the
+    // On two columns (a phone) the main button takes a row of its own, and the home button takes the
     // last one when the others would leave it alone in a corner: the stylesheet reads this.
-    const others = secondary.filter(Boolean).length + (home ? 1 : 0);
+    const others = secondary.filter(Boolean).length + (home && primary ? 1 : 0);
     el.setAttribute("data-tail", others % 2 === 1 ? "odd" : "even");
   }
 
@@ -2076,6 +2176,7 @@
     dotsModel,
     rewardModel,
     summaryModel,
+    leadRound,
     shareText,
     pvTokens,
     roundArrows,

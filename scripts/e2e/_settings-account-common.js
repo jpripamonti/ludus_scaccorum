@@ -147,10 +147,11 @@ function layoutProbe(rootSelector) {
   const de = document.documentElement;
   const describe = (el) => (el.id ? `#${el.id}` : `${el.tagName.toLowerCase()}.${String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className || "").split(/\s+/).filter(Boolean).slice(0, 2).join(".")}`);
   const px = (r) => `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`;
+  // checkVisibility: the content of a closed <details> has a size but is not on screen.
   const isShown = (el) => {
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
-    return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && !el.closest("[hidden], .hidden");
+    return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && el.checkVisibility() && !el.closest("[hidden], .hidden");
   };
 
   if (de.scrollWidth > de.clientWidth) issues.push(`the page scrolls horizontally (${de.scrollWidth} > ${de.clientWidth})`);
@@ -174,6 +175,8 @@ function layoutProbe(rootSelector) {
   root.querySelectorAll("*").forEach((el) => {
     if (!isShown(el) || el.closest("svg") || el.closest(".sr-only") || el.classList.contains("sr-only")) return;
     const cs = getComputedStyle(el);
+    // Hidden on purpose, with nothing drawn to clip: a phone's page title (the top bar names the screen), a file input under its button.
+    if (cs.opacity === "0" || cs.clipPath === "inset(50%)") return;
     if ((cs.overflowX === "hidden" || cs.overflowX === "clip") && el.scrollWidth > el.clientWidth + 1 && !el.classList.contains("settings-meter") && !el.classList.contains("progress-track")) {
       issues.push(`${describe(el)} clips its content (${el.scrollWidth} > ${el.clientWidth})`);
     }

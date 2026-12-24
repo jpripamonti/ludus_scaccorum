@@ -163,12 +163,15 @@ async function classicScenario(browser) {
     await boot(page);
     await collectEvents(page);
 
-    step("a first visit shows the landing page and its start button goes home");
+    step("a first visit shows the landing page and its start button goes straight to a position");
     assert.strictEqual(await evalState(page, "Ludus.router.current()"), "landing");
     assert.strictEqual(await evalState(page, "document.body.dataset.screen"), "landing");
     await shot(page, "01-landing");
     await page.locator("#landing-start-btn").click();
-    assert.strictEqual(await evalState(page, "Ludus.router.current()"), "home", "the start button no longer goes straight into the wizard");
+    await page.waitForFunction(() => Ludus.router.current() === "game" && STATE.ui.phase === "playing");
+    await page.evaluate(() => Ludus.game.abort());
+    await page.waitForFunction(() => Ludus.router.current() === "home");
+    await page.evaluate(() => { window.__events.started.length = 0; window.__events.completed.length = 0; window.__events.rounds.length = 0; });
     assert.strictEqual(await evalState(page, 'Ludus.storage.get("ludus.seen.v1", 0)'), 1);
 
     step("a session of classic positions starts through Ludus.game.startSession");
@@ -272,8 +275,8 @@ async function classicScenario(browser) {
     assert.match(await page.locator("#next-btn").textContent(), /Finish|See the summary|summary/i);
     await clickNext(page);
     await page.waitForFunction(() => !document.querySelector("#session-summary-result").classList.contains("hidden"));
-    const summary = await page.locator("#session-summary-result .co-sum-stats").textContent();
-    assert.match(summary, /\/ 30/, "the points against the points that were possible");
+    const summary = await page.locator("#session-summary-result .co-sum-gauge").textContent();
+    assert.match(summary, /\/\s*30/, "the points against the points that were possible");
     assert.match(await page.locator("#result-overlay-points").textContent(), /\/ 30 pts/, "and the live region reads them");
     const log = await events(page);
     assert.strictEqual(log.started.length, 1);
@@ -471,6 +474,7 @@ async function ownGamesScenario(browser) {
     await page.locator("#online-user-input").fill("TestUser");
     await page.locator("#wizard-next-btn").click();
     assert.strictEqual((await page.locator("#wizard-step-indicator").textContent()).trim(), "Step 2 of 2");
+    await page.locator('[data-size="custom"]').click();
     await page.locator("#session-size").fill("2");
     await page.locator("#session-size").dispatchEvent("input");
     await page.evaluate(() => {
@@ -485,7 +489,7 @@ async function ownGamesScenario(browser) {
     // RC-4: the consent says what the profile keeps of the person's own games, like the landing's privacy card.
     await page.locator("#consent-overlay-username-input").waitFor({ state: "visible" });
     const consentText = await page.locator("#consent-overlay-body").textContent();
-    assert.ok(/players' names and the link to each game/.test(consentText) && /Account/.test(consentText), `the consent names what the profile keeps: "${consentText}"`);
+    assert.ok(/players' names and the link to each game/.test(consentText) && /Profiles and data/.test(consentText), `the consent names what the profile keeps: "${consentText}"`);
     await page.locator("#consent-overlay-username-input").fill("TestUser");
     await page.locator("#consent-overlay-accept").click();
     await page.waitForFunction(() => Ludus.router.current() === "game", null, { timeout: 120000 });

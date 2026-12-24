@@ -15,11 +15,6 @@
 }
 
 .openings-head { max-width: 48rem; }
-.openings-title {
-  font-size: clamp(2.1rem, 1.5rem + 2.6vw, 3.4rem);
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-}
 .openings-title:focus { outline: none; }
 .openings-sub { margin-top: var(--space-3); max-width: 60ch; line-height: 1.55; text-wrap: pretty; }
 
@@ -90,16 +85,16 @@
   font-weight: var(--display-weight);
   line-height: var(--lh-tight);
 }
-.openings-h2-count { color: var(--color-text-muted); font-family: var(--font-ui); font-size: var(--text-sm); font-weight: 500; }
+.openings-h2-count { color: var(--color-text-muted); font-family: var(--font-ui); font-size: var(--text-sm); font-weight: 400; }
 .openings-swatch {
   flex: none;
   width: 18px;
   height: 18px;
-  border: 1px solid var(--color-hairline-strong);
+  border: 1.5px solid var(--color-text);
   border-radius: var(--radius-xs);
 }
-.openings-swatch-w { background: #f2ede2; }
-.openings-swatch-b { background: #1d1b18; }
+.openings-swatch-w { background: #fff; }
+.openings-swatch-b { background: var(--color-text); }
 
 .openings-list {
   display: grid;

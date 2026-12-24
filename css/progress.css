@@ -6,14 +6,14 @@
 
    Charts (all SVG drawn in js/ui/progress.js, each with a text alternative):
      .progress-heat-*      calendar heatmap: five steps of the accent, hairline outline on empty days
-     .progress-trend-*     line of the accuracy per session: 2px line, 10% wash, round markers with a surface
-                           ring, hairline grid, focusable points with a tooltip
+     .progress-trend-*     line of the accuracy per session: 2px line, round markers with a surface ring, hairline
+                           grid, focusable points with a tooltip
      .progress-bar-*       accuracy rows: one colour for one series, a mark on the pass line (70)
      .progress-stack-*     the quality of the moves as one stacked bar with a 2px gap between segments and a
                            legend that repeats every number (colour is never the only signal)
 
-   Layout: phone one column; tablet two columns for the small cards; desktop the hero in two columns, the
-   accuracy card with its improvement panel beside it, three cards for the breakdowns.
+   Layout: one column of cards; the hero in two columns from 900px. The four numbers and the three breakdowns are
+   folded at the end (.progress-more). A bordered box never sits inside a card: rows and hairlines do.
    ========================================================================== */
 
 /* The screen root is .progress-root: a bare .progress is the kit's bar (system.css) and must not be restyled from here. */
@@ -37,11 +37,6 @@
 }
 .progress-head-text { max-width: 48rem; }
 .progress-head .t-eyebrow { margin-bottom: var(--space-2); }
-.progress-title {
-  font-size: clamp(2.1rem, 1.5rem + 2.6vw, 3.4rem);
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-}
 .progress-title:focus { outline: none; }
 .progress-sub { margin-top: var(--space-3); max-width: 58ch; line-height: 1.55; text-wrap: pretty; }
 .progress-unavailable { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-text-muted); }
@@ -59,7 +54,7 @@
   color: var(--color-text-muted);
   font-family: var(--font-ui);
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
   transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease;
 }
@@ -96,6 +91,7 @@
 .progress-card-head { display: grid; gap: var(--space-1); }
 
 /* ── Hero: level and streak ── */
+.progress-start { --card-pad: clamp(20px, 3vw, 36px); display: grid; justify-items: start; gap: var(--space-5); }
 .progress-hero {
   --card-pad: clamp(20px, 3vw, 36px);
   display: grid;
@@ -129,7 +125,7 @@
   letter-spacing: var(--display-tracking);
 }
 .progress-xp { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-4); margin: 0; font-size: var(--text-base); line-height: var(--lh-snug); }
-.progress-xp-main { color: var(--color-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.progress-xp-main { color: var(--color-text); font-weight: 650; font-variant-numeric: tabular-nums; }
 .progress-xp-total { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 
 .progress-streak {
@@ -152,16 +148,12 @@
   letter-spacing: -0.03em;
   color: var(--color-accent);
 }
-.progress-streak-unit { color: var(--color-text); font-size: var(--text-lg); font-weight: 600; }
+.progress-streak-unit { color: var(--color-text); font-size: var(--text-lg); font-weight: 650; }
 .progress-streak-best { margin: 0; color: var(--color-text-muted); font-size: var(--text-base); }
-.progress-streak-msg { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-1) 0 0; font-size: var(--text-base); font-weight: 600; line-height: var(--lh-snug); }
+.progress-streak-msg { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-1) 0 0; font-size: var(--text-base); font-weight: 650; line-height: var(--lh-snug); }
 .progress-streak-msg .ui-icon { flex: none; margin-top: 2px; }
 .progress-streak-msg.is-ok { color: var(--color-perfect); }
 .progress-streak-msg.is-risk {
-  padding: var(--space-3);
-  border: 1px solid var(--color-dubious-bd);
-  border-radius: var(--radius-md);
-  background: var(--color-dubious-bg);
   color: var(--color-dubious);
 }
 .progress-streak-daily { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
@@ -187,7 +179,7 @@
 /* ── Activity heatmap ── */
 .progress-activity-body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5) var(--space-8); }
 .progress-heat { display: grid; flex: 1 1 18rem; gap: var(--space-2); min-width: 0; max-width: 26rem; }
-.progress-heat-svg { display: block; width: 100%; height: auto; }
+.progress-heat-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .progress-heat-label { fill: var(--color-text-muted); font: 500 10px var(--font-ui); }
 .progress-heat-cell { fill: var(--color-surface-2); stroke: var(--color-hairline-strong); stroke-width: 1; }
 .progress-heat-cell.is-l1 { fill: rgba(29, 63, 208, 0.34); stroke: none; }
@@ -216,7 +208,7 @@
   border-radius: var(--radius-md);
   color: var(--color-text-muted);
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
   list-style: none;
 }
@@ -235,7 +227,6 @@
 }
 
 /* ── Accuracy trend ── */
-.progress-trend-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); gap: var(--space-6); align-items: start; }
 .progress-trend-main { display: grid; gap: var(--space-3); min-width: 0; }
 .progress-trend { display: grid; gap: var(--space-2); margin: 0; min-width: 0; }
 .progress-axis-title { margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 650; }
@@ -244,7 +235,6 @@
 .progress-grid { stroke: var(--color-hairline); stroke-width: 1; }
 /* rem, not px: this drawing is shown at its own size (see fitTrend), so the text follows a11y.textScale. */
 .progress-axis-label { fill: var(--color-text-muted); font: 500 0.6875rem var(--font-ui); font-variant-numeric: tabular-nums; }
-.progress-area { fill: rgba(29, 63, 208, 0.1); }
 .progress-line { fill: none; stroke: var(--color-accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .progress-cross { stroke: var(--color-border-mid); stroke-width: 1; }
 .progress-pt { outline: none; cursor: pointer; }
@@ -274,26 +264,21 @@
 .progress-tip.is-below { transform: translate(-50%, 14px); }
 .progress-tip p { margin: 0; }
 .progress-tip-value { font-family: var(--font-ui); font-size: var(--text-xl); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.progress-tip-title { color: var(--color-text); font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+.progress-tip-title { color: var(--color-text); font-size: var(--text-sm); font-weight: 650; overflow-wrap: anywhere; }
 .progress-tip-meta { color: var(--color-text-muted); font-size: var(--text-xs); }
+/* The hint about the arrow keys is only for who has a keyboard at hand. */
 .progress-trend-keys { font-size: var(--text-xs); }
+@media (hover: none), (pointer: coarse) { .progress-trend-keys { display: none; } }
+.progress-trend-how > .progress-note { max-width: 62ch; margin-top: var(--space-2); }
 
-.progress-improve {
-  display: grid;
-  gap: var(--space-2);
-  align-content: start;
-  padding: var(--space-4);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-xl);
-  background: rgba(18, 21, 28, 0.05);
-}
-.progress-improve-title { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; }
-.progress-improve-title .ui-icon.is-up { transform: rotate(-45deg); color: var(--color-perfect); }
-.progress-improve.is-down .progress-improve-title .ui-icon { color: var(--color-dubious); }
+.progress-improve { gap: var(--space-2); }
 .progress-improve-headline { margin: 0; font-family: var(--font-ui); font-size: var(--text-xl); font-weight: 700; line-height: var(--lh-snug); }
 .progress-improve.is-up .progress-improve-headline { color: var(--color-perfect); }
 .progress-improve.is-down .progress-improve-headline { color: var(--color-dubious); }
-.progress-improve-detail { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: var(--lh-normal); }
+.progress-improve-detail { margin: 0; max-width: 62ch; color: var(--color-text-muted); font-size: var(--text-base); line-height: var(--lh-normal); }
+
+/* ── More numbers: folded ── */
+.progress-more-body { display: grid; gap: var(--space-4); padding-top: var(--space-3); }
 
 /* ── Breakdowns ── */
 .progress-breakdowns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); align-items: stretch; }
@@ -301,7 +286,7 @@
 .progress-bar-row { min-width: 0; }
 .progress-bar-body { display: grid; gap: 6px; min-width: 0; }
 .progress-bar-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
-.progress-bar-label { color: var(--color-text); font-size: var(--text-base); font-weight: 600; }
+.progress-bar-label { color: var(--color-text); font-size: var(--text-base); font-weight: 650; }
 .progress-bar-value { font-size: var(--text-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
 .progress-bar-svg { display: block; width: 100%; height: 10px; overflow: visible; }
 .progress-bar-track { fill: var(--color-surface-3); }
@@ -329,7 +314,7 @@
 .progress-legend-item { display: grid; grid-template-columns: 12px 1.5em minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
 .progress-swatch { width: 12px; height: 12px; border-radius: 3px; }
 .progress-legend-glyph { color: var(--color-text-muted); font-weight: 700; text-align: center; }
-.progress-legend-label { color: var(--color-text); font-weight: 600; }
+.progress-legend-label { color: var(--color-text); font-weight: 650; }
 .progress-legend-count { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 
 /* ── Weak themes ── */
@@ -343,6 +328,8 @@
 }
 .progress-weak-item + .progress-weak-item { border-top: 1px solid var(--color-hairline); }
 .progress-weak-item:first-child { padding-top: 0; }
+.progress-weak-item:last-child { padding-bottom: 0; }
+.progress-list-details > .progress-weak-list { padding-top: var(--space-3); }
 .progress-weak-main { display: grid; gap: 6px; min-width: 0; }
 .progress-weak-name { margin: 0; font-size: var(--text-lg); font-weight: 650; line-height: var(--lh-snug); }
 .progress-weak-meta { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
@@ -357,18 +344,17 @@
    or a larger text size, because the query is in rem) the three choices stack as full-width rows instead of clipping a label
    (QA VIS-002 / CNT-027 / A11Y-006). */
 .progress-ach-card { container: progress-ach / inline-size; }
-.progress-ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.progress-ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0 var(--space-6); margin: 0; padding: 0; list-style: none; }
+.progress-ach-grid.is-preview { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr)); }
+.progress-ach-all { justify-self: start; }
 .progress-ach {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
   align-items: start;
   gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface-2);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-hairline);
 }
-.progress-ach.is-unlocked { border-color: var(--color-accent-mid); }
 .progress-ach-glyph {
   display: grid;
   place-items: center;
@@ -387,7 +373,7 @@
 .progress-ach-cat:empty { display: none; }
 .progress-ach-name { margin: 0; font-size: var(--text-md); font-weight: 650; line-height: var(--lh-snug); }
 .progress-ach-desc { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: var(--lh-normal); }
-.progress-ach-state { display: flex; align-items: center; gap: 6px; margin: var(--space-2) 0 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.progress-ach-state { display: flex; align-items: center; gap: 6px; margin: var(--space-2) 0 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 650; font-variant-numeric: tabular-nums; }
 .progress-ach-state.is-done { color: var(--color-accent); }
 .progress-ach-progress { display: grid; gap: 6px; }
 .progress-ach-progress .progress-ach-state { margin-top: var(--space-2); }
@@ -422,29 +408,16 @@
 .progress-session-num dt { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 650; letter-spacing: 0.04em; }
 .progress-session-num dd { margin: 0; font-size: var(--text-md); font-weight: 700; font-variant-numeric: tabular-nums; }
 
-/* ── Empty state ── */
-.progress-gaps { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.progress-gap { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-hairline); border-radius: var(--radius-lg); background: rgba(18, 21, 28, 0.05); }
-.progress-gap-mark { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border: 1px solid var(--color-border); border-radius: 50%; color: var(--color-text-muted); }
-.progress-gap.is-done .progress-gap-mark { border-color: var(--color-perfect-bd); background: var(--color-perfect-bg); color: var(--color-perfect); }
-.progress-gap-text { min-width: 0; }
-.progress-gap-title { margin: 0; font-size: var(--text-md); font-weight: 650; }
-.progress-gap-need { margin: 2px 0 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: var(--lh-normal); }
-.progress-empty-actions { display: flex; }
-
 /* ── Wide screens: no empty areas (QA VIS-024) ──
-   The heatmap keeps a readable size (its cells are square) and the three numbers become a panel that fills the rest of the
-   card, like the "your improvement" panel of the trend card. */
+   The heatmap keeps a readable size (its cells are square) and the three numbers fill the rest of the card. */
 @media (min-width: 900px) {
   .progress-activity-body { display: grid; grid-template-columns: minmax(0, 30rem) minmax(0, 1fr); align-items: stretch; gap: var(--space-6) var(--space-8); }
   .progress-activity-body > .progress-heat { max-width: none; }
   .progress-activity-facts {
     align-content: center;
     gap: 0;
-    padding: var(--space-2) var(--space-6);
-    border: 1px solid var(--color-hairline);
-    border-radius: var(--radius-xl);
-    background: rgba(18, 21, 28, 0.05);
+    padding-left: var(--space-8);
+    border-left: 1px solid var(--color-hairline);
   }
   .progress-activity-facts > .progress-fact { padding: var(--space-4) 0; }
   .progress-activity-facts > .progress-fact + .progress-fact { border-top: 1px solid var(--color-hairline); }
@@ -464,7 +437,6 @@
 @media (max-width: 899px) {
   .progress-hero { grid-template-columns: minmax(0, 1fr); }
   .progress-streak { padding-left: 0; padding-top: var(--space-5); border-left: 0; border-top: 1px solid var(--color-hairline); }
-  .progress-trend-layout { grid-template-columns: minmax(0, 1fr); }
   .progress-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .progress-stat:nth-child(3) { border-left: 0; }
   .progress-stat:nth-child(n + 3) { border-top: 1px solid var(--color-hairline); }
@@ -476,6 +448,13 @@
   .progress-breakdowns { grid-template-columns: minmax(0, 1fr); }
   .progress-weak-item { grid-template-columns: minmax(0, 1fr); }
   .progress-weak-actions { justify-content: flex-start; }
+  .progress-weak-train { flex: 1 1 100%; }
+  .progress-weak-actions { gap: var(--space-1); }
+  .progress-weak-actions > .btn-ghost { gap: var(--space-1); padding-inline: var(--space-1); font-size: var(--text-sm); }
+  .progress-ach-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-4); }
+  .progress-ach-grid:not(.is-preview) .progress-ach { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .progress-ach-cat { display: none; }
+  .progress-ach-all { justify-self: stretch; }
   .progress-session { grid-template-columns: minmax(0, 1fr); }
   .progress-session-nums { justify-content: space-between; gap: var(--space-3); }
   .progress-session-num { text-align: left; min-width: 0; }
@@ -492,6 +471,7 @@
 }
 /* After the breakpoints on purpose: it must win over `.progress-ach-filter { display: flex }` of the phone rule above. */
 @container progress-ach (max-width: 18rem) {
+  .progress-ach-grid { grid-template-columns: minmax(0, 1fr); }
   .progress-ach-filter { display: grid; width: 100%; border-radius: var(--radius-lg); }
   .progress-ach-filter > button { width: 100%; }
   .progress-ach-filter > * + * { border-left: 0; border-top: 1px solid var(--color-hairline-strong); }

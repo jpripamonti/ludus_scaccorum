@@ -1,9 +1,8 @@
 /* ==========================================================================
    Screen "settings", js/ui/settings.js: every setting of Ludus.Settings, a board
-   picker, the "how the best move is decided" panel with its live preview, clock,
-   sound and accessibility. Every class starts with .settings-. Built on the shared
-   components of css/system.css (.card, .btn, .chip, .switch, .slider, .input ...);
-   only layout and the few one-off pieces (tiles, preview table) live here.
+   picker, scoring with its live preview, clock, sound and accessibility. Every class
+   starts with .settings-. Built on the shared components of css/system.css (.card,
+   .btn, .switch, .slider, .input ...); only layout and the few one-off pieces (tiles, preview table) live here.
    ========================================================================== */
 
 .settings { min-width: 0; }
@@ -13,99 +12,79 @@
 
 /* ── Head ── */
 .settings-head { max-width: 46rem; }
-.settings-title { font-size: var(--text-4xl); line-height: 1.02; letter-spacing: -0.02em; }
 .settings-title:focus { outline: none; }
 .settings-sub { margin-top: var(--space-3); max-width: 58ch; line-height: 1.55; text-wrap: pretty; }
-
-/* ── Current setup ── */
-.settings-summary {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-3xl);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-1);
-}
-.settings-eyebrow { margin: 0; }
-.settings-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.settings-chip {
-  max-width: 100%;
-  min-height: 30px;
-  padding: 4px var(--space-3);
-  border-color: var(--color-hairline-strong);
-  background: var(--color-surface-3);
-  line-height: 1.25;
-  white-space: normal;
-}
-.settings-chip .ui-icon { flex: none; color: var(--color-accent); }
-.settings-chips-empty { color: var(--color-text-muted); font-size: var(--text-sm); }
 
 /* ── Layout: section nav + content ── */
 .settings-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); min-width: 0; }
 .settings-nav { min-width: 0; }
 .settings-content { display: grid; gap: var(--space-6); min-width: 0; }
 
-.settings-nav-list {
-  display: flex;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 2px 2px var(--space-2);
-  list-style: none;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.settings-nav-list::-webkit-scrollbar { display: none; }
+.settings-nav-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .settings-nav-btn {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--space-2);
+  width: 100%;
   min-height: var(--hit);
   padding: 0 var(--space-4);
-  border: 1px solid var(--color-hairline-strong);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-2);
-  color: var(--color-text);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
   font-family: var(--font-ui);
   font-size: var(--text-base);
-  font-weight: 600;
-  white-space: nowrap;
+  font-weight: 650;
+  text-align: left;
   cursor: pointer;
   transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease;
 }
-.settings-nav-btn:hover { background: var(--color-surface-3); border-color: var(--color-border-mid); }
+.settings-nav-btn:hover { background: var(--color-surface-2); border-color: var(--color-hairline-strong); color: var(--color-text); }
 .settings-nav-btn .ui-icon { flex: none; color: var(--color-accent); }
-/* The section that is on screen now (set by a scroll observer; a screen reader hears aria-current). */
+/* The section that is on screen now (set while scrolling; a screen reader hears aria-current). */
 .settings-nav-btn[aria-current="true"] { border-color: var(--color-accent-mid); background: var(--color-accent-bg); color: var(--color-text); }
 
 @media (min-width: 960px) {
   .settings-layout { grid-template-columns: 14rem minmax(0, 1fr); gap: var(--space-7); align-items: start; }
   .settings-nav { position: sticky; top: calc(var(--header-h) + var(--space-5)); }
-  .settings-nav-list { flex-direction: column; overflow: visible; padding: 0; }
-  .settings-nav-btn {
-    width: 100%;
-    border-color: transparent;
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--color-text-muted);
-    white-space: normal;
-    text-align: left;
-  }
-  .settings-nav-btn:hover { background: var(--color-surface-2); border-color: var(--color-hairline-strong); color: var(--color-text); }
-  .settings-nav-btn[aria-current="true"] { border-color: var(--color-accent-mid); background: var(--color-accent-bg); color: var(--color-text); }
 }
+
+/* ── Under 960px: a list of sections that open in place (js/ui/settings.js, narrowQuery) ── */
+.settings-list { border: 1px solid var(--color-hairline); border-radius: var(--radius-3xl); background: var(--color-surface); }
+.settings-list > .settings-section { display: block; }
+.settings-list > .settings-section + .settings-section { border-top: 1px solid var(--color-hairline); }
+.settings-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-3xl);
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  letter-spacing: normal;
+  text-align: left;
+  cursor: pointer;
+}
+.settings-fold:hover, .settings-fold:active { background: transparent; }
+.settings-fold .settings-section-icon { flex: none; width: auto; height: auto; border: 0; background: transparent; }
+.settings-fold-text { display: grid; flex: 1 1 auto; gap: 2px; min-width: 0; }
+.settings-fold-name { font-size: var(--text-md); font-weight: 650; line-height: 1.3; }
+.settings-fold-value { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 400; line-height: 1.4; }
+.settings-fold > .ui-icon { flex: none; color: var(--color-text-muted); transition: transform var(--dur-2) var(--ease-out); }
+.settings-fold[aria-expanded="true"] > .ui-icon { transform: rotate(180deg); }
+.settings-section-panel { display: grid; gap: var(--space-5); padding: var(--space-1) var(--space-4) var(--space-5); min-width: 0; }
+.settings-section-panel[hidden] { display: none; }
+.settings-section-panel > .settings-lead { margin: 0; }
+.settings-section-panel > .settings-reset { margin-left: calc(var(--space-3) * -1); }
 
 /* ── A section ── */
 .settings-section { --card-pad: clamp(16px, 2.6vw, 28px); display: grid; gap: var(--space-5); scroll-margin-top: calc(var(--header-h) + var(--space-4)); }
-.settings-section-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "icon titles" "reset reset";
-  align-items: start;
-  gap: var(--space-3) var(--space-4);
-}
+.settings-section-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-3) var(--space-4); }
 .settings-section-icon {
-  grid-area: icon;
   display: grid;
   place-items: center;
   width: 46px;
@@ -115,8 +94,8 @@
   background: var(--color-accent-bg);
   color: var(--color-accent);
 }
-.settings-section-titles { grid-area: titles; min-width: 0; }
-.settings-reset { grid-area: reset; justify-self: start; }
+.settings-section-titles { min-width: 0; }
+.settings-reset { justify-self: start; }
 .settings-h2 {
   margin: 0;
   font-family: var(--font-display);
@@ -130,12 +109,6 @@
 .settings-lead { margin: var(--space-2) 0 0; max-width: 62ch; color: var(--color-text-muted); font-size: var(--text-base); line-height: 1.55; text-wrap: pretty; }
 .settings-h3 { margin: 0; font-family: var(--font-ui); font-size: var(--text-lg); font-weight: 650; line-height: 1.25; }
 
-@media (min-width: 720px) {
-  .settings-section-head { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icon titles reset"; }
-  .settings-reset { align-self: start; justify-self: end; }
-  .settings-h2 { font-size: var(--text-3xl); }
-}
-
 .settings-section-body { display: grid; gap: var(--space-5); min-width: 0; }
 
 /* The notice after "Reset section": it stays until it is used or closed, so a keyboard or a screen reader has time to reach "Undo" (QA A11Y-005).
@@ -148,7 +121,6 @@
   align-items: center;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-accent-mid);
   border-radius: var(--radius-lg);
   background: var(--color-accent-bg);
 }
@@ -160,23 +132,15 @@
 
 /* The board section: rows on the left, the live preview on the right (above them on a phone). */
 .settings-section-board .settings-section-body { grid-template-columns: minmax(0, 1fr); }
-.settings-board-aside {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-  padding: var(--space-4);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-2xl);
-  background: var(--color-surface-2);
-}
-.settings-preview-board { position: relative; width: min(100%, 19rem); margin-inline: auto; }
+.settings-board-aside { display: grid; gap: var(--space-3); align-content: start; }
+.settings-preview-board { position: relative; width: min(100%, 17rem); margin-inline: auto; }
 .settings-preview-board .mini-board { width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 8px; box-shadow: var(--shadow-2); }
 .settings-dots { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .settings-dot { fill: rgba(16, 20, 26, 0.42); }
 .settings-dot-capture { fill: none; stroke: rgba(16, 20, 26, 0.42); stroke-width: 1.1; }
 .settings-board-note { margin: 0; }
-@media (min-width: 900px) {
-  .settings-section-board .settings-section-body { grid-template-columns: minmax(0, 1fr) 19rem; align-items: start; }
+@media (min-width: 960px) {
+  .settings-section-board .settings-section-body { grid-template-columns: minmax(0, 1fr) 17rem; gap: var(--space-7); align-items: start; }
   .settings-board-aside { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--header-h) + var(--space-5)); }
   .settings-section-board .settings-rows { grid-column: 1; grid-row: 1; }
 }
@@ -188,13 +152,13 @@
 .settings-row-text { display: grid; gap: var(--space-1); align-content: start; min-width: 0; }
 .settings-row-control { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
 .settings-label { margin: 0; color: var(--color-text); font-family: var(--font-ui); font-size: var(--text-md); font-weight: 650; line-height: 1.3; letter-spacing: 0.005em; }
-.settings-hint { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.5; text-wrap: pretty; }
+.settings-hint { margin: 0; max-width: 65ch; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.5; text-wrap: pretty; }
 @media (min-width: 760px) {
   .settings-row { grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.6fr); gap: var(--space-2) var(--space-7); }
   .settings-row.is-switch { grid-template-columns: minmax(0, 1fr); }
 }
 /* The board section sits beside the preview, so its rows have less room. */
-@media (min-width: 900px) and (max-width: 1279px) {
+@media (min-width: 960px) and (max-width: 1279px) {
   .settings-section-board .settings-row { grid-template-columns: minmax(0, 1fr); }
 }
 .settings-row[hidden] { display: none; }
@@ -203,6 +167,7 @@
 
 .settings-note {
   margin: 0;
+  max-width: 65ch;
   padding-left: var(--space-3);
   border-left: 2px solid var(--color-hairline-strong);
   color: var(--color-text-muted);
@@ -279,18 +244,16 @@
 .settings-tiles.is-cards .settings-tile-main { padding-right: 26px; }
 /* Plain tiles (a short label): the check badge sits on the corner of the border, so it never covers the label and the label gets the whole face. */
 .settings-tiles:not(.is-cards):not(.settings-themes) .settings-tile-face { padding-inline: var(--space-3); }
-.settings-tiles:not(.is-cards):not(.settings-themes) .settings-tile-check { top: -7px; right: -7px; width: 18px; height: 18px; box-shadow: 0 0 0 2px var(--color-surface); }
+.settings-tiles:not(.is-cards) .settings-tile-check { top: -7px; right: -7px; width: 18px; height: 18px; box-shadow: 0 0 0 2px var(--color-surface); }
 .settings-tiles.is-compact .settings-tile-face { justify-content: center; padding-inline: var(--space-2); text-align: center; }
 .settings-tiles.is-compact .settings-tile-check { top: -7px; right: -7px; width: 18px; height: 18px; box-shadow: 0 0 0 2px var(--color-surface); }
 .settings-tiles.is-compact .settings-tile-main { flex: 0 1 auto; }
 
-/* Themes: a miniature board on top of each tile. */
-.settings-themes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.25rem), 1fr)); }
-.settings-themes .settings-tile-face { flex-direction: column; align-items: stretch; gap: var(--space-2); padding: 10px; }
-.settings-themes .settings-tile-preview { display: block; }
-.settings-themes .settings-tile-preview .mini-board { width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 6px; }
-.settings-themes .settings-tile-main { padding: 0 2px 2px; }
-.settings-themes .settings-tile-check { top: auto; right: 14px; bottom: 14px; }
+/* Themes: a swatch (four squares, two pieces) and the name. */
+.settings-themes { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); }
+.settings-themes .settings-tile-face { gap: var(--space-2); padding: 6px; }
+.settings-themes .settings-tile-preview { flex: none; }
+.settings-themes .mini-board { display: block; width: 40px; height: 40px; border-radius: 6px; }
 
 /* Text size tiles show the size they give. */
 .settings-sample { color: var(--color-text); font-family: var(--font-display); letter-spacing: var(--display-tracking); font-size: 1em; font-weight: var(--display-weight); line-height: 1; }
@@ -303,7 +266,23 @@
 .settings-seconds-input { max-width: 9rem; font-variant-numeric: tabular-nums; }
 .settings-error { margin: 0; }
 
-/* ── The judge section ── */
+/* ── The scoring section ── */
+.settings-advanced { border-top: 1px solid var(--color-hairline); }
+.settings-advanced-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 56px;
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.settings-advanced-summary::-webkit-details-marker { display: none; }
+.settings-advanced-summary .ui-icon { flex: none; color: var(--color-text-muted); transition: transform var(--dur-2) var(--ease-out); }
+.settings-advanced[open] .settings-advanced-summary .ui-icon { transform: rotate(180deg); }
+.settings-advanced-body { display: grid; gap: var(--space-5); min-width: 0; padding-top: var(--space-3); }
 .settings-flow {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
@@ -312,14 +291,7 @@
   padding: 0;
   list-style: none;
 }
-.settings-flow-step {
-  display: flex;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface-2);
-}
+.settings-flow-step { display: flex; gap: var(--space-3); }
 .settings-flow-num {
   display: grid;
   flex: none;
@@ -336,15 +308,8 @@
 .settings-flow-title { margin: 0 0 2px; font-size: var(--text-base); font-weight: 650; line-height: 1.3; }
 .settings-flow-body { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.5; }
 
-/* The live preview: a small instrument panel. */
-.settings-preview {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  border: 1px solid var(--color-hairline-strong);
-  border-radius: var(--radius-2xl);
-  background: var(--color-bg);
-}
+/* The live preview. */
+.settings-preview { display: grid; gap: var(--space-3); padding-top: var(--space-5); border-top: 1px solid var(--color-hairline); }
 .settings-preview-head { display: grid; gap: var(--space-1); }
 .settings-rule { margin: 0; color: var(--color-text); font-size: var(--text-base); line-height: 1.5; text-wrap: pretty; }
 .settings-rule strong { color: var(--color-accent); font-weight: 650; }
@@ -363,7 +328,7 @@
 .settings-case > * { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-hairline); vertical-align: middle; }
 .settings-case:last-child > * { border-bottom: 0; }
 .settings-case-head { padding-right: var(--space-4); text-align: left; font-weight: 400; }
-.settings-case-title { display: block; color: var(--color-text); font-size: var(--text-base); font-weight: 600; line-height: 1.3; text-wrap: pretty; }
+.settings-case-title { display: block; color: var(--color-text); font-size: var(--text-base); font-weight: 650; line-height: 1.3; text-wrap: pretty; }
 .settings-case-detail { display: block; margin-top: 2px; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.4; font-variant-numeric: tabular-nums; }
 /* 6.5rem, not 8.5rem: with the text size at 130% on a 320px phone the wider minimum pushed the table 37px past the screen (QA VIS-011 / A11Y-006); the badge sits under the points there. */
 .settings-case-result { min-width: 6.5rem; }
@@ -374,11 +339,11 @@
   align-items: center;
   gap: var(--space-2) var(--space-3);
 }
-.settings-points { grid-area: points; min-width: 2.6ch; font-size: var(--text-xl); font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.settings-points { grid-area: points; min-width: 2.6ch; font-size: var(--text-xl); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .settings-meter { grid-area: meter; height: 6px; border-radius: var(--radius-pill); background: var(--color-surface-4); overflow: hidden; }
 .settings-meter-fill { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--color-accent); }
 .settings-result .badge { grid-area: badge; justify-self: start; max-width: 100%; white-space: normal; overflow-wrap: break-word; }
-.settings-best { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 600; }
+.settings-best { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 650; }
 .settings-best .ui-icon { color: var(--color-perfect); }
 .settings-foot { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.5; }
 @media (min-width: 640px) {
@@ -395,17 +360,6 @@
 .settings-test-btn { justify-content: flex-start; }
 
 /* ── Explanations, reset ── */
-.settings-explain {
-  display: flex;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface-2);
-}
-.settings-explain-icon { flex: none; color: var(--color-accent); }
-.settings-explain-title { margin: 0 0 var(--space-1); font-size: var(--text-base); font-weight: 650; }
-.settings-explain-body { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.55; }
 .settings-resetall { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
 .settings-resetall > div { min-width: min(100%, 20rem); flex: 1 1 20rem; }
 .settings-resetall .settings-hint { margin-top: var(--space-1); }
@@ -413,7 +367,7 @@
 /* Motion: nothing here moves under reduced motion (also the a11y.motion setting). */
 @media (prefers-reduced-motion: reduce) {
   .settings-case.is-changed > * { animation: none; }
-  .settings-tile-check { transition: none; }
+  .settings-tile-check, .settings-fold > .ui-icon, .settings-advanced-summary .ui-icon { transition: none; }
 }
 html[data-motion="reduce"] .settings-case.is-changed > * { animation: none; }
-html[data-motion="reduce"] .settings-tile-check { transition: none; }
+html[data-motion="reduce"] :is(.settings-tile-check, .settings-fold > .ui-icon, .settings-advanced-summary .ui-icon) { transition: none; }

@@ -179,9 +179,9 @@ account screen is in section 13 of `docs/ARCHITECTURE.md`.
   profile and notebook, written into every export file, and uploaded to Drive
   in `ludus-progress-v1.json` once the profile is linked. The app has no server,
   so none of it is sent to the site owner; it is only on the learner's device,
-  in files the learner downloads, and in the learner's own Drive. The Account
+  in files the learner downloads, and in the learner's own Drive. The Profiles and data
   screen says so too (the export note and the sync notes). To remove it: delete
-  the profile (or "Delete all my data") in the Account screen, delete the Drive
+  the profile (or "Delete all my data") in the Profiles and data screen, delete the Drive
   file (see below), and clear the downloaded games in Settings > Privacy.
 * Nothing is requested from Google (not even its script) until the user presses
   the sign-in button. With an empty `googleClientId` the feature does not exist.
@@ -212,7 +212,7 @@ account screen is in section 13 of `docs/ARCHITECTURE.md`.
   reach the Drive data.
 * **A user, data**: Google Drive -> **Settings** -> **Manage apps** -> Ludus
   Scaccorum -> delete the hidden app data. Local progress on each device is not
-  touched. Local data is deleted in the app: Account > delete a profile or
+  touched. Local data is deleted in the app: Profiles and data > delete a profile or
   "Delete all my data" (usernames and game links go with the profile).
 * **The owner, switching the feature off**: empty `googleClientId` in `config.js`
   and redeploy. Existing users keep their local progress; the stale hint is
@@ -441,9 +441,9 @@ de cuenta está en la sección 13 de `docs/ARCHITECTURE.md`.
   exportación y se sube a Drive en `ludus-progress-v1.json` cuando el perfil está
   vinculado. La app no tiene servidor: nada de esto le llega al dueño del sitio;
   solo está en el dispositivo, en los archivos que la persona descarga y en su
-  propio Drive. La pantalla de Cuenta también lo dice (la nota de exportación y
+  propio Drive. La pantalla Perfiles y datos también lo dice (la nota de exportación y
   las de sincronización). Para quitarlo: borrar el perfil (o "Borrar todos mis
-  datos") en la pantalla de Cuenta, borrar el archivo de Drive (ver más abajo) y
+  datos") en la pantalla Perfiles y datos, borrar el archivo de Drive (ver más abajo) y
   borrar las partidas descargadas en Ajustes > Privacidad.
 * No se le pide nada a Google (ni siquiera su script) hasta que la persona toca
   el botón. Con `googleClientId` vacío, la función no existe.
@@ -476,7 +476,7 @@ de cuenta está en la sección 13 de `docs/ARCHITECTURE.md`.
 * **Una persona usuaria, los datos**: Google Drive -> **Configuración** ->
   **Administrar aplicaciones** -> Ludus Scaccorum -> borrar los datos ocultos de
   la app. El progreso local de cada dispositivo no se toca; los datos locales se
-  borran en la app: Cuenta > borrar un perfil o "Borrar todos mis datos" (los
+  borran en la app: Perfiles y datos > borrar un perfil o "Borrar todos mis datos" (los
   usuarios y los enlaces a partidas se van con el perfil).
 * **El dueño, para apagar la función**: vaciá `googleClientId` en `config.js` y
   volvé a desplegar. Quien ya usaba la app conserva su progreso local; la pista

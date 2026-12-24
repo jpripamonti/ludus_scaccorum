@@ -2,12 +2,12 @@
 // modules and the fake DOM of _uidom.js.
 //
 // Covers: text parity es / en; the pure helpers (sections cover every schema path once, control kinds,
-// value formatting, showWhen rules, the wait estimate, the centipawn <-> win% conversion, the summary
-// chips, what "reset" would change); the LIVE PREVIEW (Scoring.assess on the canned lines: values under the
+// value formatting, showWhen rules, the wait estimate, the centipawn <-> win% conversion, the current value
+// of a closed section, which section is being read, what "reset" would change); the LIVE PREVIEW (Scoring.assess on the canned lines: values under the
 // defaults and how every setting moves them); and the screen: one row per schema path, controls by type,
 // the theme picker, live application through Settings.set, in-place repaint on an outside change, showWhen
 // rows, per-section reset with undo, reset all with confirm, the clock presets and custom seconds, the
-// sound tests, language switch, and the degradation without Scoring / Audio / the kit / an unknown schema entry.
+// sound tests, language switch, the list of closed sections on a narrow window, and the degradation without Scoring / Audio / the kit / an unknown schema entry.
 
 "use strict";
 
@@ -21,7 +21,7 @@ const { createFakeLocalStorage } = require("./_fakedom.js");
 const repoRoot = path.resolve(__dirname, "..", "..");
 const SCRIPTS = ["js/ludus.js", "js/scoring.js", "js/settings.js", "js/audio.js", "js/ui/kit.js", "js/ui/settings.js"];
 
-function createEnv({ language = "es", skip = [], storage } = {}) {
+function createEnv({ language = "es", skip = [], storage, narrow = false } = {}) {
   const doc = new FakeDocument();
   const storageMap = new Map();
   const clock = { now: 0, seq: 0, timers: new Map() };
@@ -33,8 +33,10 @@ function createEnv({ language = "es", skip = [], storage } = {}) {
     navigator: { languages: [language], language },
     localStorage: storage || createFakeLocalStorage(storageMap),
     location: { hash: "", pathname: "/", search: "" },
-    addEventListener() {},
-    removeEventListener() {},
+    windowListeners: {},
+    addEventListener(type, fn) { sandbox.windowListeners[type] = fn; },
+    removeEventListener(type, fn) { if (sandbox.windowListeners[type] === fn) delete sandbox.windowListeners[type]; },
+    matchMedia: (query) => ({ matches: narrow && query === "(max-width: 959px)", addEventListener() {}, removeEventListener() {} }),
   };
   sandbox.window = sandbox;
   const context = vm.createContext(sandbox);
@@ -122,7 +124,7 @@ test("text: es and en have the same keys and placeholders, none empty, both use 
   assert.strictEqual(Ludus.Screens.settings.titleKey, "settings.title");
   assert.strictEqual(Ludus.i18n.t("settings.title", null, "es"), "Ajustes");
   assert.strictEqual(Ludus.i18n.t("settings.title", null, "en"), "Settings");
-  assert.ok(es["settings.section.judge.lead"].includes("elegís") && es["settings.ui.sound.testHint"].includes("Tocá"), "rioplatense");
+  assert.ok(es["settings.ui.clock.now"].includes("podés") && es["settings.ui.sound.testHint"].includes("Tocá"), "rioplatense");
 });
 
 test("text: every option of the schema has a label in both languages (the screen never shows a raw key)", () => {
@@ -183,9 +185,10 @@ test("formatValue: percent, milliseconds, seconds and plain numbers, in both lan
   assert.strictEqual(h.formatValue(spec("engine.multiPv"), 3, "en"), "3");
   assert.strictEqual(h.formatValue(spec("engine.multiPv"), "x", "en"), "x");
   assert.strictEqual(h.formatClock(90), "1:30");
-  assert.strictEqual(h.formatClock(360), "6:00");
-  assert.strictEqual(h.formatClock(5), "0:05");
-  assert.strictEqual(h.formatClock("nope"), "0:00");
+  assert.strictEqual(h.formatClock(360), "6\u00a0min");
+  assert.strictEqual(h.formatClock(125), "2:05");
+  assert.strictEqual(h.formatClock(45), "45\u00a0s");
+  assert.strictEqual(h.formatClock("nope"), "0\u00a0s");
 });
 
 test("isVisible: showWhen and the tolerance rule", () => {
@@ -226,12 +229,12 @@ test("waitEstimate follows the game core (0.8x to 1.6x, 0.3 s to 3.5 s); cpForWi
   assert.ok(h.cpForWinLoss(1, 400) > h.cpForWinLoss(1, 0));
 });
 
-test("ruleSentence: engine only, band with the tolerance in % and cp, masters with 3 %", () => {
+test("ruleSentence: engine only, band with the tolerance in % and pawns, masters with 3 %", () => {
   const { Ludus } = createEnv({ language: "en" });
   const h = Ludus.Screens.settings.helpers;
   assert.strictEqual(h.ruleSentence({ "scoring.bestMode": "engine" }, "en"), "Only the engine's move counts as the best.");
   const band = h.ruleSentence({ "scoring.bestMode": "band", "scoring.tolerancePct": 2 }, "en");
-  assert.ok(band.includes("less than 2 % of win chance") && /about \d+ cp/.test(band), band);
+  assert.ok(band.includes("less than 2 % of win chance") && band.includes("about 0.2 pawns"), band);
   const masters = h.ruleSentence({ "scoring.bestMode": "masters", "scoring.tolerancePct": 1 }, "en");
   assert.ok(masters.includes("master's move") && masters.includes("3 %"), masters);
 });
@@ -261,7 +264,6 @@ test("preview under the defaults: the canned cases, in order, with the documente
   // Points never grow as the move gets worse.
   const order = ["best", "equal", "close", "inaccuracy", "mistake", "blunder"].map((id) => by(id).points);
   for (let i = 1; i < order.length; i += 1) assert.ok(order[i] <= order[i - 1], `monotonic at ${i}: ${order.join(", ")}`);
-  assert.strictEqual(by("mistake").cp, 150);
   assert.strictEqual(by("inaccuracy").detailKey, "settings.ui.preview.detail.eval");
   assert.strictEqual(by("mate").detailKey, "settings.ui.preview.detail.mate");
 });
@@ -310,34 +312,28 @@ test("preview degrades: no Scoring gives no rows; a throwing Scoring skips the c
   deepEq(h.previewRows({ scoring: {}, multiPv: 3 }, "en"), []);
 });
 
-test("summaryItems: a short sentence per area, and the changes show up", () => {
+test("sectionValue: a few words per section, and the changes show up", () => {
   const { Ludus } = createEnv({ language: "en" });
   const h = Ludus.Screens.settings.helpers;
   const values = {};
   Ludus.Settings.schema.forEach((spec) => { values[spec.path] = Ludus.Settings.get(spec.path); });
-  const items = h.summaryItems(values, "en");
-  deepEq(items.map((item) => item.id), ["board", "clock", "engine", "scoring", "best", "hints", "sound", "access"]);
-  const byId = (id) => items.find((item) => item.id === id).text;
-  assert.strictEqual(byId("board"), "Diagram board");
-  assert.strictEqual(byId("clock"), "1:30 per move");
-  assert.ok(byId("engine").includes("Balanced") && byId("engine").includes("1.5 s") && byId("engine").includes("3 lines"), byId("engine"));
-  assert.strictEqual(byId("scoring"), "Smooth scoring · Standard");
-  assert.strictEqual(byId("best"), "Best move: within 1 %");
-  assert.strictEqual(byId("hints"), "Hints on");
-  assert.strictEqual(byId("sound"), "Sound 50 %");
-  assert.strictEqual(byId("access"), "Text 100 %");
-  const changed = h.summaryItems(Object.assign({}, values, {
-    "clock.mode": "untimed", "engine.multiPv": 1, "scoring.bestMode": "engine", "hints.enabled": false, "sound.enabled": false,
-    "a11y.contrast": "high", "a11y.motion": "reduce", "a11y.textScale": 1.3, "engine.strength": "custom", "engine.movetimeMs": 2500,
-  }), "en");
-  const c = (id) => changed.find((item) => item.id === id).text;
-  assert.strictEqual(c("clock"), "No clock");
-  assert.ok(c("engine").includes("2.5 s") && c("engine").includes("1 line"), c("engine"));
-  assert.strictEqual(c("best"), "Best move: Engine's move only");
-  assert.strictEqual(c("hints"), "Hints off");
-  assert.strictEqual(c("sound"), "Sound off");
-  assert.strictEqual(c("access"), "Text 130 % · high contrast · reduced motion");
-  deepEq(h.summaryItems({}, "en"), []);
+  const value = (id, from) => h.sectionValue(id, from).replace(/\s+/g, " ");
+  const all = (from) => ["board", "judge", "play", "sound", "access", "privacy"].map((id) => value(id, from));
+  deepEq(all(values), ["Diagram", "Strictness: Standard", "1:30 per position, hints on", "Volume 50 %", "Text 100 %", ""]);
+  const changed = Object.assign({}, values, {
+    "board.theme": "ocean", "scoring.strictness": "strict", "clock.mode": "untimed", "hints.enabled": false, "sound.enabled": false,
+    "a11y.contrast": "high", "a11y.motion": "reduce", "a11y.textScale": 1.3,
+  });
+  deepEq(all(changed), ["Ocean", "Strictness: Strict", "No clock, hints off", "Sound off", "Text 130 %, high contrast, reduced motion", ""]);
+  deepEq(all({}), ["", "", "", "", "", ""]);
+});
+
+test("currentSection: the first at the top, the last one above the line, the last at the end of the page", () => {
+  const { currentSection } = createEnv().Ludus.Screens.settings.helpers;
+  assert.strictEqual(currentSection([300, 1200, 2000], 220, false), 0, "nothing has reached the line yet: the first");
+  assert.strictEqual(currentSection([-500, 200, 1000], 220, false), 1);
+  assert.strictEqual(currentSection([-900, -300, 500], 220, false), 1, "between two sections it stays on the one being read");
+  assert.strictEqual(currentSection([-900, -300, 500], 220, true), 2, "a short last section never reaches the line");
 });
 
 test("changedPaths: what a reset would touch", () => {
@@ -351,7 +347,7 @@ test("changedPaths: what a reset would touch", () => {
 
 // ---------- the screen ----------
 
-test("screen: one row per schema path (none twice), five sections, the nav, the summary chips and the reset controls", () => {
+test("screen: one row per schema path (none twice), five sections, the nav and the reset controls", () => {
   const env = mountAndShow(createEnv({ language: "en" }));
   const { Ludus, el } = env;
   Ludus.Settings.schema.forEach((spec) => {
@@ -367,7 +363,7 @@ test("screen: one row per schema path (none twice), five sections, the nav, the 
     assert.ok(q(section, ".settings-reset"), "and a reset button");
   });
   assert.strictEqual(qa(el, ".settings-nav-btn").length, 5);
-  assert.strictEqual(qa(el, ".settings-chip").length, 8);
+  assert.strictEqual(qa(el, ".settings-fold").length, 0, "with the side nav every section is open");
   assert.ok(q(el, "#settings-reset-all"));
   assert.strictEqual(text(q(el, "h1")), "Settings");
   assert.ok(q(el, "h1").hasAttribute("data-screen-title"));
@@ -402,16 +398,17 @@ test("screen: every row shows the label and hint of the schema; every control is
   assert.strictEqual(text(q(el, `#${group.getAttribute("aria-labelledby")}`)), "Scoring model");
 });
 
-test("screen: the theme picker has one tile per theme with a mini board in it, and only the current theme is checked", () => {
+test("screen: the theme picker has one tile per theme with a swatch of it, and only the current theme is checked", () => {
   const env = mountAndShow(createEnv({ language: "en" }));
   const { Ludus, el } = env;
   const tiles = qa(row(el, "board.theme"), "label.settings-tile");
   deepEq(tiles.map((tile) => tile.getAttribute("data-value")), ["diagram", "walnut", "classic", "ocean", "forest", "slate", "contrast"]);
   tiles.forEach((tile) => {
     const board = q(tile, "svg.mini-board");
-    assert.ok(board, "a mini board in every tile");
+    assert.ok(board, "a swatch in every tile");
+    assert.strictEqual(board.getAttribute("viewBox"), "0 0 20 20", "four squares, not another full board");
+    assert.strictEqual(qa(board, "image.mb-piece").length, 2);
     assert.strictEqual(board.getAttribute("data-board-theme"), tile.getAttribute("data-value"));
-    assert.strictEqual(qa(board, "rect.mb-sq").length, 64);
     assert.strictEqual(q(tile, ".settings-tile-preview").getAttribute("aria-hidden"), "true", "the board is decoration inside the labelled tile");
   });
   assert.strictEqual(isChecked(el, "board.theme", "diagram"), true);
@@ -424,7 +421,6 @@ test("screen: the theme picker has one tile per theme with a mini board in it, a
   assert.strictEqual(isChecked(el, "board.theme", "diagram"), false);
   // the large preview follows the theme
   assert.strictEqual(q(el, ".settings-preview-board svg.mini-board").getAttribute("data-board-theme"), "ocean");
-  assert.ok(text(q(el, ".settings-chips")).includes("Ocean board"));
 });
 
 test("screen: the board preview follows coordinates, last move and legal-move dots", () => {
@@ -551,12 +547,10 @@ test("screen: a change from outside repaints the controls in place (same nodes, 
   assert.strictEqual(q(row(el, "scoring.strictness"), "label[data-value=\"strict\"] input"), tileBefore);
   assert.strictEqual(isChecked(el, "scoring.strictness", "strict"), true);
   assert.strictEqual(isChecked(el, "scoring.strictness", "standard"), false);
-  assert.ok(text(q(el, ".settings-chips")).includes("No clock"));
   // a reset from elsewhere too
   Ludus.Settings.reset();
   assert.strictEqual(sliderAfter.value, "3");
   assert.strictEqual(isChecked(el, "scoring.strictness", "standard"), true);
-  assert.ok(text(q(el, ".settings-chips")).includes("1:30 per move"));
 });
 
 test("screen: an unrelated change does not redraw the board preview or the preview table", () => {
@@ -653,22 +647,20 @@ test("screen: the clock has presets, a custom field that commits only complete n
   input.dispatch("change");
   assert.strictEqual(Ludus.Settings.get("clock.seconds"), 360, "clamped when the field is left");
   assert.strictEqual(input.value, "360");
-  assert.ok(text(seconds).includes("6:00 per move"));
-  assert.ok(text(qa(el, ".settings-chip").find((chip) => text(chip).includes("per move"))).includes("6:00"));
+  assert.ok(text(seconds).includes("Right now: 6 min per position"), text(seconds));
   // the presets carry a spoken duration
-  assert.strictEqual(q(seconds, "label[data-value=\"60\"] input").getAttribute("aria-label"), "60 seconds per move");
+  assert.strictEqual(q(seconds, "label[data-value=\"60\"] input").getAttribute("aria-label"), "60 seconds per position");
 });
 
-test("screen: mistake sensitivity explains the centipawns and says the threshold now in force", () => {
+test("screen: mistake sensitivity says the threshold now in force, in pawns and without engine units", () => {
   const env = mountAndShow(createEnv({ language: "en" }));
   const { Ludus, el } = env;
   const play = q(el, "section[data-section=\"play\"]");
-  assert.ok(text(play).includes("What is a centipawn?") && text(play).includes("100 cp is roughly a pawn"));
-  assert.ok(text(row(el, "mistakes.sensitivity")).includes("more than 80 cp (about 0.8 pawns)"));
+  assert.ok(!/centipawn|\bcp\b/.test(text(play)), "no engine units in the everyday section");
+  assert.ok(text(row(el, "mistakes.sensitivity")).includes("more than about 0.8 pawns"));
   pick(el, "mistakes.sensitivity", "low");
-  assert.ok(text(row(el, "mistakes.sensitivity")).includes("more than 150 cp (about 1.5 pawns)"));
+  assert.ok(text(row(el, "mistakes.sensitivity")).includes("more than about 1.5 pawns"));
   assert.strictEqual(Ludus.Settings.mistakeThresholdCp(), 150);
-  ["high", "standard", "low"].forEach((value) => assert.ok(text(q(row(el, "mistakes.sensitivity"), `label[data-value="${value}"]`)).includes("cp")));
   // hints: the costs come from Scoring
   assert.ok(text(row(el, "hints.enabled")).includes("level 1 (marks the piece) costs 15 %"));
   assert.ok(text(row(el, "hints.enabled")).includes("35 %"));
@@ -804,12 +796,10 @@ test("screen: the language switch redraws everything in the other language and k
   pick(el, "scoring.strictness", "strict");
   Ludus.i18n.setLanguage("en", { persist: false });
   assert.strictEqual(text(q(el, "h1")), "Settings");
-  assert.ok(text(el).includes("How the best move is decided"));
+  assert.ok(text(q(el, "section[data-section=\"judge\"]")).includes("Scoring"));
   assert.strictEqual(isChecked(el, "scoring.strictness", "strict"), true);
-  assert.ok(text(q(el, ".settings-chips")).includes("Strict"));
   Ludus.i18n.setLanguage("es", { persist: false });
-  assert.ok(text(el).includes("Cómo se decide la mejor jugada"));
-  assert.ok(text(q(el, ".settings-chips")).includes("Estricta"));
+  assert.ok(text(q(el, "section[data-section=\"judge\"]")).includes("Puntaje"));
 });
 
 test("screen: rendered while hidden, a change is picked up on show (no work while hidden)", () => {
@@ -842,6 +832,82 @@ test("screen: show({section}) moves to that section; nav buttons scroll and focu
   sound.scrollIntoView = (options) => scrolled.push(["sound", options]);
   q(el, "button[data-nav=\"access\"]").click();
   assert.ok(env.doc.activeElement === q(q(el, "section[data-section=\"access\"]"), ".settings-h2"), "the heading takes focus");
+});
+
+test("side nav: opening Settings marks Board, scrolling marks the section being read, leaving stops listening", () => {
+  const env = mountAndShow(createEnv({ language: "en" }));
+  const { Ludus, el, sandbox } = env;
+  const marked = () => qa(el, ".settings-nav-btn").filter((button) => button.getAttribute("aria-current") === "true").map((button) => button.getAttribute("data-nav"));
+  deepEq(marked(), ["board"]);
+  sandbox.innerHeight = 800;
+  sandbox.scrollY = 900;
+  env.doc.documentElement.scrollHeight = 5000;
+  ["board", "judge", "play", "sound", "access"].forEach((id, index) => { q(el, `section[data-section="${id}"]`).getBoundingClientRect = () => ({ top: index * 600 - 1000 }); });
+  sandbox.windowListeners.scroll();
+  deepEq(marked(), ["play"]);
+  Ludus.router.show("home");
+  assert.ok(!sandbox.windowListeners.scroll);
+});
+
+test("scoring: strictness and thinking time are visible; the rest sits in a closed Advanced scoring that remembers being open", () => {
+  const env = mountAndShow(createEnv({ language: "en" }));
+  const { Ludus, el } = env;
+  const advanced = () => q(el, "details.settings-advanced");
+  assert.ok(!advanced().hasAttribute("open"));
+  assert.strictEqual(text(q(advanced(), "summary")), "Advanced scoring");
+  deepEq(qa(advanced(), "[data-path]").map((node) => node.getAttribute("data-path")), ["engine.multiPv", "scoring.model", "scoring.bestMode", "scoring.tolerancePct"]);
+  assert.ok(q(advanced(), "table.settings-table") && q(advanced(), ".settings-flow"));
+  ["engine.strength", "engine.movetimeMs", "scoring.strictness"].forEach((path) => assert.ok(!advanced().contains(row(el, path)), path));
+  advanced().open = true;
+  advanced().dispatch("toggle");
+  Ludus.i18n.setLanguage("es", { persist: false });
+  assert.ok(advanced().open || advanced().hasAttribute("open"), "still open after the language switch");
+  // pawns, not centipawns
+  const { es, en } = Ludus.Screens.settings.TEXT;
+  [es, en].forEach((bundle) => Object.keys(bundle).filter((key) => !key.startsWith("settings.ui.mistakes.")).forEach((key) => assert.ok(!/\bcp\b|centip/i.test(bundle[key]), `${key}: ${bundle[key]}`)));
+});
+
+test("narrow window: a list of closed sections with their values; each opens in place; a deep link opens its own; leaving closes them", () => {
+  const env = createEnv({ language: "en", narrow: true });
+  const { Ludus, el } = env;
+  let keep = true;
+  Ludus.game = { savedDownloads: { keep: () => keep, setKeep: (value) => { keep = value; }, clear: () => Promise.resolve() } };
+  mountAndShow(env);
+  const fold = (id) => q(el, `[data-fold="${id}"]`);
+  const panel = (id) => q(el, `#${fold(id).getAttribute("aria-controls")}`);
+  const ids = ["board", "judge", "play", "sound", "access", "privacy"];
+  assert.strictEqual(qa(el, ".settings-nav").length, 0, "the list is the menu");
+  deepEq(qa(el, ".settings-fold").map((node) => node.getAttribute("data-fold")), ids);
+  ids.forEach((id) => {
+    assert.strictEqual(fold(id).getAttribute("aria-expanded"), "false");
+    assert.ok(isHidden(panel(id)));
+    assert.strictEqual(fold(id).parentNode.tagName.toLowerCase(), "h2", "the row is the heading of its section");
+  });
+  assert.strictEqual(text(q(fold("play"), ".settings-fold-value")), "1:30 per position, hints on");
+  fold("play").click();
+  assert.strictEqual(fold("play").getAttribute("aria-expanded"), "true");
+  assert.ok(!isHidden(panel("play")) && isHidden(panel("board")));
+  pick(el, "clock.mode", "untimed");
+  assert.strictEqual(text(q(fold("play"), ".settings-fold-value")), "No clock, hints on", "the value follows the control");
+  const saved = q(el, ".settings-privacy-keep");
+  saved.checked = false;
+  saved.dispatch("change");
+  assert.strictEqual(text(q(fold("privacy"), ".settings-fold-value")), "Does not keep your downloaded games");
+  // Reset, then its Undo: one after the other
+  const reset = q(panel("play"), ".settings-reset");
+  reset.click();
+  assert.ok(q(panel("play"), ".settings-undo-host .settings-undo"));
+  const children = Array.from(panel("play").children);
+  assert.strictEqual(children.indexOf(q(panel("play"), ".settings-undo-host")), children.indexOf(reset) + 1);
+  fold("play").click();
+  assert.ok(isHidden(panel("play")));
+  fold("play").click();
+  Ludus.i18n.setLanguage("es", { persist: false });
+  assert.ok(!isHidden(panel("play")), "the language switch keeps it open");
+  Ludus.router.show("home");
+  Ludus.router.show("settings", { section: "sound" });
+  assert.ok(isHidden(panel("play")) && !isHidden(panel("sound")));
+  assert.strictEqual(env.doc.activeElement, fold("sound"));
 });
 
 test("degradation: no Scoring, no Audio, no kit and a schema entry nobody knows never break the screen", () => {

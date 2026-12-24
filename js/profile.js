@@ -437,9 +437,9 @@
     { id: "explorer", category: "classics", glyph: "☉", target: 4, measure: (c) => c.sourcesSeen,
       text: [["Explorador", "Explorer"], ["Entrená con tus partidas, los clásicos, el cuaderno y el desafío diario.", "Train with your own games, the classics, the notebook and the daily challenge."]] },
     { id: "first_card_cleared", category: "notebook", glyph: "✓", target: 1, measure: (c) => c.clearedCards,
-      text: [["Error superado", "Mistake overcome"], ["Superá tu primera tarjeta del cuaderno de errores.", "Clear your first card from the mistake notebook."]] },
+      text: [["Error superado", "Mistake overcome"], ["Superá tu primera posición del cuaderno de errores.", "Clear your first position from the mistake notebook."]] },
     { id: "notebook_10", category: "notebook", glyph: "☷", target: 10, measure: (c) => c.clearedCards,
-      text: [["Cuaderno al día", "Notebook up to date"], ["Superá 10 tarjetas del cuaderno de errores.", "Clear 10 mistake notebook cards."]] },
+      text: [["Cuaderno al día", "Notebook up to date"], ["Superá 10 posiciones del cuaderno de errores.", "Clear 10 mistake notebook positions."]] },
     { id: "positions_100", category: "volume", glyph: "Ⅽ", target: 100, measure: (c) => c.solvedPositions,
       text: [["Cien posiciones", "One hundred positions"], ["Resolvé 100 posiciones.", "Solve 100 positions."]] },
     { id: "positions_500", category: "volume", glyph: "Ⅾ", target: 500, measure: (c) => c.solvedPositions,
@@ -1292,7 +1292,9 @@
     return total - (counts.no_move || 0) > 0;
   }
 
-  function improvementOf(rounds) {
+  // Reviews repeat positions already seen, so only new positions tell whether someone plays better.
+  function improvementOf(allRounds) {
+    const rounds = allRounds.filter((round) => round.source !== "notebook");
     const window = Math.min(IMPROVEMENT_WINDOW, Math.floor(rounds.length / 2));
     if (window < 10) return null;
     const first = mean(rounds, 0, window);

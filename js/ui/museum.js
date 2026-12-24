@@ -2,8 +2,9 @@
 //   Timeline       the milestones of Ludus.Facts.timeline() grouped by era, each one expandable to the
 //                  curiosities of its time and its source; jump to an era or to a year
 //   Curiosities    the facts of Ludus.Facts by category, with search, "show more" and "surprise me"
-//   Chess school   the lessons of Ludus.Concepts, each with its example on a board and the best move,
-//                  linked to the mistakes (Ludus.Insights.TAGS) they help to avoid
+//   Chess school   the lessons of Ludus.Concepts as an index of titles: one opens at a time, with its example on
+//                  a board, the best move and a way to practice it (the cards of that theme in the notebook, or
+//                  the classic games of that theme)
 //   Reading room   Ludus.Reader.createCarousel in a calm, full-width view: it never advances before
 //                  the reading time, with previous / next / pause
 // Contract: docs/ARCHITECTURE.md sections 12, 15 and 20; styles in css/museum.css (prefix .museum-).
@@ -79,7 +80,6 @@
     es: {
       "museum.title": "Historia",
       "museum.heading": "Historia y curiosidades",
-      "museum.sub": "Una línea de tiempo del ajedrez, curiosidades con su fuente, una pequeña escuela de conceptos y una sala para leer sin apuro.",
       "museum.tabs": "Secciones de Historia",
       "museum.tab.timeline": "Línea de tiempo",
       "museum.tab.curiosities": "Curiosidades",
@@ -87,9 +87,7 @@
       "museum.tab.room": "Sala de lectura",
       "museum.unavailable": "Esta sección no está disponible en este momento.",
 
-      "museum.timeline.title": "Línea de tiempo",
-      "museum.timeline.lead": "Los hitos del ajedrez, del chaturanga a los campeones de hoy. Abrí cada hito para ver las curiosidades de su época y de dónde sale el dato.",
-      "museum.timeline.jump": "Ir a",
+      "museum.timeline.lead": "Los hitos del ajedrez, del chaturanga a los campeones de hoy.",
       "museum.timeline.eras": "Épocas",
       "museum.timeline.year": "Ir al año",
       "museum.timeline.year.hint": "Entre {from} y {to}",
@@ -109,13 +107,12 @@
       "museum.era.e3": "La era romántica",
       "museum.era.e4": "Los primeros campeones del mundo",
       "museum.era.e5": "La FIDE y la Guerra Fría",
-      "museum.era.e6": "Hombre contra máquina",
+      "museum.era.e6": "Humanos contra máquinas",
       "museum.era.e7": "La era digital",
       "museum.era.range": "{from}–{to}",
       "museum.era.before": "Antes de {to}",
       "museum.era.from": "Desde {from}",
 
-      "museum.facts.title": "Curiosidades",
       "museum.facts.lead": "Datos del juego y de su historia, cada uno con su fuente.",
       "museum.facts.search": "Buscar curiosidades",
       "museum.facts.search.placeholder": "Por ejemplo: Fischer, reloj, dama",
@@ -134,32 +131,34 @@
       "museum.facts.empty.title": "No encontramos curiosidades",
       "museum.facts.empty.body": "Probá con otra palabra o elegí otra categoría.",
       "museum.facts.empty.clear": "Ver todas",
-      "museum.facts.source": "Fuente: {source}",
       "museum.facts.list": "Curiosidades",
 
-      "museum.school.title": "Escuela de ajedrez",
-      "museum.school.lead": "Pequeñas lecciones con un ejemplo en el tablero. Cada una explica una idea que se repite y el error que ayuda a evitar.",
-      "museum.school.filter": "Ver lecciones sobre",
-      "museum.school.all": "Todas las lecciones",
-      "museum.school.related": "Errores que ayuda a evitar",
-      "museum.school.related.filter": "Ver lecciones sobre: {name}",
+      "museum.school.lead": "Lecciones cortas con un ejemplo en el tablero. Abrí la que quieras.",
+      "museum.school.group.tactics": "Táctica",
+      "museum.school.group.endgames": "Finales",
+      "museum.school.group.strategy": "Estrategia",
+      "museum.school.related": "Temas relacionados: {names}",
+      "museum.school.yours": "En tu cuaderno hay {n} posiciones con el tema «{name}».",
+      "museum.school.yours.one": "En tu cuaderno hay 1 posición con el tema «{name}».",
+      "museum.school.practice": "Practicar {n} posiciones tuyas",
+      "museum.school.practice.one": "Practicar 1 posición tuya",
+      "museum.school.session": "Práctica: {name}",
+      "museum.school.startError": "No se pudo empezar la práctica. Probá de nuevo.",
+      "museum.school.games": "Partidas clásicas con el tema «{name}»",
       "museum.school.best": "Jugada de ejemplo: {san}",
       "museum.school.board": "Ejemplo de {title}",
       "museum.school.count": "{n} lecciones",
       "museum.school.count.one": "1 lección",
-      "museum.school.empty": "No hay lecciones para ese error todavía.",
 
-      "museum.room.title": "Sala de lectura",
-      "museum.room.lead": "Un lugar tranquilo para leer a tu ritmo. El dato cambia solo cuando pasó el tiempo de lectura, y podés pausar o moverte con los botones cuando quieras.",
+      "museum.room.lead": "Un lugar tranquilo donde podés leer a tu ritmo.",
       "museum.room.topic": "Tema de lectura",
       "museum.room.counter": "Dato {n} de {total}",
-      "museum.room.hint": "Al pasar el cursor, al enfocar un botón o al tocar el dato, la lectura se pausa sola.",
+      "museum.room.hint": "El dato cambia solo cuando pasó el tiempo de leerlo. Si lo tocás o le pasás el cursor, espera.",
       "museum.room.empty": "No hay datos para leer en esta categoría.",
     },
     en: {
       "museum.title": "History",
       "museum.heading": "History and curiosities",
-      "museum.sub": "A timeline of chess, curiosities with their sources, a small school of concepts and a room to read at your own pace.",
       "museum.tabs": "History sections",
       "museum.tab.timeline": "Timeline",
       "museum.tab.curiosities": "Curiosities",
@@ -167,9 +166,7 @@
       "museum.tab.room": "Reading room",
       "museum.unavailable": "This section is not available right now.",
 
-      "museum.timeline.title": "Timeline",
-      "museum.timeline.lead": "The milestones of chess, from chaturanga to today's champions. Open each milestone to see the curiosities of its time and where the fact comes from.",
-      "museum.timeline.jump": "Jump to",
+      "museum.timeline.lead": "The milestones of chess, from chaturanga to today's champions.",
       "museum.timeline.eras": "Eras",
       "museum.timeline.year": "Go to year",
       "museum.timeline.year.hint": "Between {from} and {to}",
@@ -189,13 +186,12 @@
       "museum.era.e3": "The romantic era",
       "museum.era.e4": "The first world champions",
       "museum.era.e5": "FIDE and the Cold War",
-      "museum.era.e6": "Man against machine",
+      "museum.era.e6": "Humans against machines",
       "museum.era.e7": "The digital age",
       "museum.era.range": "{from}–{to}",
       "museum.era.before": "Before {to}",
       "museum.era.from": "From {from}",
 
-      "museum.facts.title": "Curiosities",
       "museum.facts.lead": "Facts about the game and its history, each one with its source.",
       "museum.facts.search": "Search curiosities",
       "museum.facts.search.placeholder": "For example: Fischer, clock, queen",
@@ -214,26 +210,29 @@
       "museum.facts.empty.title": "No curiosities found",
       "museum.facts.empty.body": "Try another word or pick another category.",
       "museum.facts.empty.clear": "Show all",
-      "museum.facts.source": "Source: {source}",
       "museum.facts.list": "Curiosities",
 
-      "museum.school.title": "Chess school",
-      "museum.school.lead": "Small lessons with an example on the board. Each one explains an idea that keeps coming back and the mistake it helps to avoid.",
-      "museum.school.filter": "Show lessons about",
-      "museum.school.all": "All lessons",
-      "museum.school.related": "Mistakes it helps to avoid",
-      "museum.school.related.filter": "Show lessons about: {name}",
+      "museum.school.lead": "Short lessons with an example on the board. Open any of them.",
+      "museum.school.group.tactics": "Tactics",
+      "museum.school.group.endgames": "Endgames",
+      "museum.school.group.strategy": "Strategy",
+      "museum.school.related": "Related themes: {names}",
+      "museum.school.yours": "Your notebook has {n} positions with the theme “{name}”.",
+      "museum.school.yours.one": "Your notebook has 1 position with the theme “{name}”.",
+      "museum.school.practice": "Practice {n} positions of yours",
+      "museum.school.practice.one": "Practice 1 position of yours",
+      "museum.school.session": "Practice: {name}",
+      "museum.school.startError": "The practice could not start. Try again.",
+      "museum.school.games": "Classic games with the theme “{name}”",
       "museum.school.best": "Example move: {san}",
       "museum.school.board": "Example of {title}",
       "museum.school.count": "{n} lessons",
       "museum.school.count.one": "1 lesson",
-      "museum.school.empty": "There are no lessons for that mistake yet.",
 
-      "museum.room.title": "Reading room",
-      "museum.room.lead": "A quiet place to read at your own pace. The fact changes by itself only after its reading time has passed, and you can pause or move with the buttons whenever you like.",
+      "museum.room.lead": "A quiet place to read at your own pace.",
       "museum.room.topic": "Reading topic",
       "museum.room.counter": "Fact {n} of {total}",
-      "museum.room.hint": "Hovering, focusing a button or touching the fact pauses the reading on its own.",
+      "museum.room.hint": "The fact changes by itself once there was time to read it. Touch it or hover over it and it waits.",
       "museum.room.empty": "There are no facts to read in this category.",
     },
   };
@@ -416,17 +415,31 @@
     return seen.slice(-SEEN_LIMIT);
   }
 
-  // The Insights tags that have at least one lesson, in the order of Insights.TAGS.
-  function schoolTags(tags, concepts) {
-    const api = concepts && typeof concepts.byTag === "function" ? concepts : null;
-    if (!api) return [];
-    return (Array.isArray(tags) ? tags : []).filter((tag) => api.byTag(tag).length > 0);
-  }
+  // The groups of the school's index, and the theme of the classic games (Ludus.Classics.THEMES) nearest to each lesson.
+  const SCHOOL_GROUPS = ["tactics", "endgames", "strategy"];
+  const LESSONS = {
+    fork: { group: "tactics", theme: "tactics" },
+    pin: { group: "tactics", theme: "tactics" },
+    skewer: { group: "tactics", theme: "tactics" },
+    discovered_attack: { group: "tactics", theme: "tactics" },
+    back_rank_mate: { group: "tactics", theme: "mating-net" },
+    hanging_piece: { group: "tactics", theme: "tactics" },
+    zugzwang: { group: "endgames", theme: "zugzwang" },
+    opposition: { group: "endgames", theme: "endgame-technique" },
+    passed_pawn: { group: "endgames", theme: "endgame-technique" },
+    open_file: { group: "strategy", theme: "positional" },
+    outpost: { group: "strategy", theme: "positional" },
+    development_center: { group: "strategy", theme: "development" },
+    king_safety: { group: "strategy", theme: "attack" },
+    trade_when_ahead: { group: "strategy", theme: "endgame-technique" },
+  };
 
-  function filterConcepts(list, tag) {
-    const concepts = Array.isArray(list) ? list : [];
-    if (!tag || tag === "all") return concepts.slice();
-    return concepts.filter((concept) => Array.isArray(concept.tags) && concept.tags.includes(tag));
+  // The lessons by group, in teaching order; one nobody placed goes with the last group, so none is lost.
+  function groupConcepts(list) {
+    const groupOf = (concept) => (LESSONS[concept.id] ? LESSONS[concept.id].group : "strategy");
+    return SCHOOL_GROUPS
+      .map((id) => ({ id, concepts: (Array.isArray(list) ? list : []).filter((concept) => groupOf(concept) === id) }))
+      .filter((group) => group.concepts.length > 0);
   }
 
   // "b5c7" -> { from: "b5", to: "c7" }; anything else -> null.
@@ -488,7 +501,7 @@
     tabButtons: {},
     facts: { category: "all", query: "", shown: PAGE_SIZE },
     surprise: { id: null, seen: [] },
-    school: { tag: "all" },
+    school: { open: null },
     room: { category: "all", controller: null, counter: null },
     timeline: { open: new Set(), observer: null, activeEra: null },
     searchTimer: null,
@@ -564,9 +577,10 @@
     return h("span", { class: `rd-chip rd-chip--${cat} museum-cat` }, categoryLabel(cat));
   }
 
-  function panelHead(titleKey, leadKey) {
+  // The tab on show already names the section on screen: its heading is for a screen reader, the eye gets one sentence.
+  function panelHead(tab, leadKey) {
     return h("header", { class: "museum-panel-head" },
-      h("h2", { class: "museum-h2" }, t(titleKey)),
+      h("h2", { class: "sr-only" }, t(`museum.tab.${tab}`)),
       h("p", { class: "museum-lead" }, t(leadKey)));
   }
 
@@ -759,7 +773,6 @@
     state.refs.yearStatus);
 
     const side = h("aside", { class: "museum-timeline-side" },
-      h("p", { class: "museum-side-title" }, t("museum.timeline.jump")),
       state.refs.eraNav,
       yearForm);
 
@@ -772,7 +785,7 @@
           h("p", { class: "museum-era-count" }, tCount("museum.timeline.milestones", group.items.length))),
         h("ol", { class: "museum-events" }, group.items.map((item) => timelineEvent(item, related.get(item.id) || [], toggleEvent))))));
 
-    panel.appendChild(panelHead("museum.timeline.title", "museum.timeline.lead"));
+    panel.appendChild(panelHead("timeline", "museum.timeline.lead"));
     panel.appendChild(h("div", { class: "museum-timeline-layout" }, side, list));
     observeEras(panel);
     if (groups.length) markActiveEra(state.timeline.activeEra || groups[0].id);
@@ -788,19 +801,19 @@
     return filterFacts(Facts.all(), { category: state.facts.category, query: state.facts.query, categoryLabel }, lang());
   }
 
-  // The inside of a fact: its category, its year, the text and (in the featured one) the source.
-  function factParts(fact, featured) {
+  // The inside of a fact: its category, its year, the text and the source.
+  function factParts(fact) {
     const year = yearLabel(fact);
     const source = typeof fact.source === "string" ? fact.source : "";
     return [
       h("div", { class: "museum-fact-meta" }, categoryChip(fact.cat), year ? h("span", { class: "museum-fact-year" }, year) : null),
       h("p", { class: "museum-fact-text", tabindex: "-1" }, quotedText(factText(fact, lang()), lang())),
-      featured && source ? h("p", { class: "museum-source" }, h("span", { class: "museum-source-label" }, t("museum.timeline.source")), ` ${source}`) : null,
+      source ? h("p", { class: "museum-source" }, h("span", { class: "museum-source-label" }, t("museum.timeline.source")), ` ${source}`) : null,
     ];
   }
 
   function factCard(fact) {
-    return h("li", { class: "museum-fact-item" }, h("article", { class: "museum-fact card" }, ...factParts(fact, false)));
+    return h("li", { class: "museum-fact-item" }, h("article", { class: "museum-fact card" }, ...factParts(fact)));
   }
 
   function renderFactsList() {
@@ -869,7 +882,7 @@
             focusNode(state.refs.surpriseButton);
           },
         }, icon("x", { size: 14 }), h("span", { class: "btn-label" }, t("museum.facts.surprise.close")))),
-      h("div", { class: "museum-fact is-featured" }, ...factParts(fact, true))));
+      h("div", { class: "museum-fact is-featured" }, ...factParts(fact))));
   }
 
   function buildCuriosities(panel) {
@@ -922,7 +935,7 @@
 
     const total = Facts.all().length;
     const chips = [{ id: "all", label: t("museum.facts.all"), count: total }].concat(Facts.categories().map((entry) => ({ id: entry.id, label: pickLocalized(entry.label, lang()), count: entry.count })));
-    refs.factCats = h("div", { class: "museum-pills", role: "group", "aria-label": t("museum.facts.categories") },
+    refs.factCats = h("div", { class: "museum-pills museum-pills-row", role: "group", "aria-label": t("museum.facts.categories") },
       chips.map((entry) => h("button", {
         type: "button",
         class: "chip museum-pill",
@@ -937,7 +950,7 @@
 
     refs.surpriseButton = h("button", {
       type: "button",
-      class: "btn btn-primary museum-surprise-btn",
+      class: "btn btn-secondary museum-surprise-btn",
       "data-fkey": "surprise",
       onclick: showSurprise,
     }, icon("sparkles", { size: 18 }), h("span", { class: "btn-label" }, state.surprise.id ? t("museum.facts.another") : t("museum.facts.surprise")));
@@ -976,7 +989,7 @@
         })
         : h("p", null, t("museum.facts.empty.title")));
 
-    panel.appendChild(panelHead("museum.facts.title", "museum.facts.lead"));
+    panel.appendChild(panelHead("curiosities", "museum.facts.lead"));
     panel.appendChild(h("div", { class: "museum-toolbar" },
       h("div", { class: "field museum-field-search" },
         h("label", { for: "museum-search" }, t("museum.facts.search")),
@@ -1015,13 +1028,95 @@
       parts[1] || "");
   }
 
+  // ----- practicing a lesson -----
+
+  // The person's cards with the theme of the lesson (its first tag). Empty without a notebook.
+  function cardsOf(tag) {
+    const Profile = L().Profile;
+    try {
+      return Profile.notebook.list().filter((card) => Array.isArray(card.tags) && card.tags.includes(tag));
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function notebookHelpers() {
+    const notebook = (L().Screens || {}).notebook;
+    const helpers = notebook && notebook.helpers;
+    return helpers && typeof helpers.pickReviewCards === "function" && typeof helpers.positionFromCard === "function" ? helpers : null;
+  }
+
+  async function startPractice(cards, tag, button) {
+    if (button.getAttribute("aria-busy") === "true") return;
+    button.setAttribute("aria-busy", "true");
+    try {
+      const helpers = notebookHelpers();
+      const positions = cards.map((card) => helpers.positionFromCard(card, { chess: L().chess }));
+      await L().game.startSession({ kind: "review", title: t("museum.school.session", { name: tagName(tag) }), mode: "solo", positions });
+    } catch (error) {
+      logError("[Ludus.museum] the practice could not start", error);
+      if (L().ui && typeof L().ui.toast === "function") L().ui.toast(t("museum.school.startError"), { kind: "error" });
+    } finally {
+      button.removeAttribute("aria-busy");
+    }
+  }
+
+  // The end of the open lesson: a session with the person's own positions of that theme, or the classic games of the theme.
+  function practiceParts(concept) {
+    const tag = Array.isArray(concept.tags) ? concept.tags[0] : null;
+    const helpers = notebookHelpers();
+    const mine = tag && helpers ? cardsOf(tag) : [];
+    const picked = mine.length ? helpers.pickReviewCards(mine, { mode: "tag", tag, size: 10 }) : [];
+    if (picked.length) {
+      const button = h("button", { type: "button", class: "btn btn-primary museum-practice", onclick: () => startPractice(picked, tag, button) },
+        icon("play", { size: 18 }), h("span", { class: "btn-label" }, tCount("museum.school.practice", picked.length)));
+      return [h("p", { class: "museum-concept-note" }, tCount("museum.school.yours", mine.length, { name: tagName(tag) })), button];
+    }
+    const Classics = L().Classics;
+    const theme = LESSONS[concept.id] && LESSONS[concept.id].theme;
+    if (!theme || !Classics || typeof Classics.themeLabel !== "function") return [];
+    return [h("button", {
+      type: "button",
+      class: "btn btn-secondary museum-practice-games",
+      onclick: () => {
+        const router = L().router;
+        if (router && typeof router.show === "function") router.show("classics", { theme });
+      },
+    }, icon("columns", { size: 18 }), h("span", { class: "btn-label" }, t("museum.school.games", { name: Classics.themeLabel(theme) })))];
+  }
+
+  function paintPractice() {
+    const Concepts = L().Concepts;
+    const lesson = state.refs.lessons && state.refs.lessons.get(state.school.open);
+    if (!lesson || !Concepts) return;
+    clear(lesson.practice);
+    practiceParts(Concepts.get(state.school.open)).forEach((node) => lesson.practice.appendChild(node));
+  }
+
+  // ----- the index: one lesson open at a time -----
+
+  function toggleLesson(id) {
+    const before = state.school.open;
+    state.school.open = before === id ? null : id;
+    state.refs.lessons.forEach((lesson, key) => {
+      const open = key === state.school.open;
+      lesson.button.setAttribute("aria-expanded", String(open));
+      setHidden(lesson.panel, !open);
+    });
+    paintPractice();
+    // The lesson that closed above took its height with it: the one that opened comes back into view.
+    const item = state.refs.lessons.get(id).item;
+    if (before && state.school.open && typeof item.getBoundingClientRect === "function" && item.getBoundingClientRect().top < 72) scrollTo(item);
+  }
+
   function conceptCard(concept) {
     const ui = L().ui;
     const language = lang();
     const title = pickLocalized(concept.title, language);
     const squares = uciSquares(concept.bestUci);
     const side = sideOfFen(concept.fen);
-    const board = ui && ui.miniBoard
+    const canDraw = Boolean(ui && ui.miniBoard);
+    const board = canDraw
       ? ui.miniBoard(concept.fen, {
         size: 280,
         orientation: side,
@@ -1032,78 +1127,48 @@
       })
       : null;
     const san = conceptMoveSan(concept);
-    const tags = Array.isArray(concept.tags) ? concept.tags : [];
+    const related = (Array.isArray(concept.tags) ? concept.tags : []).slice(1);
     const id = `museum-concept-${concept.id}`;
-    return h("li", { class: "museum-concept-item", "data-concept": concept.id },
-      h("article", { class: "museum-concept card", "aria-labelledby": `${id}-title` },
-        h("div", { class: "museum-concept-board" },
-          board,
-          san ? h("p", { class: "museum-concept-move" }, icon("target", { size: 14 }), moveLine("museum.school.best", san)) : null),
-        h("div", { class: "museum-concept-body" },
-          h("h3", { class: "museum-concept-title", id: `${id}-title` }, title),
-          h("p", { class: "museum-concept-text" }, pickLocalized(concept.body, language)),
-          tags.length
-            ? h("div", { class: "museum-concept-tags" },
-              h("p", { class: "museum-concept-tags-label" }, t("museum.school.related")),
-              h("div", { class: "museum-pills" }, tags.map((tag) => h("button", {
-                type: "button",
-                class: "chip museum-pill museum-pill-tag",
-                "aria-label": t("museum.school.related.filter", { name: tagName(tag) }),
-                onclick: () => {
-                  state.school.tag = tag;
-                  renderSchoolList();
-                  const target = state.refs.schoolFilter && state.refs.schoolFilter.querySelector(`[data-tag="${tag}"]`);
-                  scrollTo(state.refs.schoolFilter);
-                  focusNode(target);
-                },
-              }, tagName(tag)))))
-            : null)));
-  }
-
-  function renderSchoolList() {
-    const refs = state.refs;
-    const Concepts = L().Concepts;
-    if (!refs.schoolGrid || !Concepts) return;
-    const list = filterConcepts(Concepts.list(), state.school.tag);
-    clear(refs.schoolGrid);
-    list.forEach((concept) => refs.schoolGrid.appendChild(conceptCard(concept)));
-    refs.schoolCount.textContent = tCount("museum.school.count", list.length);
-    setHidden(refs.schoolEmpty, list.length !== 0);
-    Array.from(refs.schoolFilter.querySelectorAll("button")).forEach((button) => {
-      button.setAttribute("aria-pressed", String(button.getAttribute("data-tag") === state.school.tag));
-    });
+    const open = state.school.open === concept.id;
+    const practice = h("div", { class: "museum-concept-practice" });
+    const button = h("button", {
+      type: "button",
+      class: "museum-concept-toggle",
+      "aria-expanded": String(open),
+      "aria-controls": `${id}-panel`,
+      onclick: () => toggleLesson(concept.id),
+    },
+    canDraw ? h("span", { class: "museum-concept-thumb", "aria-hidden": "true" }, ui.miniBoard(concept.fen, { size: 56, orientation: side })) : null,
+    h("span", { class: "museum-concept-title" }, title),
+    icon("chevron-down", { size: 20 }));
+    const panel = h("div", { class: "museum-concept-panel", id: `${id}-panel`, hidden: !open },
+      h("div", { class: "museum-concept-board" },
+        board,
+        san ? h("p", { class: "museum-concept-move" }, icon("target", { size: 14 }), moveLine("museum.school.best", san)) : null),
+      h("div", { class: "museum-concept-body" },
+        h("p", { class: "museum-concept-text" }, pickLocalized(concept.body, language)),
+        related.length ? h("p", { class: "museum-concept-note" }, t("museum.school.related", { names: related.map(tagName).join(", ") })) : null,
+        practice));
+    const item = h("li", { class: "museum-concept", "data-concept": concept.id },
+      h("h4", { class: "museum-concept-heading" }, button), panel);
+    state.refs.lessons.set(concept.id, { item, button, panel, practice });
+    return item;
   }
 
   function buildSchool(panel) {
     const Concepts = L().Concepts;
-    const Insights = L().Insights;
     clear(panel);
     if (!Concepts || typeof Concepts.list !== "function") {
       panel.appendChild(unavailable());
       return;
     }
-    const refs = state.refs;
-    const tags = schoolTags(Insights && Insights.TAGS ? Array.from(Insights.TAGS) : [], Concepts);
-    refs.schoolFilter = h("div", { class: "museum-pills", role: "group", "aria-label": t("museum.school.filter") },
-      [{ tag: "all", label: t("museum.school.all") }].concat(tags.map((tag) => ({ tag, label: tagName(tag) }))).map((entry) => h("button", {
-        type: "button",
-        class: "chip museum-pill",
-        "data-tag": entry.tag,
-        "aria-pressed": String(entry.tag === state.school.tag),
-        onclick: () => {
-          state.school.tag = entry.tag;
-          renderSchoolList();
-        },
-      }, entry.label)));
-    refs.schoolCount = h("p", { class: "museum-count", role: "status", "aria-live": "polite" });
-    refs.schoolGrid = h("ul", { class: "museum-concepts", role: "list" });
-    refs.schoolEmpty = h("p", { class: "museum-unavailable", hidden: true }, icon("info", { size: 16 }), t("museum.school.empty"));
-    panel.appendChild(panelHead("museum.school.title", "museum.school.lead"));
-    panel.appendChild(refs.schoolFilter);
-    panel.appendChild(refs.schoolCount);
-    panel.appendChild(refs.schoolGrid);
-    panel.appendChild(refs.schoolEmpty);
-    renderSchoolList();
+    state.refs.lessons = new Map();
+    panel.appendChild(panelHead("school", "museum.school.lead"));
+    panel.appendChild(h("div", { class: "museum-school" }, groupConcepts(Concepts.list()).map((group) => h("section", { class: "museum-school-group", "aria-labelledby": `museum-school-${group.id}` },
+      h("div", { class: "museum-school-head" },
+        h("h3", { class: "museum-school-title", id: `museum-school-${group.id}` }, t(`museum.school.group.${group.id}`)),
+        h("p", { class: "museum-count" }, tCount("museum.school.count", group.concepts.length))),
+      h("ul", { class: "museum-concepts", role: "list" }, group.concepts.map(conceptCard))))));
   }
 
   // ==========================================================================
@@ -1170,7 +1235,7 @@
     }
     const refs = state.refs;
     const chips = [{ id: "all", label: t("museum.facts.all") }].concat(Facts.categories().map((entry) => ({ id: entry.id, label: pickLocalized(entry.label, lang()) })));
-    refs.roomCats = h("div", { class: "museum-pills", role: "group", "aria-label": t("museum.room.topic") },
+    refs.roomCats = h("div", { class: "museum-pills museum-pills-row", role: "group", "aria-label": t("museum.room.topic") },
       chips.map((entry) => h("button", {
         type: "button",
         class: "chip museum-pill",
@@ -1185,12 +1250,10 @@
     refs.roomHost = h("div", { class: "museum-room-host" });
     state.room.counter = h("p", { class: "museum-room-counter", "aria-hidden": "true" });
     panel.appendChild(h("div", { class: "museum-room" },
-      h("header", { class: "museum-room-head" },
-        h("h2", { class: "museum-h2" }, t("museum.room.title")),
-        h("p", { class: "museum-lead" }, t("museum.room.lead"))),
-      refs.roomCats,
+      panelHead("room", "museum.room.lead"),
       h("div", { class: "museum-room-stage card" }, refs.roomHost, state.room.counter),
-      h("p", { class: "museum-room-hint" }, icon("info", { size: 14 }), t("museum.room.hint"))));
+      h("p", { class: "museum-room-hint" }, icon("info", { size: 14 }), t("museum.room.hint")),
+      refs.roomCats));
     startRoom();
   }
 
@@ -1317,6 +1380,8 @@
     // Coming back to a tab that was already drawn: its timers and observers are started again.
     if (next === "room" && !state.room.controller) startRoom();
     if (next === "timeline" && !state.timeline.observer && panel) observeEras(panel);
+    // The notebook may have changed since the lesson was opened.
+    if (next === "school") paintPractice();
     paintTabs();
     syncDocTitle();
     if (opts.focus && state.tabButtons[next] && typeof state.tabButtons[next].focus === "function") state.tabButtons[next].focus();
@@ -1381,8 +1446,7 @@
     });
     container.appendChild(h("div", { class: "museum" },
       h("header", { class: "museum-head" },
-        h("h1", { class: "screen-title museum-title", "data-screen-title": "", tabindex: "-1" }, t("museum.heading")),
-        h("p", { class: "screen-sub museum-sub" }, t("museum.sub"))),
+        h("h1", { class: "screen-title is-tab museum-title", "data-screen-title": "", tabindex: "-1" }, t("museum.heading"))),
       tabs,
       panels));
     showTab(state.tab, { mirror: false });
@@ -1523,8 +1587,8 @@
       filterFacts,
       pickSurprise,
       rememberSeen,
-      schoolTags,
-      filterConcepts,
+      LESSONS,
+      groupConcepts,
       uciSquares,
       conceptMoveSan,
       shownSan,

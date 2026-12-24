@@ -131,6 +131,12 @@ html[data-unsupported] body > :not(#boot-notice) { display: none !important; }
   letter-spacing: var(--display-tracking);
   text-wrap: balance;
 }
+@media (min-width: 960px) { .screen-title { font-size: 2.5rem; } }
+/* On phones the bar already names the tab (js/ui/shell.js), so the page starts with its content. The heading stays for
+   screen readers and for the focus that arrives with the screen. */
+@media (max-width: 719px) {
+  body[data-shell="on"] .screen-title.is-tab { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .screen-sub {
   margin: var(--space-2) 0 0;
   max-width: 62ch;
@@ -186,7 +192,7 @@ html[data-unsupported] body > :not(#boot-notice) { display: none !important; }
   margin: 0;
   font-family: var(--font-ui);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 650;
   color: var(--color-text-muted);
 }
 .t-lead {
@@ -198,7 +204,7 @@ html[data-unsupported] body > :not(#boot-notice) { display: none !important; }
 }
 .t-muted { color: var(--color-text-muted); }
 .t-small { font-size: var(--text-sm); line-height: var(--lh-snug); }
-.t-mono { font-family: var(--font-mono); }
+.t-mono { font-variant-numeric: tabular-nums; }
 .t-num { font-variant-numeric: tabular-nums; }
 .t-balance { text-wrap: balance; }
 
@@ -270,7 +276,7 @@ html[data-unsupported] body > :not(#boot-notice) { display: none !important; }
   color: var(--_fg);
   font-family: var(--font-ui);
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.15;
   letter-spacing: 0.005em;
   text-align: center;
@@ -479,7 +485,7 @@ button.card:disabled {
   color: var(--color-text);
   font-family: var(--font-ui);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
@@ -556,7 +562,7 @@ a.chip:hover,
 }
 
 .q-badge { text-transform: none; letter-spacing: 0.01em; font-size: var(--text-sm); min-height: 26px; padding: 0 10px 0 6px; }
-.q-glyph { min-width: 1.5em; text-align: center; font-weight: 800; letter-spacing: 0; }
+.q-glyph { min-width: 1.5em; text-align: center; font-weight: 700; letter-spacing: 0; }
 .badge.q-brilliant { color: var(--q-brilliant); background: var(--q-brilliant-bg); border-color: var(--q-brilliant-bd); }
 .badge.q-great { color: var(--q-great); background: var(--q-great-bg); border-color: var(--q-great-bd); }
 .badge.q-perfect { color: var(--q-perfect); background: var(--q-perfect-bg); border-color: var(--q-perfect-bd); }
@@ -575,7 +581,7 @@ a.chip:hover,
   gap: 6px;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 650;
   letter-spacing: 0.02em;
 }
 .stat-value {
@@ -600,9 +606,9 @@ a.chip:hover,
   border-radius: 6px;
   background: var(--color-surface-2);
   color: var(--color-text);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.5;
   text-align: center;
 }
@@ -664,7 +670,7 @@ a.chip:hover,
   color: var(--color-text-muted);
   font-family: var(--font-ui);
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
   transition: color var(--dur-1) ease, background-color var(--dur-1) ease;
 }
@@ -704,7 +710,7 @@ a.chip:hover,
   color: var(--color-text-muted);
   font-family: var(--font-ui);
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
   transition: background-color var(--dur-1) ease, color var(--dur-1) ease;
 }
@@ -749,7 +755,7 @@ a.chip:hover,
   margin: 0;
   color: var(--color-blunder);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 650;
   line-height: var(--lh-snug);
 }
 
@@ -765,7 +771,6 @@ a.chip:hover,
   font-family: var(--font-ui);
   font-size: var(--text-md);
   line-height: 1.3;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
   transition: border-color var(--dur-1) ease, box-shadow var(--dur-1) ease, background-color var(--dur-1) ease;
 }
 textarea.input { min-height: 96px; resize: vertical; }
@@ -846,7 +851,7 @@ textarea.input { min-height: 96px; resize: vertical; }
   height: 20px;
   border-radius: 50%;
   background: var(--color-text-muted);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 1px 2px rgba(18, 21, 28, 0.2);
   transition: transform var(--dur-2) var(--ease-out), background-color var(--dur-2) ease;
 }
 .switch input:checked + .switch-track {
@@ -926,7 +931,7 @@ textarea.input { min-height: 96px; resize: vertical; }
   border: 3px solid var(--color-surface);
   border-radius: 50%;
   background: var(--color-accent);
-  box-shadow: 0 0 0 1px var(--color-accent), 0 2px 6px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 1px var(--color-accent), 0 1px 3px rgba(18, 21, 28, 0.25);
 }
 .slider::-moz-range-track { height: 6px; border-radius: var(--radius-pill); background: var(--color-surface-4); }
 .slider::-moz-range-progress { height: 6px; border-radius: var(--radius-pill); background: var(--color-accent); }
@@ -950,7 +955,6 @@ textarea.input { min-height: 96px; resize: vertical; }
   border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--color-surface-4);
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.3);
 }
 .progress-bar {
   height: 100%;
@@ -1018,7 +1022,7 @@ textarea.input { min-height: 96px; resize: vertical; }
 .gauge-value {
   font-family: var(--font-ui);
   font-size: calc(var(--gauge-size, 120px) * 0.3);
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
@@ -1027,13 +1031,13 @@ textarea.input { min-height: 96px; resize: vertical; }
 .gauge-max {
   color: var(--color-text-muted);
   font-size: calc(var(--gauge-size, 120px) * 0.12);
-  font-weight: 600;
+  font-weight: 650;
 }
 .gauge-label {
   margin-top: calc(var(--gauge-size, 120px) * -0.16);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 650;
 }
 .gauge-brilliant { --gauge-color: var(--color-brilliant); }
 .gauge-great { --gauge-color: var(--color-great); }
@@ -1084,7 +1088,7 @@ textarea.input { min-height: 96px; resize: vertical; }
 .mb-dark { fill: var(--board-dark); }
 .mb-hl { fill: var(--board-hl); }
 .mb-hl-best { fill: rgba(30, 190, 100, 0.5); }
-.mb-hl-user { fill: rgba(70, 150, 230, 0.5); }
+.mb-hl-user { fill: rgba(76, 83, 99, 0.42); }
 .mb-hl-bad { fill: rgba(233, 79, 85, 0.5); }
 .mb-piece { pointer-events: none; }
 .mb-coord { font: 700 2.6px var(--font-ui); pointer-events: none; }
@@ -1375,42 +1379,12 @@ body:has(.modal-backdrop:not(.is-closing)) .toast-stack:not(:has(.toast-list[rol
 /* .rd-live is visually hidden by the reader itself (CSSOM): never display:none. */
 
 /* ── Wizard and consent overlay: harmonised with the system by light overrides ── */
-.setup-wizard {
-  border-color: var(--color-hairline-strong);
-  border-radius: var(--radius-3xl);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-2);
-}
 .wizard-header h2 { font-weight: 650; letter-spacing: -0.01em; }
 .wizard-progress-track { height: 5px; background: var(--color-surface-4); }
 .wizard-progress-bar { background: var(--color-accent); }
 .wizard-question { font-weight: 650; }
 
-.wizard-choice-card,
-.wizard-size-chip {
-  border-color: var(--color-border);
-  box-shadow: var(--shadow-1);
-  transition: transform var(--dur-2) var(--ease-out), background-color var(--dur-1) ease,
-    border-color var(--dur-1) ease, box-shadow var(--dur-2) var(--ease-out);
-}
-.wizard-choice-card:hover,
-.wizard-size-chip:hover { transform: translateY(-1px); box-shadow: var(--shadow-2); }
-.wizard-choice-card.is-selected,
-.wizard-size-chip.is-selected {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 1px var(--color-accent-mid), var(--shadow-1);
-}
-/* Selected is a mark as well as a colour. */
-.wizard-choice-card.is-selected::after {
-  content: "";
-  width: 18px;
-  height: 18px;
-  margin-top: 2px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d3fd0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-.wizard-choice-card.is-selected .wizard-choice-hint { color: var(--color-text-muted); }
 
-.wizard-inline-form,
 .wizard-details-help,
 .wizard-summary-box {
   border-color: var(--color-hairline-strong);
@@ -1475,7 +1449,6 @@ body:has(.modal-backdrop:not(.is-closing)) .toast-stack:not(:has(.toast-list[rol
   .progress-indeterminate .progress-bar { animation: none; width: 100% !important; opacity: 0.5; }
   .btn:active:not(:disabled):not([aria-disabled="true"]) { transform: none; }
   .card-interactive:hover, a.card:hover, button.card:hover { transform: none; }
-  .wizard-choice-card:hover, .wizard-size-chip:hover { transform: none; }
 }
 html[data-motion="reduce"] *,
 html[data-motion="reduce"] *::before,
@@ -1491,9 +1464,7 @@ html[data-motion="reduce"] .progress-indeterminate .progress-bar { animation: no
 html[data-motion="reduce"] .btn:active,
 html[data-motion="reduce"] .card-interactive:hover,
 html[data-motion="reduce"] a.card:hover,
-html[data-motion="reduce"] button.card:hover,
-html[data-motion="reduce"] .wizard-choice-card:hover,
-html[data-motion="reduce"] .wizard-size-chip:hover { transform: none !important; }
+html[data-motion="reduce"] button.card:hover { transform: none !important; }
 
 /* ── The setup wizard as a screen of the system (#setup-panel) ──
    The markup and ids belong to app.js; this is the look of the design system on top of the legacy rules of styles.css
@@ -1524,9 +1495,6 @@ html[data-motion="reduce"] .wizard-size-chip:hover { transform: none !important;
   letter-spacing: var(--display-tracking);
   text-wrap: balance;
 }
-.wizard-choice-card { min-height: 5.25rem; font-size: var(--text-lg); line-height: 1.2; }
-.wizard-choice-card.is-selected { font-weight: 700; }
-.wizard-size-chip { min-height: var(--hit); }
 .wizard-summary-title { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; }
 .wizard-summary p { font-size: var(--text-base); }
 
@@ -1560,13 +1528,6 @@ html[data-motion="reduce"] .wizard-size-chip:hover { transform: none !important;
 /* Desktop: a column as wide as the other screens' reading column, a card that stands on the page (its footer is the
    bottom edge of a 30-40rem card) and a two-column body with the summary aside. */
 @media (min-width: 921px) {
-  .setup-wizard {
-    width: min(58rem, 100%);
-    min-height: clamp(30rem, 72svh, 41rem);
-    padding: var(--space-7) var(--space-7) 0;
-    gap: var(--space-6);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-  }
   .wizard-body { align-items: start; gap: var(--space-7); grid-template-columns: minmax(0, 1fr) 17rem; }
   .wizard-footer {
     margin: 0 calc(var(--space-7) * -1);
@@ -1594,8 +1555,6 @@ html[data-motion="reduce"] .wizard-size-chip:hover { transform: none !important;
   .chip.is-selected,
   .language-switch-btn[aria-checked="true"]::before,
   .ld-lang-btn[aria-checked="true"],
-  .wizard-choice-card.is-selected,
-  .wizard-size-chip.is-selected,
   .settings-nav-btn[aria-current="true"],
   .progress-switch[aria-pressed="true"],
   .museum-era-link[aria-current="location"],
@@ -1620,8 +1579,6 @@ html[data-motion="reduce"] .wizard-size-chip:hover { transform: none !important;
   .chip[aria-pressed="true"] *,
   .chip.is-selected *,
   .ld-lang-btn[aria-checked="true"] *,
-  .wizard-choice-card.is-selected *,
-  .wizard-size-chip.is-selected *,
   .settings-nav-btn[aria-current="true"] *,
   .progress-switch[aria-pressed="true"] *,
   .museum-era-link[aria-current="location"] *,
@@ -1643,7 +1600,7 @@ html[data-motion="reduce"] .wizard-size-chip:hover { transform: none !important;
   .sh-nav-link.is-active,
   .sh-tab.is-active,
   .tab[aria-selected="true"],
-  .tabs [role="tab"][aria-selected="true"] { font-weight: 800 !important; }
+  .tabs [role="tab"][aria-selected="true"] { font-weight: 700 !important; }
   .sh-nav-link.is-active::after { height: 3px !important; }
 
   /* "How full": an outlined track and a Highlight fill. */

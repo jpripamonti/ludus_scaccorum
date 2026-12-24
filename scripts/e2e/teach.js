@@ -73,7 +73,8 @@ async function open(browser, lang, settings) {
   });
   await page.goto(BASE_URL);
   await page.waitForFunction(() => window.Ludus && Ludus.game && typeof Ludus.game.startSession === "function");
-  await page.locator("#landing-start-btn").click();
+  // The landing button starts a first game; these scenarios start their own from the home screen.
+  await page.evaluate(() => Ludus.router.show("home"));
   await page.waitForFunction(() => Ludus.router.current() === "home");
   if (settings) await page.evaluate((entries) => Object.keys(entries).forEach((key) => Ludus.Settings.set(key, entries[key])), settings);
   return { context, page, problems, lang };
@@ -97,6 +98,8 @@ function done(label, problems) {
 
 // A free bishop: the best move is the rook capture, whatever else is played.
 const FREE_BISHOP = "4k3/8/8/3b4/8/8/8/3RK3 w - - 0 1";
+// The same with pawns: without them a fast engine sees the forced mate of rook and king, and the review speaks of the mate instead of the bishop.
+const FREE_BISHOP_WITH_PAWNS = "4k3/ppp2ppp/8/3b4/8/8/PPP2PPP/3RK3 w - - 0 1";
 
 async function scenarioNotation(browser) {
   for (const [lang, settings, rook, king] of [["es", null, "Txd5", "Rf1"], ["en", null, "Rxd5", "Kf1"], ["en", { "notation.style": "spanish" }, "Txd5", "Rf1"], ["es", { "notation.style": "english" }, "Rxd5", "Kf1"]]) {
@@ -162,7 +165,7 @@ async function scenarioLadder(browser) {
   assert.deepStrictEqual(words.en, ["Serious mistake", "Mistake", "Dubious", "Inaccuracy", "Good", "Very good", "Perfect"]);
   assert.deepStrictEqual(words.es, ["Error grave", "Error", "Dudosa", "Imprecisa", "Buena", "Muy buena", "Perfecta"]);
   // The legacy copy in app.js is gone: the verdict chip of the round reads the same word as Scoring.
-  await startSession(page, [FREE_BISHOP]);
+  await startSession(page, [FREE_BISHOP_WITH_PAWNS]);
   await playUci(page, "e1e2");
   await waitResult(page);
   const chip = await page.evaluate(() => document.querySelector("#game-layout").textContent.replace(/\s+/g, " "));

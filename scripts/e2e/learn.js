@@ -26,18 +26,18 @@
 //   game history        a game page is an entry of the screen: Back and Forward (a phone's Back gesture) go between the gallery and the game before
 //                       they leave the screen, "All games" is one step Back, the tab title and the address follow, the line under the title names
 //                       the place once, the moves are named in words (polish PB-3, PB-5, PB-6)
-//   train               "Train this game" starts a classic session with the chosen count and hints; "try this
+//   train               on a phone the button of the header goes to "Train this game", which starts a session with the chosen count and hints; "try this
 //                       position" starts one position; the random mix respects difficulty and count; the daily
 //                       strip starts the daily challenge; the play screen appears each time
 //   history tabs        the tablist (click and arrow keys), timeline (expand, jump to a year and to an era),
-//                       curiosities (category, search, surprise me, show more), school (mistake filter, boards
-//                       with the best-move arrow), hash mirroring
+//                       curiosities (category, search, surprise me, show more), school (an index, one lesson open at a
+//                       time, boards with the best-move arrow), hash mirroring
 //   reading room        REAL CLOCK: the carousel does not advance before the reading time of the fact, pausing holds
 //                       the remaining time, hovering pauses, and it advances after the time has passed
 //   layout              7 viewports x es / en on every screen: no horizontal scroll, no overlap of the replay
 //                       controls, touch targets of 44px, no raw i18n keys, screenshots when LUDUS_E2E_SHOTS is set
 //   reflow              320 px and 130 % text, es / en: no sideways scroll, the "Entrenar" CTA never breaks inside its word, a long player
-//                       name wraps (and is its own tooltip), the gallery's ECO chip stays on the first line, the four History tabs fit
+//                       name wraps (and is its own tooltip), the four History tabs fit
 //   motion + focus      reduced motion stops the entrance animation and the highlight; keyboard focus shows a ring
 //   axe (optional)      with LUDUS_AXE=/path/to/axe.min.js: no serious or critical violations on every screen and state
 //
@@ -80,7 +80,7 @@ const VIEWPORTS = [
   { name: "1280x800", width: 1280, height: 800 },
   { name: "1440x900", width: 1440, height: 900 },
 ];
-const GAME = "opera-1858"; // 33 plies, 6 training positions, 3 hand-written moments (plies 18, 24, 30)
+const GAME = "opera-1858"; // 33 plies, 6 positions to train, 3 hand-written moments (plies 18, 24, 30)
 const MUSEUM_TABS = ["timeline", "curiosities", "school", "room"];
 
 // ---------- helpers ----------
@@ -214,10 +214,9 @@ async function galleryScenario(browser) {
   assert.match(await card.innerText(), /Morphy/);
   assert.match(await card.innerText(), /1858/);
   assert.match(await card.innerText(), /philidor/i);
-  assert.match(await card.innerText(), /6 training positions/);
+  assert.match(await card.innerText(), /6 positions/);
   assert.match(await card.innerText(), /easy/i);
   assert.match(await card.locator(".classics-card-link").getAttribute("href"), /#\/classics\/opera-1858$/);
-  assert.match(await card.innerText(), /Moves cross-checked/, "verified indicator shows when the data has sources");
 
   step("search matches players, event and opening; accents are ignored");
   const search = page.locator("#classics-search");
@@ -330,6 +329,8 @@ async function replayScenario(browser) {
   await page.locator(".classics-scrub-input").fill("20");
   assert.strictEqual(await counterText(page), "20 / 33");
   assert.match(await page.locator(".classics-scrub-input").getAttribute("aria-valuetext"), /Jugada 20 de 33/);
+  assert.ok(!(await page.locator('.classics-move[data-ply="10"]').isVisible()), "the list is folded until the game is trained");
+  await page.locator(".classics-moves-fold > summary").click();
   await page.locator('.classics-move[data-ply="10"]').click();
   assert.strictEqual(await counterText(page), "11 / 33");
   assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.ply), "10", "focus stays on the clicked move");
@@ -552,7 +553,6 @@ async function trainScenario(browser) {
   step("Train this game: the chosen count and the hints switch reach the session");
   await page.locator('.classics-train-counts button[data-value="5"]').click();
   assert.strictEqual(await page.locator('[data-fkey="train-start"] .btn-label').innerText(), "Entrenar 5 posiciones");
-  assert.strictEqual(await page.locator('[data-fkey="head-train"]').getAttribute("aria-label"), "Entrenar 5 posiciones");
   await page.locator('label[for="classics-train-hints"]').click();
   assert.strictEqual(await page.locator("#classics-train-hints").isChecked(), false);
   assert.match(await page.locator(".classics-train-how").innerText(), /Jugás con las blancas/);
@@ -565,12 +565,12 @@ async function trainScenario(browser) {
   await shot(page, "train-play");
   await leaveGame(page);
 
-  step("the header button trains with the same choices; all the positions when the whole game is chosen");
+  step("the choices are kept; all the positions when the whole game is chosen");
   await openGame(page);
   assert.strictEqual(await page.locator("#classics-train-hints").isChecked(), false, "the choice is kept while you stay on the same game");
   await page.locator('label[for="classics-train-hints"]').click();
   await page.locator('.classics-train-counts button:last-child').click();
-  await page.locator('[data-fkey="head-train"]').click();
+  await page.locator('[data-fkey="train-start"]').click();
   info = await expectSession(page, "classic", 6);
   assert.strictEqual(info.hints, true, "hints on");
   await leaveGame(page);
@@ -617,6 +617,16 @@ async function trainScenario(browser) {
   await leaveGame(page);
   checkProblems("train", problems);
   await context.close();
+
+  step("on a phone the header button goes to the choices: nothing starts on its own");
+  const phone = await newSession(browser, { lang: "es", viewport: { width: 393, height: 852 } });
+  await openGame(phone.page);
+  await phone.page.locator('[data-fkey="head-train"]').click();
+  await phone.page.waitForFunction(() => document.activeElement && document.activeElement.id === "classics-train-title");
+  await phone.page.waitForFunction(() => { const r = document.querySelector("#classics-train-title").getBoundingClientRect(); return r.top >= 0 && r.bottom < innerHeight; });
+  assert.strictEqual(await routerCurrent(phone.page), "classics");
+  checkProblems("train on a phone", phone.problems);
+  await phone.context.close();
 }
 
 async function historyScenario(browser) {
@@ -705,18 +715,26 @@ async function historyScenario(browser) {
   await page.locator(".museum-surprise .btn").click();
   assert.ok(!(await page.locator(".museum-surprise").isVisible()));
 
-  step("chess school: 14 lessons with a board and the best-move arrow; the mistake tags filter them");
+  step("chess school: an index of 14 lessons, one open at a time, each with a board and the best-move arrow");
   await page.locator("#museum-tab-school").click();
   await page.waitForSelector(".museum-concept");
   assert.strictEqual(await page.locator(".museum-concept").count(), 14);
   assert.strictEqual(await page.locator(".museum-concept svg.mini-board .mb-arrow").count(), 14, "every board shows the arrow");
+  assert.strictEqual(await page.locator(".museum-concept-panel:visible").count(), 0, "the first screen is the index");
+  await page.locator('[data-concept="pin"] .museum-concept-toggle').click();
+  await page.locator('[data-concept="fork"] .museum-concept-toggle').click();
+  assert.strictEqual(await page.locator(".museum-concept-panel:visible").count(), 1, "one lesson at a time");
   assert.match(await page.locator(".museum-concept").first().innerText(), /Jugada de ejemplo: Cc7\+/);
-  await page.locator('#museum-panel-school .museum-pill[data-tag="pin_or_skewer"]').click();
-  assert.strictEqual(await page.locator(".museum-concept").count(), 2);
-  assert.match(await page.locator("#museum-panel-school .museum-count").innerText(), /2 lecciones/);
-  await page.locator('#museum-panel-school .museum-pill[data-tag="all"]').click();
-  await page.locator(".museum-concept").first().locator(".museum-pill-tag").first().click();
-  assert.ok((await page.locator(".museum-concept").count()) < 14, "a related-mistake chip filters the lessons");
+  const letters = await page.locator('[data-concept="fork"] .museum-concept-board .mb-coord').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ height: r.height, bottom: r.bottom, left: r.left })));
+  assert.strictEqual(letters.length, 16);
+  assert.ok(letters.every((r) => r.height >= 11), "the coordinates are large enough to read");
+  step("a lesson without positions in the notebook leads to the classic games of its theme");
+  await page.locator('[data-concept="fork"] .museum-practice-games').click();
+  await page.waitForFunction(() => Ludus.router.current() === "classics" && document.querySelector("#classics-theme").value === "tactics");
+  const count = await page.locator(".classics-item").count();
+  assert.ok(count >= 1 && count < LIBRARY_SIZE, `games of the theme: ${count}`);
+  await page.goBack();
+  await page.waitForSelector("#museum-panel-school:not([hidden]) .museum-concept-panel:not([hidden])");
   await shot(page, "school");
 
   step("language switch re-renders the tab in place");
@@ -883,6 +901,10 @@ async function layoutScenario(browser) {
       for (const tab of MUSEUM_TABS) {
         await openMuseum(page, tab);
         await check(`history-${tab}`, "#screen-museum");
+        if (tab === "school") {
+          await page.locator(".museum-concept-toggle").first().click();
+          await check("history-school-open", "#screen-museum");
+        }
       }
       checkProblems(label, problems);
       await context.close();
@@ -891,8 +913,8 @@ async function layoutScenario(browser) {
 }
 
 // QA VIS-004 / VIS-010 / VIS-021 / VIS-023 / A11Y-006: on a 320 px phone, also with the text at 130 %, no screen scrolls sideways, the "Entrenar"
-// CTA never breaks inside its word, a long player name wraps (and has its full name as a tooltip) instead of ending in an ellipsis, the four
-// History tabs never collide, and the gallery's opening eyebrow keeps its ECO code on the line of its own card.
+// CTA never breaks inside its word, a long player name wraps (and has its full name as a tooltip) instead of ending in an ellipsis, and the four
+// History tabs never collide.
 async function reflowScenario(browser) {
   const cases = [
     { name: "320x568", width: 320, height: 568, scale: 1 },
@@ -911,12 +933,6 @@ async function reflowScenario(browser) {
       };
       await openClassics(page);
       await noSideways("gallery");
-      const eyebrows = await page.evaluate(() => Array.from(document.querySelectorAll(".classics-card-opening")).map((p) => {
-        const eco = p.querySelector(".classics-eco");
-        const first = p.getBoundingClientRect();
-        return eco ? Math.round(eco.getBoundingClientRect().top - first.top) : 0;
-      }));
-      assert.ok(eyebrows.every((top) => top <= 4), `${label}: the ECO chip sits on the first line of every eyebrow (${eyebrows.join(",")})`);
       await openGame(page, "opera-1858");
       await noSideways("game page");
       const cta = await page.evaluate(() => {

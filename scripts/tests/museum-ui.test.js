@@ -3,10 +3,10 @@
 //
 // Covers: text parity es / en; the pure helpers (tab hash routes, eras and timeline grouping for the real
 // 36 milestones, the facts of each milestone's time, jump-to-year, accent-blind fact search, the surprise
-// picker, the lesson filters, the example move of every lesson in SAN); and the screen: the accessible
+// picker, the groups of the lessons, the example move of every lesson in SAN); and the screen: the accessible
 // tablist (roles, one tab stop, arrow keys, panels), the timeline (eras, expandable items, jump to a year
 // and to an era), curiosities (categories, search, show more, surprise me), the chess school (a board with
-// the best-move arrow on every lesson, the mistake tags), the reading room (the real Reader carousel is
+// the best-move arrow on every lesson, one open at a time, the practice at its end), the reading room (the real Reader carousel is
 // created, restarted on a topic, stopped on leaving), hash mirroring, the language switch and the
 // degradation without its modules.
 
@@ -167,7 +167,7 @@ test("text: es and en have the same keys and placeholders, none empty; the title
   assert.strictEqual(Ludus.Screens.museum.titleKey, "museum.title");
   assert.strictEqual(Ludus.i18n.t("museum.title", null, "es"), "Historia");
   assert.strictEqual(Ludus.i18n.t("museum.title", null, "en"), "History");
-  assert.ok(es["museum.timeline.lead"].includes("Abrí") && es["museum.room.lead"].includes("podés"), "rioplatense");
+  assert.ok(es["museum.school.lead"].includes("Abrí") && es["museum.room.lead"].includes("podés"), "rioplatense");
 });
 
 test("tab routes: #/museum/<tab> for the four tabs only", () => {
@@ -314,20 +314,24 @@ test("surprise: unseen first, never the same twice in a row, robust to nothing",
   assert.ok(picked.size > 10);
 });
 
-test("school: the tags that have lessons, the filter, the example move of every lesson", () => {
+test("school: every lesson has a group and a theme with classic games; the example move of every lesson", () => {
   const { Ludus } = createEnv();
   const h = Ludus.Screens.museum.helpers;
-  const tags = h.schoolTags(Array.from(Ludus.Insights.TAGS), Ludus.Concepts);
-  assert.ok(tags.length >= 12 && tags.every((tag) => Ludus.Concepts.byTag(tag).length > 0));
-  assert.ok(!tags.includes("time_trouble") && !tags.includes("solid"), "tags without a lesson are not offered");
-  deepEq(h.schoolTags(null, Ludus.Concepts), []);
-  deepEq(h.schoolTags(["fork_available"], null), []);
   const list = Ludus.Concepts.list();
-  assert.strictEqual(h.filterConcepts(list, "all").length, list.length);
-  assert.strictEqual(h.filterConcepts(list, undefined).length, list.length);
-  deepEq(h.filterConcepts(list, "fork_available").map((c) => c.id), ["fork"]);
-  assert.strictEqual(h.filterConcepts(list, "pin_or_skewer").length, 2);
-  assert.strictEqual(h.filterConcepts(list, "no_such_tag").length, 0);
+  deepEq(Object.keys(h.LESSONS).sort(), list.map((c) => c.id).sort());
+  // The link at the end of a lesson never opens an empty gallery.
+  const data = { Ludus: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(repoRoot, "js", "data", "classics.data.js"), "utf8"), data);
+  list.forEach((c) => {
+    const theme = h.LESSONS[c.id].theme;
+    assert.ok(data.Ludus.ClassicsData.games.some((game) => game.themes.includes(theme)), `${c.id}: no classic game has the theme ${theme}`);
+  });
+  const groups = h.groupConcepts(list);
+  deepEq(groups.map((group) => group.id), ["tactics", "endgames", "strategy"]);
+  assert.strictEqual(groups.reduce((sum, group) => sum + group.concepts.length, 0), list.length, "no lesson is lost");
+  deepEq(groups[1].concepts.map((c) => c.id).sort(), ["opposition", "passed_pawn", "zugzwang"]);
+  deepEq(h.groupConcepts([{ id: "new_lesson" }]).map((group) => group.id), ["strategy"], "a lesson nobody placed still shows");
+  deepEq(h.groupConcepts(null), []);
   deepEq(h.uciSquares("b5c7"), { from: "b5", to: "c7" });
   deepEq(h.uciSquares("a7a8q"), { from: "a7", to: "a8" });
   assert.strictEqual(h.uciSquares("zz"), null);
@@ -569,16 +573,19 @@ test("curiosities: 24 first, categories with counts, search, show more, empty st
   assert.strictEqual(Ludus.storage.keys("ludus.museum").length + Ludus.storage.keys("ludus.facts").length, 0, "nothing is saved");
 });
 
-test("chess school: 14 lessons, each with a board, the best-move arrow and its example move; tags filter", async () => {
+test("chess school: an index of 14 lessons, one open at a time, each with a board, the best-move arrow and its example move", async () => {
   const { Ludus, el } = createEnv();
   Ludus.Screens.museum.mount(el);
   Ludus.router.show("museum", { tab: "school" });
   const root = panel(el, "school");
   const cards = () => findAll(root, byClass("museum-concept"));
   assert.strictEqual(cards().length, 14);
-  assert.strictEqual(text(q(root, ".museum-count")), "14 lecciones");
+  assert.strictEqual(text(q(root, ".museum-count")), "6 lecciones", "the count of the first group");
   cards().forEach((card) => {
-    const board = q(card, ".mini-board");
+    const thumb = q(card, ".museum-concept-thumb");
+    assert.strictEqual(thumb.getAttribute("aria-hidden"), "true", "the small board is decoration");
+    assert.strictEqual(findAll(thumb, byClass("mb-coord")).length, 0, "and has no coordinates");
+    const board = q(q(card, ".museum-concept-board"), ".mini-board");
     assert.ok(board, "a board");
     assert.strictEqual(findAll(board, byClass("mb-arrow")).length, 1, "one arrow");
     assert.ok(findAll(board, byClass("mb-hl-best")).length === 1, "the piece to move is marked");
@@ -587,31 +594,57 @@ test("chess school: 14 lessons, each with a board, the best-move arrow and its e
     assert.ok(text(q(card, ".museum-concept-text")).length > 100);
   });
   assert.ok(text(cards()[0]).includes("Doble ataque (horquilla)") && text(cards()[0]).includes("Cc7+"));
-  const filter = q(root, '[role="group"]');
-  const tagButtons = findAll(filter, (n) => n.tagName === "BUTTON");
-  assert.ok(tagButtons.length >= 13);
-  assert.strictEqual(tagButtons[0].getAttribute("aria-pressed"), "true");
-  const pin = tagButtons.find((b) => b.getAttribute("data-tag") === "pin_or_skewer");
-  assert.strictEqual(text(pin), "Clavada o ensartada");
-  pin.click();
-  assert.strictEqual(cards().length, 2);
-  assert.strictEqual(text(q(root, ".museum-count")), "2 lecciones");
-  assert.strictEqual(pin.getAttribute("aria-pressed"), "true");
-  tagButtons[0].click();
-  assert.strictEqual(cards().length, 14);
-  // A related-mistake chip on a lesson filters by it.
-  const chip = findAll(cards()[0], byClass("museum-pill-tag"))[0];
-  assert.ok(chip.getAttribute("aria-label").startsWith("Ver lecciones sobre:"));
-  chip.click();
-  assert.ok(cards().length >= 1 && cards().length < 14);
-  assert.ok(cards().every((card) => findAll(card, byClass("museum-pill-tag")).some((c) => text(c) === text(chip))));
+  const toggle = (card) => q(card, ".museum-concept-toggle");
+  const openIds = () => cards().filter((card) => !hidden(q(card, ".museum-concept-panel"))).map((card) => card.getAttribute("data-concept"));
+  const expanded = () => cards().filter((card) => toggle(card).getAttribute("aria-expanded") === "true").map((card) => card.getAttribute("data-concept"));
+  deepEq(openIds(), [], "the first screen is the index");
+  toggle(cards()[0]).click();
+  deepEq(openIds(), ["fork"]);
+  assert.strictEqual(toggle(cards()[0]).getAttribute("aria-controls"), q(cards()[0], ".museum-concept-panel").getAttribute("id"));
+  toggle(cards()[1]).click();
+  deepEq(openIds(), ["pin"], "one at a time");
+  deepEq(expanded(), ["pin"]);
   // The language switch.
-  const filtered = cards().length;
   Ludus.i18n.setLanguage("en", { persist: false });
-  const redrawn = findAll(panel(el, "school"), byClass("museum-concept"));
-  assert.strictEqual(redrawn.length, filtered, "the filter survives the language switch");
-  assert.ok(text(redrawn[0]).includes("Example move:"));
-  assert.ok(text(panel(el, "school")).includes("All lessons"));
+  deepEq(findAll(panel(el, "school"), byClass("museum-concept")).filter((card) => !hidden(q(card, ".museum-concept-panel"))).map((card) => card.getAttribute("data-concept")), ["pin"], "the open lesson survives the language switch");
+  assert.ok(text(panel(el, "school")).includes("Example move:"));
+  const pin = findAll(panel(el, "school"), byClass("museum-concept"))[1];
+  toggle(pin).click();
+  assert.ok(hidden(q(pin, ".museum-concept-panel")), "a second press closes it");
+});
+
+test("chess school: a lesson ends with the person's own positions of its theme, or with the classic games of that theme", async () => {
+  const { Ludus, el } = createEnv();
+  let cards = [];
+  const sessions = [];
+  const shown = [];
+  Ludus.Profile = { notebook: { list: () => cards } };
+  Ludus.game = { startSession: async (session) => { sessions.push(session); } };
+  Ludus.Screens.notebook = { helpers: { pickReviewCards: (list, options) => list.slice(0, options.size), positionFromCard: (card) => ({ fen: card.fen }) } };
+  Ludus.router.register("classics", { el: el.ownerDocument.createElement("section"), onShow: (params) => shown.push(params) });
+  Ludus.Screens.museum.mount(el);
+  Ludus.router.show("museum", { tab: "school" });
+  const fork = () => findAll(panel(el, "school"), byClass("museum-concept")).find((card) => card.getAttribute("data-concept") === "fork");
+  q(fork(), ".museum-concept-toggle").click();
+  assert.strictEqual(findAll(fork(), byClass("museum-practice")).length, 0, "no cards of the theme: no practice is promised");
+  assert.strictEqual(text(q(fork(), ".museum-practice-games")), "Partidas clásicas con el tema «Táctica»");
+  // Cards arrive while the person is on another tab.
+  cards = Array.from({ length: 12 }, (_, i) => ({ fen: `fen${i}`, tags: ["fork_available"] })).concat([{ fen: "other", tags: ["passed_pawn"] }]);
+  Ludus.router.show("museum", { tab: "timeline" });
+  Ludus.router.show("museum", { tab: "school" });
+  assert.ok(text(fork()).includes("En tu cuaderno hay 12 posiciones con el tema «Doble ataque»."), text(fork()));
+  const button = q(fork(), ".museum-practice");
+  assert.strictEqual(text(button), "Practicar 10 posiciones tuyas");
+  button.click();
+  await Promise.resolve();
+  assert.strictEqual(sessions.length, 1);
+  assert.strictEqual(sessions[0].kind, "review");
+  assert.strictEqual(sessions[0].positions.length, 10);
+  assert.ok(sessions[0].positions.every((position) => /^fen\d/.test(position.fen)), "only cards of the theme");
+  cards = [];
+  Ludus.router.show("museum", { tab: "school" });
+  q(fork(), ".museum-practice-games").click();
+  deepEq(shown[0], { theme: "tactics" });
 });
 
 test("reading room: the real carousel starts, restarts on a topic, stops on leaving the tab and the screen", async () => {
@@ -847,7 +880,8 @@ test("notation: the example move is drawn through localizeSan and read aloud thr
   en.Ludus.Screens.museum.render();
   assert.strictEqual(text(drawnOf(move(en))), "Cc7+", "Spanish letters when the setting says so");
   // Every lesson: the drawn move is localizeSan of its SAN, the spoken one is spokenSan of it.
-  const sans = es.Ludus.Concepts.list().map((concept) => es.Ludus.Screens.museum.helpers.conceptMoveSan(concept, es.Ludus.chess));
+  const { groupConcepts, conceptMoveSan } = es.Ludus.Screens.museum.helpers;
+  const sans = groupConcepts(es.Ludus.Concepts.list()).flatMap((group) => group.concepts).map((concept) => conceptMoveSan(concept, es.Ludus.chess));
   es.Ludus.Settings.set("notation.style", "auto");
   es.Ludus.Screens.museum.render();
   findAll(panel(es.el, "school"), byClass("museum-concept-move")).forEach((paragraph, i) => {

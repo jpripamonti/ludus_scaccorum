@@ -475,7 +475,7 @@ async function googleFlow(browser) {
   assert.strictEqual(google.gsiLoads, 0, "the Google script is not loaded before anybody asks");
   assert.deepStrictEqual(google.requests, []);
   assert.match(await text(syncCard(page)), /Sign in with Google/);
-  assert.match(await text(syncCard(page)), /What is stored, and where/);
+  assert.match(await text(page.locator("[data-card=\"about\"]")), /What is stored, and where[\s\S]*In your Google Drive, if you turn on sync/);
   await shot(page, "google-signed-out");
 
   // QA SEC-009: hovering or focusing the button tells Google nothing; the script is requested when the press starts
@@ -727,6 +727,8 @@ async function aboutFlow(browser) {
   const ctx = await openAccount(browser, DESKTOP, { lang: "en", tag: "about" });
   const { page } = ctx;
   const about = page.locator("[data-card=\"about\"]");
+  assert.ok(!(await about.locator("[data-about=\"version\"]").isVisible()), "version, licence and credits start closed");
+  await about.locator(".account-details-summary").click();
   assert.strictEqual(await text(about.locator("[data-about=\"licence\"]")), "GPL-3.0-or-later");
   const version = await text(about.locator("[data-about=\"version\"]"));
   assert.strictEqual(version, await page.evaluate(() => Ludus.version === "dev" ? "development" : String(Ludus.version)));
@@ -740,7 +742,7 @@ async function aboutFlow(browser) {
     assert.strictEqual(await link.getAttribute("target"), "_blank");
     assert.match(await link.getAttribute("rel"), /noopener.*noreferrer|noreferrer.*noopener/);
   }
-  assert.strictEqual(await about.locator(".account-privacy li").count(), 4);
+  assert.strictEqual(await about.locator(".account-privacy li").count(), 5, "config.js ships a client id, so the Drive is named too");
   const keys = await about.locator("kbd").allInnerTexts();
   ["H", "N", "E", "B", "M", "Enter", "Esc", "Tab"].forEach((key) => assert.ok(keys.includes(key), `key ${key}`));
   // the keys are what the game really listens to: H asks for a hint on the play screen
@@ -833,6 +835,7 @@ async function layoutFlow(browser, axeMode) {
       await seedRounds(page, 0, 4);
       await page.evaluate(() => { ["Bruno Díaz", "Carla"].forEach((name) => Ludus.Profile.create({ name })); });
       await page.evaluate(() => Ludus.router.show("account"));
+      await page.locator(".account-details-summary").click();
       await settle(page, 600);
       await inspect(ctx, "default", "#screen-account", { axe: axeMode, fullPage: true });
       // an import under review

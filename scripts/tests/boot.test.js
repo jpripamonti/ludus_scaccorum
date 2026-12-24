@@ -257,16 +257,15 @@ function run(options = {}) {
   const button = (id) => new RegExp(`<button id="${id}"[^>]*>`).exec(html)[0];
   assert.ok(/lang="es"/.test(button("language-btn-es")) && /aria-label="Español"/.test(button("language-btn-es")));
   assert.ok(/lang="en"/.test(button("language-btn-en")) && /aria-label="English"/.test(button("language-btn-en")));
-  // The privacy card of the landing (js/ui/home.js) says, in both languages, what is stored, that nothing reaches the authors and how to delete it.
+  // The landing (js/ui/home.js) says, in both languages, where progress is kept and that no server receives it; what own-game rounds
+  // store and how to delete it is in the policy it links to.
   const home = fs.readFileSync(path.join(repoRoot, "js", "ui", "home.js"), "utf8");
-  const card = (lang) => {
-    const block = home.split(lang === "es" ? "  es: {" : "  en: {")[1];
-    return /"ld\.private\.b\.body": "([^"]*)"/.exec(block)[1];
-  };
-  const es = card("es");
-  const en = card("en");
-  assert.ok(/usuario/.test(es) && /rivales/.test(es) && /enlace/.test(es) && /servidor/.test(es) && /nos llega/.test(es) && /Cuenta/.test(es), es);
-  assert.ok(/username/.test(en) && /opponents/.test(en) && /link/.test(en) && /no server/.test(en) && /reaches us/.test(en) && /Account/.test(en), en);
+  const privacy = fs.readFileSync(path.join(repoRoot, "privacy.html"), "utf8");
+  const [es, en] = [...home.matchAll(/"ld\.private\.body": "([^"]*)"/g)].map((match) => match[1]);
+  assert.ok(/navegador/.test(es) && /no tiene servidor/.test(es) && /no recibe/.test(es), es);
+  assert.ok(/browser/.test(en) && /no server/.test(en) && /never receives/.test(en), en);
+  assert.ok(home.includes('newTabLink("privacy.html", t("ld.private.link"))'));
+  assert.ok(/nombres de usuario de los jugadores y el enlace a cada partida/.test(privacy) && /players' usernames and a link to each game/.test(privacy));
   // README and the Google notes say it too, in both languages.
   const readme = fs.readFileSync(path.join(repoRoot, "README.md"), "utf8");
   const google = fs.readFileSync(path.join(repoRoot, "docs", "GOOGLE_SIGNIN.md"), "utf8");

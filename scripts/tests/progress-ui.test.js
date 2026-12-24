@@ -246,7 +246,7 @@ test("text: es and en have the same keys and placeholders, none empty; the title
   assert.strictEqual(pr(env).titleKey, "progress.title");
   assert.strictEqual(env.Ludus.i18n.t("progress.title", null, "es"), "Progreso");
   assert.strictEqual(env.Ludus.i18n.t("progress.title", null, "en"), "Progress");
-  assert.ok(es["progress.streak.risk"].includes("Entrená") && es["progress.gap.first.need"].includes("Jugá"), "voseo");
+  assert.ok(es["progress.streak.risk"].includes("Entrená") && es["progress.empty.cta"].includes("tu primera"), "voseo");
   ["progress.stat.positions.hint", "progress.streak.best", "progress.trend.lead", "progress.improve.up", "progress.bar.aria", "progress.bar.n", "progress.sessions.positions", "progress.activity.item"].forEach((key) => {
     assert.ok(`${key}.one` in es && `${key}.one` in en, `${key} has a singular`);
   });
@@ -401,13 +401,11 @@ test("chart scale: a y axis in whole steps inside 0..100, points inside the plot
   assert.strictEqual(geo.points[3].x, geo.plot.x1);
   assert.ok(geo.points[3].y < geo.points[0].y, "a higher value is drawn higher (smaller y)");
   assert.ok(geo.linePath.startsWith("M") && !geo.linePath.includes("NaN"));
-  assert.ok(geo.areaPath.endsWith("Z") && geo.areaPath.includes(`${geo.plot.y1}`), "the area closes on the baseline");
   assert.strictEqual(geo.ticks.length, geo.domain.ticks.length);
   assert.ok(geo.ticks[0].y > geo.ticks[geo.ticks.length - 1].y, "the lowest tick is at the bottom");
   const one = h.trendGeometry([70], {});
   assert.strictEqual(one.points[0].x, (one.plot.x0 + one.plot.x1) / 2, "one point sits in the middle");
   assert.strictEqual(one.linePath, "");
-  assert.strictEqual(one.areaPath, "");
   const none = h.trendGeometry([], {});
   assert.deepStrictEqual(plain(none.points), []);
   assert.ok(!JSON.stringify(none).includes("NaN"));
@@ -470,20 +468,26 @@ test("rows of the breakdowns: phase and origin with their sample size; a small s
   assert.strictEqual(h.bestTagSample({}), 0);
 });
 
-test("what is missing: each chart's requirement with how much there is", () => {
+test("improvement: the first positions against the last ones, notebook reviews left out", () => {
   const h = helpers(createEnv());
-  const gaps = (stats, sessions) => Object.fromEntries(h.dataGaps(stats, sessions).map((g) => [g.id, g]));
-  const none = gaps({ totalPositions: 0, windowPositions: 0, byTag: [] }, 0);
-  assert.strictEqual(none.first.done, false);
-  deepEq([none.trend.need, none.improve.need, none.weak.need], [2, 20, 5]);
-  const some = gaps({ totalPositions: 12, windowPositions: 12, byTag: [{ count: 4 }] }, 1);
-  assert.strictEqual(some.first.done, true);
-  assert.strictEqual(some.trend.done, false);
-  assert.strictEqual(some.trend.have, 1);
-  assert.strictEqual(some.improve.have, 12);
-  assert.strictEqual(some.weak.have, 4);
-  const full = gaps({ totalPositions: 90, windowPositions: 90, byTag: [{ count: 7 }] }, 5);
-  assert.ok(Object.values(full).every((g) => g.done));
+  const rounds = (n, accuracy, source, from) => Array.from({ length: n }, (_, i) => ({ ts: from + i, accuracy: accuracy(i), source }));
+  const own = rounds(24, (i) => (i < 12 ? 40 : 55), "own", 1000);
+  deepEq(h.improvementOf(own), { have: 24, window: 12, first: 40, last: 55, delta: 15 });
+  // Forty perfect reviews of positions whose answer was already seen change nothing.
+  deepEq(h.improvementOf(rounds(40, () => 100, "notebook", 5000).concat(own.slice().reverse())), { have: 24, window: 12, first: 40, last: 55, delta: 15 }, "in any order");
+  deepEq(h.improvementOf(own.slice(0, 19)), { have: 19, window: 0, first: null, last: null, delta: null }, "too few");
+  assert.strictEqual(h.improvementOf(rounds(300, () => 50, "classic", 0)).window, 50, "at most 50 on each side");
+  assert.strictEqual(h.improvementOf(null).have, 0);
+});
+
+test("achievements in short: the three closest and the latest unlocked", () => {
+  const h = helpers(createEnv());
+  const done = [{ id: "d1", unlocked: true }, { id: "d2", unlocked: true }];
+  const todo = ["a", "b", "c", "d"].map((id) => ({ id, unlocked: false }));
+  deepEq(h.achievementPreview(done.concat(todo)).map((r) => r.id), ["a", "b", "c", "d1"]);
+  deepEq(h.achievementPreview(todo).map((r) => r.id), ["a", "b", "c"]);
+  assert.strictEqual(h.achievementPreview(Array.from({ length: 24 }, (_, i) => ({ id: i, unlocked: true }))).length, 4, "everything unlocked");
+  deepEq(h.achievementPreview(null), []);
 });
 
 test("achievements: unlocked first (newest first), then the closest to unlocking; filters; counts", () => {
@@ -529,31 +533,28 @@ test("mount is idempotent and cheap: only the heading is drawn until show()", ()
   pr(env).mount(null);
 });
 
-test("no data at all: the level and the achievements, and an honest list of what appears with what it takes", () => {
+test("no data at all: the level, one sentence, the first position to play and the closest achievements; no zeros", () => {
   const env = createEnv();
   open(env);
   const el = env.el;
   assert.strictEqual(text(q(el, ".progress-level-title")), "Peón I");
-  assert.ok(text(q(el, ".progress-level")).includes("Nivel 1 de 21"));
-  assert.strictEqual(text(q(el, ".progress-streak-count")), "0");
-  assert.ok(text(q(el, ".progress-streak-msg")).includes("Entrená hoy para empezar una racha"));
-  assert.strictEqual(all(el, ".progress-heat-svg").length, 0, "no charts");
-  assert.strictEqual(all(el, ".progress-trend-svg").length, 0);
-  assert.strictEqual(all(el, ".progress-stats").length, 0, "no fabricated numbers");
-  const gaps = all(el, ".progress-gap");
-  assert.strictEqual(gaps.length, 5);
-  assert.ok(text(gaps[2]).includes("Completá 2 sesiones (llevás 0)"), text(gaps[2]));
-  assert.ok(text(gaps[3]).includes("Jugá 20 posiciones (llevás 0)"));
-  assert.ok(text(gaps[4]).includes("Juntá 5 posiciones sobre el mismo tema"));
-  assert.ok(all(el, "button").some((b) => text(b) === "Elegir cómo entrenar"));
-  all(el, "button").find((b) => text(b) === "Elegir cómo entrenar").click();
-  assert.strictEqual(env.Ludus.router.current(), "home");
-  env.Ludus.router.show("progress");
+  assert.ok(text(q(el, ".progress-start")).includes("Nivel 1 de 21"));
+  assert.strictEqual(all(el, ".progress-streak").length, 0, "no streak of zero");
+  [".progress-heat-svg", ".progress-trend-svg", ".progress-stats", ".progress-session"].forEach((selector) => assert.strictEqual(all(el, selector).length, 0, selector));
+  let started = 0;
+  env.Ludus.Screens.home = { startHero: () => { started += 1; } };
+  const primary = all(el, ".btn-primary");
+  assert.strictEqual(primary.length, 1, "one main action");
+  assert.strictEqual(text(primary[0]), "Jugar tu primera posición", "the same words as the empty notebook");
+  primary[0].click();
+  assert.strictEqual(started, 1);
+  assert.strictEqual(all(el, ".progress-ach").length, 3);
+  const showAll = q(el, ".progress-ach-all");
+  assert.strictEqual(text(showAll), "Ver los 24 logros");
+  showAll.click();
   assert.strictEqual(all(el, ".progress-ach").length, 24, "the whole catalogue, all locked");
   assert.strictEqual(all(el, ".progress-ach.is-unlocked").length, 0);
   assert.ok(text(q(el, ".progress-ach-card")).includes("0 de 24 desbloqueados"));
-  assert.strictEqual(all(el, ".progress-session").length, 0);
-  assert.ok(!text(el).includes("Sesiones recientes"), "no empty list of sessions");
 });
 
 test("partial data: 3 rounds and 1 session say what is still missing, with numbers", () => {
@@ -563,7 +564,7 @@ test("partial data: 3 rounds and 1 session say what is still missing, with numbe
   session(env, { avgAccuracy: 66.7, positions: 3, points: 20, maxPoints: 30 });
   open(env);
   const el = env.el;
-  assert.strictEqual(all(el, ".progress-gap").length, 0, "there is data: no empty state");
+  assert.strictEqual(all(el, ".progress-start").length, 0, "there is data: no empty state");
   const stats = all(el, ".progress-stat").map((s) => text(s));
   assert.ok(stats[0].includes("3") && stats[0].includes("1 sesión"), stats[0]);
   assert.ok(stats[1].includes("66,7%"), stats[1]);
@@ -617,7 +618,13 @@ test("a full dashboard: every number is what Profile reports", () => {
   assert.ok(cells.every((c) => q(c, "title") && text(q(c, "title")).length > 0), "every cell has a tooltip");
   assert.strictEqual(q(el, ".progress-heat-svg").getAttribute("role"), "img");
   assert.ok(q(el, ".progress-heat-svg").getAttribute("aria-label").includes(`${rounds.length} posiciones`));
-  const list = all(q(el, ".progress-list-details"), "li");
+  // the order: what to do first, the numbers folded at the end
+  const headings = all(el, "h2").map((node) => text(node));
+  deepEq(headings.slice(1, 8), ["Tu mejora", "Puntos débiles", "Precisión por sesión", "Actividad", "Sesiones recientes", "Logros", "Precisión por fase"]);
+  const more = q(el, ".progress-more");
+  assert.strictEqual(more.hasAttribute("open"), false);
+  assert.ok(q(more, ".progress-stats") && q(more, ".progress-breakdowns") && text(q(more, "summary")) === "Ver más datos");
+  const list = all(q(el, ".progress-activity .progress-list-details"), "li");
   assert.strictEqual(list.length, 30, "the alternative: one line per active day");
   assert.ok(text(list[0]).includes("4 posiciones"));
   // phases, origins, qualities
@@ -695,10 +702,10 @@ test("trend: one focusable point per session (one tab stop), arrow keys, a toolt
   assert.strictEqual(all(table, "thead th").length, 4);
   assert.ok(text(all(table, "tbody tr")[19]).includes(sessions[19].title));
   // the improvement
-  const stats = env.Ludus.Profile.stats();
-  assert.strictEqual(stats.improvement === null, false);
-  assert.ok(text(q(el, ".progress-improve")).includes(`${stats.improvement.window} posiciones`), text(q(el, ".progress-improve")));
-  const delta = Math.abs(stats.improvement.delta);
+  const improvement = helpers(env).improvementOf(env.Ludus.Profile.rounds());
+  assert.ok(improvement.window >= 10 && improvement.have < env.Ludus.Profile.rounds().length, "the notebook rounds are out");
+  assert.ok(text(q(el, ".progress-improve")).includes(`${improvement.window} posiciones guardadas`) && text(q(el, ".progress-improve")).includes("sin contar los repasos del cuaderno"), text(q(el, ".progress-improve")));
+  const delta = Math.abs(improvement.delta);
   if (delta >= 0.05) assert.ok(text(q(el, ".progress-improve-headline")).includes(String(delta).replace(".", ",")), text(q(el, ".progress-improve-headline")));
 });
 
@@ -752,7 +759,7 @@ test("weak themes: each has its notebook link (a filtered notebook) and its less
   deepEq(items.map((i) => text(q(i, ".progress-weak-name"))), ["Pieza colgada", "Doble ataque"], "worst first; back_rank has 3 positions: too few");
   assert.ok(text(items[0]).includes("32,5% de precisión") && text(items[0]).includes("6 posiciones"), text(items[0]));
   const link = q(items[0], ".progress-weak-notebook");
-  assert.strictEqual(link.getAttribute("aria-label"), "Ver en el cuaderno las tarjetas de Pieza colgada");
+  assert.strictEqual(link.getAttribute("aria-label"), "Ver en el cuaderno las posiciones de Pieza colgada");
   link.click();
   assert.strictEqual(env.Ludus.router.current(), "notebook");
   deepEq(env.shown[0], { tag: "hangs_piece" });
@@ -761,6 +768,17 @@ test("weak themes: each has its notebook link (a filtered notebook) and its less
   assert.ok(lesson, "a theme with a lesson");
   lesson.click();
   assert.ok(q(env.doc.body, ".notebook-concept-modal"), "the lesson opens in the dialog of the notebook screen");
+  // Training starts here, with the notebook cards of the theme; the first one is the main action of the screen.
+  const sessions = [];
+  env.Ludus.game = { startSession: async (config) => { sessions.push(config); }, isActive: () => false };
+  const trains = all(env.el, ".progress-weak-train");
+  assert.strictEqual(trains[0].getAttribute("aria-label"), "Entrenar este punto débil: Pieza colgada");
+  assert.strictEqual(all(env.el, ".btn-primary").length, 1);
+  assert.ok(trains[0].classList.contains("btn-primary"));
+  trains[0].click();
+  assert.strictEqual(sessions.length, 1);
+  assert.ok(sessions[0].kind === "review" && sessions[0].positions.every((p) => p.tags.includes("hangs_piece")));
+  assert.strictEqual(q(all(env.el, ".progress-weak-item")[1], ".progress-weak-train"), null, "good moves (85%) made no cards: nothing to train with");
   // the empty variant names the best sample
   const env2 = createEnv();
   env2.Ludus.Profile.ensureActive();
@@ -777,6 +795,14 @@ test("achievements: the whole catalogue, unlocked with the date, locked with the
   const stats = env.Ludus.Profile.stats();
   const unlocked = stats.achievements.unlocked;
   assert.ok(unlocked >= 3, `some achievements unlocked (${unlocked})`);
+  assert.strictEqual(all(el, ".progress-ach").length, 4, "the three closest and the latest one");
+  assert.strictEqual(hidden(q(el, ".progress-ach-filter")), true, "the filter belongs to the whole list");
+  const showAll = q(el, ".progress-ach-all");
+  assert.strictEqual(showAll.getAttribute("aria-expanded"), "false");
+  showAll.click();
+  assert.strictEqual(showAll.getAttribute("aria-expanded"), "true");
+  assert.strictEqual(text(showAll), "Ver menos");
+  assert.strictEqual(hidden(q(el, ".progress-ach-filter")), false);
   assert.strictEqual(all(el, ".progress-ach").length, 24);
   assert.strictEqual(all(el, ".progress-ach.is-unlocked").length, unlocked);
   assert.ok(text(q(el, ".progress-ach-card")).includes(`${unlocked} de 24 desbloqueados`));
@@ -913,7 +939,7 @@ test("degrading: without Profile, kit, Scoring, Insights, Concepts and the noteb
     open(noKit);
     assert.ok(all(noKit.el, ".progress-heat-cell").length > 0, "the charts are drawn here, not by the kit");
     assert.ok(all(noKit.el, ".progress-pt").length > 0);
-    assert.ok(all(noKit.el, ".progress-ach").length === 24);
+    assert.ok(all(noKit.el, ".progress-ach").length >= 3);
     assert.strictEqual(all(noKit.el, ".progress-weak-lesson").length, 0, "no lesson button without the notebook screen");
 
     const noScoring = createEnv({ skip: ["js/scoring.js"] });

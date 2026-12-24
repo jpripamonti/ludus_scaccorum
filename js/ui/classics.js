@@ -8,7 +8,8 @@
 //                                      shell of the screen; the data (Ludus.Classics.load(), ~250 KB)
 //                                      is fetched in show().
 //   Ludus.Screens.classics.show(params) params.game (or .gameId / .id) opens that game's detail page,
-//                                      nothing shows the gallery. The hash "#/classics/<id>" does the
+//                                      nothing shows the gallery; params.theme (a theme of the library, see
+//                                      Ludus.Classics.THEMES) shows only its games. The hash "#/classics/<id>" does the
 //                                      same, on a cold start and on hashchange.
 //   Ludus.Screens.classics.hide()      stops the replay and drops the board.
 //   Ludus.Screens.classics.render()    repaints from the current state (also on language:changed).
@@ -77,11 +78,11 @@
   const TEXT = {
     es: {
       "classics.title": "Partidas clásicas",
-      "classics.sub": "Jugá las posiciones clave de las grandes partidas de la historia. Te puntuamos según cuánto te acerques a la mejor jugada del motor y después te mostramos qué jugó el maestro.",
+      "classics.sub": "Jugá las posiciones clave de las grandes partidas y descubrí qué se jugó de verdad.",
       "classics.stat.games": "partidas",
       "classics.stat.games.one": "partida",
-      "classics.stat.positions": "posiciones de entrenamiento",
-      "classics.stat.positions.one": "posición de entrenamiento",
+      "classics.stat.positions": "posiciones",
+      "classics.stat.positions.one": "posición",
       "classics.stat.years": "{from}–{to}",
       "classics.stat.span": "de historia del ajedrez",
       "classics.loading": "Cargando las partidas",
@@ -100,7 +101,7 @@
 
       "classics.mix.eyebrow": "Mezcla al azar",
       "classics.mix.title": "Un poco de cada partida",
-      "classics.mix.body": "Posiciones de partidas distintas, en orden mezclado: ideal para practicar sin saber qué tema viene.",
+      "classics.mix.body": "Posiciones de partidas distintas, sin saber qué tema viene.",
       "classics.mix.difficulty": "Dificultad máxima",
       "classics.mix.count": "Cantidad de posiciones",
       "classics.mix.available": "Hay {n} posiciones hasta esa dificultad.",
@@ -128,6 +129,9 @@
       "classics.daily.loading": "Cargando el desafío de hoy",
       "classics.daily.error": "No pudimos cargar el desafío de hoy.",
       "classics.daily.sessionTitle": "Desafío diario",
+
+      "classics.school.title": "Escuela de ajedrez",
+      "classics.school.body": "Lecciones cortas: clavadas, finales, peones pasados y más.",
 
       "classics.gallery.title": "Todas las partidas",
       "classics.filter.search": "Buscar",
@@ -165,8 +169,8 @@
 
       "classics.card.board": "Posición clave de {title}",
       "classics.card.open": "Ver la partida",
-      "classics.card.positions": "{n} posiciones de entrenamiento",
-      "classics.card.positions.one": "1 posición de entrenamiento",
+      "classics.card.positions": "{n} posiciones",
+      "classics.card.positions.one": "1 posición",
       "classics.card.train": "Entrenar",
       "classics.card.trainLabel": "Entrenar con {title}",
       "classics.card.difficulty": "Dificultad: {label}",
@@ -220,15 +224,15 @@
       "classics.replay.end": "Fin de la partida. {result}",
       "classics.replay.moment": "Momento clave",
       "classics.replay.training": "Posición de entrenamiento",
-      "classics.replay.trainingNext": "Acá te pedimos la jugada del maestro. ¿Cuál elegirías?",
+      "classics.replay.trainingNext": "Acá vas a tener que encontrar la jugada. ¿Cuál elegirías?",
       "classics.replay.trainingPast": "Esta jugada es una de las posiciones de entrenamiento.",
       "classics.replay.try": "Probar esta posición",
       "classics.replay.unavailable": "La repetición de la partida no está disponible en este momento, pero podés entrenar igual.",
-      "classics.replay.tip": "Un consejo: entrená primero y mirá la repetición después. Lo que encontrás vos mismo se recuerda mejor.",
+      "classics.replay.tip": "La lista muestra las jugadas que vas a tener que encontrar. Entrená primero: lo que encontrás por tu cuenta se recuerda mejor.",
       "classics.player.protagonist": "Entrenás con este bando",
 
       "classics.train.title": "Entrenar esta partida",
-      "classics.train.how": "{playing}: en cada posición elegís tu jugada, te puntuamos según cuánto te acerques a la mejor jugada del motor y después te mostramos qué jugó el maestro.",
+      "classics.train.how": "{playing}: en cada posición elegís tu jugada, te puntuamos según cuánto te acerques a la mejor jugada del motor y después te mostramos qué se jugó en la partida.",
       "classics.train.count": "Cantidad de posiciones",
       "classics.train.all": "Todas ({n})",
       "classics.train.hints": "Pistas",
@@ -255,11 +259,11 @@
     },
     en: {
       "classics.title": "Classic games",
-      "classics.sub": "Play the key positions of the great games in history. You are scored by how close you get to the engine's best move, then we show you what the master played.",
+      "classics.sub": "Play the key positions of the great games and find out what was really played.",
       "classics.stat.games": "games",
       "classics.stat.games.one": "game",
-      "classics.stat.positions": "training positions",
-      "classics.stat.positions.one": "training position",
+      "classics.stat.positions": "positions",
+      "classics.stat.positions.one": "position",
       "classics.stat.years": "{from}–{to}",
       "classics.stat.span": "of chess history",
       "classics.loading": "Loading the games",
@@ -278,7 +282,7 @@
 
       "classics.mix.eyebrow": "Random mix",
       "classics.mix.title": "A little of every game",
-      "classics.mix.body": "Positions from different games, in shuffled order: ideal to practice without knowing which theme comes next.",
+      "classics.mix.body": "Positions from different games, without knowing which theme comes next.",
       "classics.mix.difficulty": "Maximum difficulty",
       "classics.mix.count": "Number of positions",
       "classics.mix.available": "There are {n} positions up to that difficulty.",
@@ -306,6 +310,9 @@
       "classics.daily.loading": "Loading today's challenge",
       "classics.daily.error": "We could not load today's challenge.",
       "classics.daily.sessionTitle": "Daily challenge",
+
+      "classics.school.title": "Chess school",
+      "classics.school.body": "Short lessons: pins, endgames, passed pawns and more.",
 
       "classics.gallery.title": "All the games",
       "classics.filter.search": "Search",
@@ -343,8 +350,8 @@
 
       "classics.card.board": "Key position of {title}",
       "classics.card.open": "Open the game",
-      "classics.card.positions": "{n} training positions",
-      "classics.card.positions.one": "1 training position",
+      "classics.card.positions": "{n} positions",
+      "classics.card.positions.one": "1 position",
       "classics.card.train": "Train",
       "classics.card.trainLabel": "Train with {title}",
       "classics.card.difficulty": "Difficulty: {label}",
@@ -398,15 +405,15 @@
       "classics.replay.end": "End of the game. {result}",
       "classics.replay.moment": "Key moment",
       "classics.replay.training": "Training position",
-      "classics.replay.trainingNext": "Here we ask you for the master's move. Which one would you choose?",
+      "classics.replay.trainingNext": "Here it is your turn to find the move. Which one would you choose?",
       "classics.replay.trainingPast": "This move is one of the training positions.",
       "classics.replay.try": "Try this position",
       "classics.replay.unavailable": "The game replay is not available right now, but you can still train.",
-      "classics.replay.tip": "A tip: train first and watch the replay afterwards. What you find yourself is remembered better.",
+      "classics.replay.tip": "The list shows the moves you will be asked to find. Train first: what you find yourself is remembered better.",
       "classics.player.protagonist": "You train with this side",
 
       "classics.train.title": "Train this game",
-      "classics.train.how": "{playing}: in each position you pick your move, we score you by how close you get to the engine's best move, and then we show you what the master played.",
+      "classics.train.how": "{playing}: in each position you pick your move, we score you by how close you get to the engine's best move, and then we show you what was played in the game.",
       "classics.train.count": "Number of positions",
       "classics.train.all": "All ({n})",
       "classics.train.hints": "Hints",
@@ -1562,7 +1569,7 @@
           streak ? h("li", null, icon("flame", { size: 15 }), tCount("classics.daily.streak", streak)) : null),
         done
           ? null
-          : h("button", { type: "button", class: "btn btn-primary classics-daily-play", "data-fkey": "daily-play", onclick: () => { playDaily(); } },
+          : h("button", { type: "button", class: "btn btn-secondary classics-daily-play", "data-fkey": "daily-play", onclick: () => { playDaily(); } },
             icon("play", { size: 18 }), h("span", { class: "btn-label" }, t("classics.daily.play")))));
   }
 
@@ -1684,6 +1691,7 @@
     return chips;
   }
 
+  // On a phone css/classics.css turns the card into a compact row (small board, title, players, year, difficulty, positions).
   function gameCard(meta) {
     const ui = L().ui;
     const language = lang();
@@ -1693,28 +1701,21 @@
     const board = sig && ui && ui.miniBoard
       ? ui.miniBoard(sig.fen, { size: 320, orientation: sig.orientation, label: t("classics.card.board", { title }) })
       : null;
-    const verified = isVerified(record);
     const white = displayName(meta.white, language);
     const black = displayName(meta.black, language);
-    const opening = pickText(meta.opening, language);
     const positions = meta.positionCount || 0;
     const progress = state.progress.get(meta.id) || null;
     const titleId = `classics-card-${meta.id}`;
     return h("li", { class: "classics-item", "data-game": meta.id },
       h("article", { class: "classics-card card card-interactive", "aria-labelledby": titleId },
-        h("div", { class: "classics-card-board" },
-          h("div", { class: "classics-card-top" },
-            h("span", { class: "classics-year badge badge-gold" }, String(meta.year)),
-            verified
-              ? h("span", { class: "classics-verified", title: t("classics.card.verified.hint") }, icon("shield", { size: 14 }), t("classics.card.verified"))
-              : null),
-          board),
+        h("div", { class: "classics-card-board" }, board),
         h("div", { class: "classics-card-body" },
-          h("p", { class: "classics-card-opening" }, h("span", { class: "classics-card-opening-name", title: opening }, opening), meta.eco ? h("span", { class: "classics-eco" }, meta.eco) : null),
+          h("p", { class: "classics-card-opening" }, pickText(meta.opening, language)),
           h("h3", { class: "classics-card-title", id: titleId },
             h("a", { class: "classics-card-link", href: buildGameHash(meta.id), "data-fkey": `open-${meta.id}`, onclick: (event) => onOpenClick(event, meta.id) }, title)),
           h("p", { class: "classics-card-players" }, `${white} `, h("span", { class: "classics-vs" }, t("classics.detail.vs")), ` ${black}`),
-          h("p", { class: "classics-card-where" }, `${cityLabel(meta.site, language)} · ${prettyResult(meta.result)} · ${t("classics.card.moves", { n: moveCountOf(meta.plies) })}`),
+          h("p", { class: "classics-card-where" }, h("span", { class: "classics-year" }, String(meta.year)),
+            h("span", { class: "classics-card-place" }, ` · ${cityLabel(meta.site, language)} · ${prettyResult(meta.result)} · ${t("classics.card.moves", { n: moveCountOf(meta.plies) })}`)),
           h("div", { class: "classics-card-tags" }, difficultyMark(meta.difficulty), ...themeChips(meta.themes, 2)),
           progress && ui && ui.progress
             ? ui.progress(progress.played / progress.total, { label: t("classics.progress.label", { played: progress.played, total: progress.total }), size: "sm", tone: progress.passed >= progress.total ? "success" : null })
@@ -1748,6 +1749,14 @@
     if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || (typeof event.button === "number" && event.button > 0))) return;
     if (event && typeof event.preventDefault === "function") event.preventDefault();
     openGame(id, { fromList: true, record: "push" });
+  }
+
+  function openSchool(event) {
+    const router = L().router;
+    if (!router || typeof router.show !== "function") return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    router.show("museum", { tab: "school" });
   }
 
   function filterChipList() {
@@ -1961,7 +1970,7 @@
     }
     return h("header", { class: "classics-head" },
       h("div", { class: "classics-head-text" },
-        h("h1", { class: "screen-title classics-title", "data-screen-title": "", tabindex: "-1" }, t("classics.title")),
+        h("h1", { class: "screen-title is-tab classics-title", "data-screen-title": "", tabindex: "-1" }, t("classics.title")),
         h("p", { class: "screen-sub classics-sub" }, t("classics.sub"))),
       stats.length ? h("ul", { class: "classics-stats" }, stats) : null);
   }
@@ -1996,6 +2005,14 @@
     refs.dailySlot = h("div", { class: "classics-slot-daily" }, renderDaily());
     rootEl.appendChild(h("div", { class: "classics-quick" }, renderMix(), refs.dailySlot));
 
+    // The chess school is a tab of History; people who come here to learn a theme find the door to it.
+    rootEl.appendChild(h("a", { class: "classics-school", href: "#/museum/school", "data-fkey": "school", onclick: openSchool },
+      icon("book", { size: 22 }),
+      h("span", { class: "classics-school-text" },
+        h("strong", { class: "classics-school-title" }, t("classics.school.title")),
+        h("span", { class: "classics-school-body" }, t("classics.school.body"))),
+      icon("chevron-right", { size: 20 })));
+
     refs.count = h("p", { class: "classics-count", role: "status", "aria-live": "polite" });
     refs.chips = h("div", { class: "classics-chips", role: "group", "aria-label": t("classics.filters.active"), hidden: true });
     refs.grid = h("ul", { class: "classics-grid", role: "list" });
@@ -2005,7 +2022,7 @@
         : h("p", null, t("classics.empty.title")));
     rootEl.appendChild(h("section", { class: "classics-gallery", "aria-labelledby": "classics-gallery-title" },
       h("div", { class: "classics-gallery-head" },
-        h("h2", { class: "classics-h2", id: "classics-gallery-title" }, t("classics.gallery.title")),
+        h("h2", { class: "classics-h2", id: "classics-gallery-title", tabindex: "-1" }, t("classics.gallery.title")),
         refs.count),
       buildControls(),
       refs.chips,
@@ -2013,6 +2030,14 @@
       refs.empty));
     updateResults();
     loadDaily(false);
+  }
+
+  // A route that asked for a theme lands on the list it filtered, not on the top of the screen.
+  function goToGallery() {
+    const title = state.container.querySelector("#classics-gallery-title");
+    if (!title) return;
+    if (typeof title.scrollIntoView === "function") title.scrollIntoView({ block: "start" });
+    title.focus({ preventScroll: true });
   }
 
   function retry() {
@@ -2277,7 +2302,7 @@
     const about = buildAboutCard(d);
     // The about card sits outside the two-column grid: a sticky replay would otherwise be allowed to slide over it.
     const page = h("div", { class: "classics-detail-page", "data-game": id },
-      h("div", { class: "classics-detail" }, head, replay, d.refs.now, moves, train),
+      h("div", { class: "classics-detail" }, head, replay, d.refs.now, train, moves),
       about);
     rootEl.appendChild(page);
     if (model) bindReplayEvents(d, page);
@@ -2289,11 +2314,12 @@
   }
 
   function buildDetailHead(d) {
-    const { id, meta } = d;
+    const { meta } = d;
     const r = d.refs;
     const language = lang();
-    r.headTrain = h("button", { type: "button", class: "btn btn-primary classics-head-train", "data-fkey": "head-train", onclick: () => runBusy(r.headTrain, () => startGameTraining(id, { train: d.train })) },
-      icon("play", { size: 18 }), h("span", { class: "btn-label" }, t("classics.card.train")));
+    // Only where the training card is below the fold (css): it goes to that card, where the choices and the one start button are.
+    r.headTrain = h("button", { type: "button", class: "btn btn-primary classics-head-train", "data-fkey": "head-train", onclick: () => goToTrain(d) },
+      h("span", { class: "btn-label" }, t("classics.card.train")), icon("chevron-down", { size: 18 }));
     return h("header", { class: "classics-detail-head" },
       h("div", { class: "classics-detail-top" },
         h("button", { type: "button", class: "btn btn-ghost btn-sm classics-back", "data-fkey": "back", onclick: () => leaveGame() },
@@ -2306,6 +2332,17 @@
       h("p", { class: "classics-detail-where" },
         `${whereParts(meta, language).join(" · ")} · `,
         h("span", { class: `classics-result classics-result-${resultSide(meta.result)}` }, prettyResult(meta.result))));
+  }
+
+  function goToTrain(d) {
+    const title = d.refs.trainTitle;
+    if (!title) return;
+    if (typeof title.scrollIntoView === "function") {
+      const ui = L().ui;
+      const still = Boolean(ui && typeof ui.reducedMotion === "function" && ui.reducedMotion());
+      title.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    }
+    title.focus({ preventScroll: true });
   }
 
   // The board with its player strips, the scrubber and the transport.
@@ -2382,6 +2419,7 @@
   }
 
   // Two columns (White, Black) per move number; the current move is the only tab stop of the list.
+  // The list gives the answers away, so it starts folded until the person has trained something of this game.
   function buildMovesCard(d) {
     const r = d.refs;
     r.moves = h("div", { class: "classics-moves", role: "group", "aria-label": t("classics.replay.moves") });
@@ -2410,11 +2448,20 @@
       r.moves.appendChild(h("div", { class: "classics-move-row" },
         h("span", { class: "classics-move-no", "aria-hidden": "true" }, `${row.no}.`), cell(row.white), cell(row.black)));
     });
-    return h("section", { class: "classics-moves-card card", "aria-labelledby": "classics-moves-title" },
-      h("div", { class: "classics-moves-head" },
-        h("h2", { class: "classics-h3", id: "classics-moves-title" }, t("classics.replay.moves")),
-        h("span", { class: "classics-legend" }, h("span", { class: "classics-move-mark", "aria-hidden": "true" }), t("classics.replay.moves.legend"))),
+    const trained = state.progress.has(d.id);
+    const open = state.prefs.movesOpen === undefined ? trained : state.prefs.movesOpen;
+    const details = h("details", { class: "classics-moves-fold", open },
+      h("summary", { class: "classics-moves-head" }, h("h2", { class: "classics-h3", id: "classics-moves-title" }, t("classics.replay.moves"))),
+      h("p", { class: "classics-legend" }, h("span", { class: "classics-move-mark", "aria-hidden": "true" }), t("classics.replay.moves.legend")),
       r.moves);
+    details.addEventListener("toggle", () => {
+      state.prefs.movesOpen = Boolean(details.open);
+      const shown = plyAt(d.model, d.replay.state().index);
+      if (details.open && shown) scrollMoveIntoView(r.moveButtons.get(shown.ply));
+    });
+    return h("section", { class: "classics-moves-card card", "aria-labelledby": "classics-moves-title" },
+      trained ? null : h("p", { class: "classics-train-tip" }, icon("lightbulb", { size: 16 }), t("classics.replay.tip")),
+      details);
   }
 
   function buildTrainCard(d) {
@@ -2453,19 +2500,17 @@
       const full = tCount("classics.train.start", d.train.count);
       const label = r.trainStart.querySelector(".btn-label");
       if (label) label.textContent = full;
-      // The header button is short ("Train"); its accessible name says how many positions.
-      if (r.headTrain) r.headTrain.setAttribute("aria-label", full);
     };
+    r.trainTitle = h("h2", { class: "classics-h3 classics-train-title", id: "classics-train-title", tabindex: "-1" }, t("classics.train.title"));
     return h("section", { class: "classics-train card card-accent", "aria-labelledby": "classics-train-title" },
-      h("h2", { class: "classics-h3", id: "classics-train-title" }, t("classics.train.title")),
+      r.trainTitle,
       h("p", { class: "classics-train-how" }, t("classics.train.how", { playing: L().Classics ? L().Classics.playingLabel(meta.protagonist === "b" ? "b" : "w") : "" })),
       progressLine(meta.id),
       counts.length > 1 ? h("div", { class: "field classics-train-field" }, h("span", { class: "field-label" }, t("classics.train.count")), r.trainCounts) : null,
       h("div", { class: "classics-train-switches" },
         toggle("classics-train-hints", "hints", d.train.hints, t("classics.train.hints"), t("classics.train.hints.hint")),
         toggle("classics-train-shuffle", "shuffle", d.train.shuffle, t("classics.train.shuffle"), t("classics.train.shuffle.hint"))),
-      r.trainStart,
-      h("p", { class: "classics-train-tip" }, icon("lightbulb", { size: 16 }), t("classics.replay.tip")));
+      r.trainStart);
   }
 
   // What the person has already done with this game (nothing is shown before the first answer).
@@ -2891,6 +2936,7 @@
     if (state.gameId !== id) {
       state.prefs.index = 0;
       state.prefs.orientation = null;
+      state.prefs.movesOpen = undefined;
     }
     state.notice = "";
     // A game the person opens from the gallery is a new entry of the history (recorded before anything is drawn, so the browser keeps the
@@ -2915,6 +2961,7 @@
     state.gameId = null;
     state.prefs.index = 0;
     state.prefs.orientation = null;
+    state.prefs.movesOpen = undefined;
     render();
     if (!opts.silent) {
       const target = returning && state.container && typeof state.container.querySelector === "function"
@@ -2954,6 +3001,7 @@
         state.gameId = id;
         state.prefs.index = 0;
         state.prefs.orientation = null;
+        state.prefs.movesOpen = undefined;
         mirrorHash(id);
       } else {
         state.notice = t("classics.notFound");
@@ -3081,6 +3129,8 @@
       const leaving = !wanted && wasVisible && state.view === "game" && stepBackToGallery();
       state.notice = "";
       state.pendingGame = wanted;
+      const theme = !wanted && params && typeof params.theme === "string" ? params.theme : "";
+      if (theme) state.filters = Object.assign(defaultFilters(), { theme });
       if (state.status === "ready") {
         applyPendingRoute();
         if (!wanted) {
@@ -3089,6 +3139,7 @@
         }
         render();
         if (state.view === "game") focusHeading();
+        else if (theme) goToGallery();
         if (!leaving) recordView(false);
         return;
       }
@@ -3101,6 +3152,7 @@
         if (!state.mounted || !state.visible) return;
         applyPendingRoute();
         render();
+        if (theme && state.view === "list") goToGallery();
         recordView(false);
       });
     },

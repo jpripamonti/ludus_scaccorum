@@ -177,12 +177,14 @@ async function runViewport(browser, viewport) {
     await shot(page, viewport, "01-landing");
 
     // ----- home -----
-    step("the start button leads to the home hub with its mode cards");
+    step("the start button opens a position; leaving it leads to the home hub with its mode cards");
     await page.locator("#landing-start-btn").click();
+    await page.waitForFunction(() => Ludus.router.current() === "game");
+    await page.evaluate(() => Ludus.game.abort());
     await waitForScreen(page, "home");
     await page.locator("#screen-home .home-mode").first().waitFor({ state: "visible" });
     const modes = await page.locator("#screen-home .home-mode").evaluateAll((cards) => cards.map((card) => card.getAttribute("data-mode")));
-    assert.deepStrictEqual(modes, ["own", "openings", "classics", "review", "duel"], "the five mode cards");
+    assert.deepStrictEqual(modes, ["classics", "own", "openings", "duel", "review"], "the five mode cards");
     for (const mode of ["own", "classics", "duel"]) {
       assert.strictEqual(await page.locator(`#screen-home .home-mode[data-mode="${mode}"]`).isVisible(), true, `the ${mode} card is visible`);
     }
@@ -191,14 +193,23 @@ async function runViewport(browser, viewport) {
     await shot(page, viewport, "02-home");
 
     step("the language toggle changes <html lang> and the screen text, and back");
+    // Phones keep the switch out of the bar except on Settings and Profiles and data.
+    const switchTo = async (lang) => {
+      const button = page.locator(`#language-btn-${lang}`);
+      const away = !(await button.isVisible());
+      if (away) await page.evaluate(() => Ludus.router.show("settings"));
+      await button.click();
+      if (away) await page.evaluate(() => Ludus.router.show("home"));
+      await waitForScreen(page, "home");
+    };
     const titleEs = (await page.locator("#screen-home .home-mode").first().innerText()).trim();
-    await page.locator("#language-btn-en").click();
+    await switchTo("en");
     assert.strictEqual(await evalIn(page, "document.documentElement.lang"), "en");
     assert.strictEqual(await evalIn(page, "Ludus.i18n.lang()"), "en");
     const titleEn = (await page.locator("#screen-home .home-mode").first().innerText()).trim();
     assert.notStrictEqual(titleEn, titleEs, "the mode cards are redrawn in English");
     await shot(page, viewport, "03-home-en");
-    await page.locator("#language-btn-es").click();
+    await switchTo("es");
     assert.strictEqual(await evalIn(page, "document.documentElement.lang"), "es");
     assert.strictEqual((await page.locator("#screen-home .home-mode").first().innerText()).trim(), titleEs, "and back to Spanish");
 

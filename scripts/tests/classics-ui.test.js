@@ -359,7 +359,7 @@ test("progress: answers already given show on the cards and on the game page, an
   Ludus.router.show("classics");
   await flush();
   const card = () => one(el, (n) => n.getAttribute("data-game") === "opera-1858");
-  assert.ok(text(card()).includes("6 posiciones de entrenamiento") && findAll(card(), (n) => n.getAttribute("role") === "progressbar").length === 0, "nothing before the first answer");
+  assert.ok(text(card()).includes("6 posiciones") && findAll(card(), (n) => n.getAttribute("role") === "progressbar").length === 0, "nothing before the first answer");
   const positions = Ludus.Classics.positions("opera-1858", {});
   positions.slice(0, 3).forEach((pos, i) => Ludus.Profile.recordRound({
     id: `p${i}`, ts: Date.now() - i * 1000, source: "classic", sessionKind: "classic", positionId: pos.id, fen: pos.fen, userUci: pos.bestMoveUci, bestUci: pos.bestMoveUci,
@@ -685,8 +685,8 @@ test("gallery: one card per game with a board, links, counts; the shell of the s
   assert.strictEqual(findAll(card, (n) => n.tagName.toLowerCase() === "svg" && n.classList.contains("mini-board")).length, 1);
   const link = q(card, ".classics-card-link");
   assert.strictEqual(link.getAttribute("href"), "#/classics/opera-1858");
-  assert.ok(text(card).includes("La Ópera") && text(card).includes("Paul Morphy") && text(card).includes("Defensa Philidor") && text(card).includes("6 posiciones de entrenamiento"));
-  assert.ok(text(card).includes("Jugadas contrastadas"), "the verified mark shows because the data has sources");
+  assert.ok(text(card).includes("La Ópera") && text(card).includes("Paul Morphy") && text(card).includes("Defensa Philidor") && text(card).includes("6 posiciones") && text(card).includes("1858"));
+  assert.ok(!text(card).includes("Jugadas contrastadas") && !text(card).includes("C41"), "the verified mark and the opening code are on the game page, not on every card");
   assert.ok(text(card).includes("Fácil"), "difficulty is written, not only drawn");
   assert.strictEqual(findAll(card, byClass("classics-diff-dot")).length, 3);
   assert.strictEqual(findAll(card, (n) => n.classList.contains("classics-diff-dot") && n.classList.contains("is-on")).length, 1);
@@ -825,6 +825,7 @@ test("daily strip: pending shows the play button (through the home screen when t
   const strip = q(el, ".classics-daily");
   assert.ok(strip && strip.classList.contains("card"));
   assert.strictEqual(findAll(strip, (n) => n.tagName.toLowerCase() === "svg" && n.classList.contains("mini-board")).length, 1);
+  deepEq(findAll(el, byClass("btn-primary")).map((n) => n.getAttribute("data-fkey")), ["mix-start"], "one red button on the gallery");
   assert.ok(text(strip).includes("La posición de hoy") && text(strip).includes("Pendiente"));
   findAll(strip, byFkey("daily-play"))[0].click();
   await flush();
@@ -881,6 +882,7 @@ test("game page: opening a card shows the replay, mirrors the hash and moves foc
   assert.strictEqual(findAll(el, (n) => n.classList.contains("classics-move") && n.classList.contains("is-training")).length, 6);
   assert.ok(text(q(el, ".classics-train-how")).startsWith("Jugás con las blancas: en cada posición elegís tu jugada"));
   assert.ok(text(q(el, ".classics-about")).includes("Fuentes y verificación"));
+  assert.ok(text(q(el, ".classics-about")).includes("Jugadas contrastadas") && text(q(el, ".classics-about")).includes("C41"), "what the card no longer says is here");
   const shown = text(q(el, ".classics-sources"));
   assert.ok(shown.includes("PGN Mentor") && shown.includes("Las jugadas") && shown.includes("La historia"));
   assert.ok(!/\.pgn|mirror|web search|not used|Fact-check/i.test(shown), "short citations, not the working notes");
@@ -1123,7 +1125,7 @@ test("auto play: moves on the timer, waits the reading time on a note, pauses wh
   assert.strictEqual(one(el, byAction("play")).getAttribute("aria-pressed"), "false");
 });
 
-test("training: count, hints and shuffle reach Ludus.game.startSession; the header, card and cue buttons agree", async () => {
+test("training: count, hints and shuffle reach Ludus.game.startSession; the header button leads to the training card", async () => {
   const { Ludus, el, calls } = createEnv();
   Ludus.Screens.classics.mount(el);
   Ludus.router.show("classics", { game: "opera-1858" });
@@ -1134,7 +1136,6 @@ test("training: count, hints and shuffle reach Ludus.game.startSession; the head
   deepEq(findAll(counts, (n) => n.tagName === "BUTTON").map((b) => text(b)), ["5", "Todas (6)"]);
   q(counts, 'button[data-value="5"]').click();
   assert.strictEqual(text(start), "Entrenar 5 posiciones");
-  assert.strictEqual(one(el, byFkey("head-train")).getAttribute("aria-label"), "Entrenar 5 posiciones");
   const hints = q(el, "#classics-train-hints");
   assert.strictEqual(hints.checked, true, "hints follow the setting (on by default)");
   hints.checked = false;
@@ -1149,12 +1150,11 @@ test("training: count, hints and shuffle reach Ludus.game.startSession; the head
   assert.ok(spec.positions.every((p) => p.classic.gameId === "opera-1858"));
   deepEq(JSON.parse(JSON.stringify(spec.options)), { hints: false });
   deepEq(spec.positions.map((p) => p.classic.ply), spec.positions.map((p) => p.classic.ply).slice().sort((a, b) => a - b), "in the order of the game");
-  // The header button uses the same choices.
+  // The header button goes to the training card; it does not start anything.
   one(el, byFkey("head-train")).click();
   await flush();
-  spec = calls.sessions[1];
-  assert.strictEqual(spec.positions.length, 5);
-  assert.strictEqual(spec.options.hints, false);
+  assert.strictEqual(calls.sessions.length, 1);
+  assert.strictEqual(el.ownerDocument.activeElement, q(el, "#classics-train-title"));
   // Whole game, shuffled.
   q(counts, 'button[data-value="6"]').click();
   const shuffle = q(el, "#classics-train-shuffle");
@@ -1162,7 +1162,7 @@ test("training: count, hints and shuffle reach Ludus.game.startSession; the head
   shuffle.dispatch("change");
   start.click();
   await flush();
-  spec = calls.sessions[2];
+  spec = calls.sessions[1];
   assert.strictEqual(spec.positions.length, 6);
   assert.strictEqual(new Set(spec.positions.map((p) => p.id)).size, 6);
   // A card's quick button trains five positions with the hints setting.
@@ -1170,11 +1170,61 @@ test("training: count, hints and shuffle reach Ludus.game.startSession; the head
   await flush();
   findAll(one(el, (n) => n.getAttribute("data-game") === "immortal-1851"), byClass("classics-card-train"))[0].click();
   await flush();
-  spec = calls.sessions[3];
+  spec = calls.sessions[2];
   assert.strictEqual(spec.positions.length, 5);
   assert.ok(spec.positions.every((p) => p.classic.gameId === "immortal-1851"));
   assert.strictEqual(spec.title, "La Inmortal");
   assert.strictEqual(spec.options.hints, true);
+});
+
+test("game page: training comes before the list of moves, which stays folded with its warning until the game has been trained", async () => {
+  const { Ludus, el } = createEnv();
+  Ludus.Screens.classics.mount(el);
+  Ludus.router.show("classics", { game: "opera-1858" });
+  await flush();
+  const order = () => q(el, ".classics-detail").children.map((n) => n.getAttribute("class").split(" ")[0]);
+  deepEq(order(), ["classics-detail-head", "classics-replay", "classics-now", "classics-train", "classics-moves-card"]);
+  const fold = () => q(el, ".classics-moves-fold");
+  assert.strictEqual(fold().hasAttribute("open"), false, "the list gives the answers away");
+  assert.ok(text(q(el, ".classics-moves-card")).includes("Entrená primero"));
+  assert.ok(!text(q(el, ".classics-train")).includes("Entrená primero"), "said once, beside the list");
+  // What the person opened stays open across a language switch.
+  fold().open = true;
+  fold().dispatch("toggle");
+  Ludus.i18n.setLanguage("en", { persist: false });
+  assert.strictEqual(fold().hasAttribute("open"), true);
+  // Another game starts folded; a trained one opens and drops the warning.
+  Ludus.router.show("classics", { game: "immortal-1851" });
+  await flush();
+  assert.strictEqual(fold().hasAttribute("open"), false);
+  const pos = Ludus.Classics.positions("opera-1858", {})[0];
+  Ludus.Profile.recordRound({ id: "r1", ts: Date.now(), source: "classic", sessionKind: "classic", positionId: pos.id, fen: pos.fen, userUci: pos.bestMoveUci, bestUci: pos.bestMoveUci, accuracy: 90, points: 9, phase: pos.phase, timeSpentMs: 4000 });
+  Ludus.bus.emit("session:completed", {});
+  Ludus.router.show("classics", { game: "opera-1858" });
+  await flush();
+  assert.strictEqual(fold().hasAttribute("open"), true);
+  assert.ok(!text(q(el, ".classics-moves-card")).includes("Train first"));
+});
+
+test("gallery: a route with a theme shows only its games; the chess school has a door here", async () => {
+  const { Ludus, el, doc } = createEnv();
+  Ludus.Screens.classics.mount(el);
+  Ludus.router.show("classics", { theme: "zugzwang" });
+  await flush();
+  const wanted = Ludus.Classics.list().filter((g) => g.themes.includes("zugzwang")).map((g) => g.id);
+  assert.ok(wanted.length > 0);
+  deepEq(cardIds(el), wanted);
+  assert.strictEqual(doc.activeElement, q(el, "#classics-gallery-title"), "lands on the list, not on the top");
+  Ludus.router.show("home");
+  Ludus.router.show("classics", { theme: "positional" });
+  await flush();
+  deepEq(cardIds(el), Ludus.Classics.list().filter((g) => g.themes.includes("positional")).map((g) => g.id), "also when the data is already there");
+  const routes = [];
+  Ludus.router.show = (id, params) => { routes.push([id, params]); return true; };
+  const door = one(el, byFkey("school"));
+  assert.strictEqual(door.getAttribute("href"), "#/museum/school");
+  door.click();
+  deepEq(routes, [["museum", { tab: "school" }]]);
 });
 
 test("training: a failing session shows a toast, a missing game core says so; buttons are never left busy", async () => {

@@ -4,8 +4,9 @@
 //
 //   Ludus.Screens.landing.mount(el)   el = #landing-screen. index.html already holds
 //                                     the hero (with #landing-start-btn, which app.js
-//                                     binds); mount localises it and renders the
-//                                     sections below it (steps, features, privacy,
+//                                     binds to go home; the first position opens right
+//                                     after); mount localises it and renders the
+//                                     sections below it (steps, start, privacy,
 //                                     footer). Re-renders on language:changed.
 //   Ludus.Screens.home.mount(el)      el = #screen-home. Renders the hub from the
 //                                     active profile, keeps itself fresh on
@@ -15,6 +16,8 @@
 //                                     challenge; hide() is a no-op.
 //   Ludus.Screens.home.startDaily()   starts today's daily challenge (also what the
 //                                     "#/daily" hash and the PWA shortcut call).
+//   Ludus.Screens.home.startHero()    starts what the red button offers (first position,
+//                                     daily challenge, review or the classics screen).
 //   Ludus.Screens.home.openDuelSetup() opens the duel setup dialog.
 //
 // Everything is built with Ludus.util.h (text is never parsed as HTML). Data
@@ -70,6 +73,12 @@
     }
   }
 
+  // A stored move (English letters) as the notation setting writes it.
+  function shownSan(san) {
+    const chess = L().chess;
+    return chess && typeof chess.localizeSan === "function" ? chess.localizeSan(san, lang()) : san;
+  }
+
   // A count in words: the singular form lives under "<key>.one" (both languages use one rule: exactly 1 is singular, 0 and the rest are plural).
   function tCount(key, n, params) {
     const i18n = L().i18n;
@@ -92,9 +101,6 @@
       "home.greet.anon": "¡Hola! ¿Empezamos?",
       "home.sub.risk": "Tu racha de {n} días depende de que entrenes hoy.",
       "home.sub.risk.one": "Tu racha de 1 día depende de que entrenes hoy.",
-      "home.sub.due": "Tenés {n} posiciones para repasar en tu cuaderno de errores.",
-      "home.sub.due.one": "Tenés 1 posición para repasar en tu cuaderno de errores.",
-      "home.sub.default": "¿Qué entrenamos hoy? Cada posición es una oportunidad de aprender algo nuevo.",
       "home.level.label": "Nivel",
       "home.level.progress": "{xp} XP · faltan {n} para {next}",
       "home.level.progress.one": "{xp} XP · falta 1 para {next}",
@@ -122,26 +128,37 @@
       "home.mode.review.empty": "Todavía no hay errores para repasar. Jugá unas posiciones y los vamos guardando acá para que vuelvas a ellos.",
       "home.mode.review.badge": "Para repasar",
       "home.mode.duel.title": "Duelo",
-      "home.mode.duel.body": "Dos personas, un dispositivo: cada uno juega su turno y comparan quién estuvo más cerca del motor.",
-      "home.mode.cta": "Empezar",
+      "home.mode.duel.body": "Dos personas, un dispositivo: se turnan y comparan quién jugó más cerca de la mejor jugada.",
       "home.tile.progress.title": "Progreso",
       "home.tile.progress.body": "Tus números, tendencias y logros.",
       "home.tile.museum.title": "Historia y curiosidades",
-      "home.tile.museum.body": "Datos, hitos y anécdotas del ajedrez.",
+      "home.tile.museum.body": "Escuela de ajedrez, hitos y anécdotas.",
       "home.tile.settings.title": "Ajustes",
       "home.tile.settings.body": "Tablero, sonido, reloj y accesibilidad.",
       "home.daily.title.pending": "La posición de hoy",
       "home.daily.title.done": "¡Desafío de hoy completado!",
       "home.daily.body.done": "Tu precisión fue {accuracy}%. Volvé mañana: te espera otra posición.",
       "home.daily.ask": "Juegan {side}. ¿Qué harías?",
-      "home.daily.source": "{game}. Jugada {n}.",
+      "home.daily.source": "{game}. Jugada {n}. Dificultad: {difficulty}.",
       "home.daily.streak": "Racha del desafío: {n} días",
       "home.daily.streak.one": "Racha del desafío: 1 día",
       "home.daily.risk": "Completalo hoy para no perder tu racha de {n} días.",
       "home.daily.risk.one": "Completalo hoy para no perder tu racha de 1 día.",
       "home.daily.more": "Seguir con clásicos",
       "home.first.play": "Jugar la posición de hoy",
+      "home.first.start": "Jugar tu primera posición",
+      "home.first.title": "Tu primera posición",
       "home.daily.already": "Ya hiciste el desafío de hoy. Mañana te espera otra posición; mientras tanto, practicá con las partidas clásicas.",
+      "home.daily.line": "Desafío de hoy: {accuracy}% de precisión",
+      "home.daily.line.noAccuracy": "Desafío de hoy completado",
+      "home.daily.line.streak": "racha de {n} días",
+      "home.daily.line.streak.one": "racha de 1 día",
+      "home.review.title": "Tenés {n} posiciones para repasar",
+      "home.review.title.one": "Tenés 1 posición para repasar",
+      "home.review.first": "Empezás por esta: juegan {side}.",
+      "home.review.start": "Repasar {n} ahora",
+      "home.review.start.one": "Repasarla ahora",
+      "home.review.board": "Primera posición para repasar",
       "home.daily.board": "Posición del desafío diario",
       "home.daily.loading": "Cargando el desafío de hoy",
       "home.daily.error": "No pudimos cargar el desafío de hoy. Revisá tu conexión e intentá de nuevo.",
@@ -155,12 +172,9 @@
       "home.error.start": "No se pudo abrir esa opción.",
       "duel.title": "Duelo en un dispositivo",
       "duel.intro": "Se turnan en este mismo dispositivo. Gana quien juegue más cerca de la mejor jugada.",
-      "duel.fair": "Para que sea justo: se turnan para empezar cada posición. Quien va primero juega (con su reloj, si lo activaste) y el otro mira para otro lado hasta que le toque. Después se pasan el dispositivo: la jugada del primero queda oculta.",
-      "duel.players": "Jugadores",
-      "duel.player": "Participante {n}",
-      "duel.who": "¿Quién es el jugador {n}?",
-      "duel.guest": "Sin perfil (escribir un nombre)",
-      "duel.guestName": "Nombre del jugador {n}",
+      "duel.who": "Participante {n}",
+      "duel.guest": "Sin perfil",
+      "duel.guestName": "Nombre de participante {n}",
       "duel.guestDefault": "Participante {n}",
       "duel.source": "Posiciones",
       "duel.source.mix": "Mezcla de clásicos",
@@ -173,24 +187,28 @@
       "duel.count": "Cantidad de posiciones",
       "duel.count.option": "{n} posiciones",
       "duel.start": "Empezar duelo",
+      "duel.start.count": "Empezar duelo de {n} posiciones",
+      "duel.start.count.one": "Empezar duelo de 1 posición",
       "duel.preparing": "Preparando posiciones…",
-      "duel.error.same": "Elegí dos jugadores distintos.",
+      "duel.error.same": "Elegí dos participantes diferentes.",
       "duel.error.load": "No pudimos cargar las partidas clásicas. Revisá tu conexión e intentá de nuevo.",
       "duel.error.empty": "No encontramos posiciones para armar el duelo.",
       "duel.error.game": "Elegí una partida.",
       "duel.title.mix": "Duelo: mezcla de clásicos",
       "duel.title.game": "Duelo: {game}",
       "ld.eyebrow": "Entrenador de ajedrez",
-      "ld.lead": "Aprendé ajedrez de tus errores y de las partidas clásicas: cuanto más cerca juegues de la mejor jugada, más puntos ganás.",
+      "ld.title": "Encontrá la mejor jugada",
+      "ld.lead": "Aprendé ajedrez de tus errores y de partidas clásicas. Cuanto más cerca de la mejor jugada, más puntos.",
       "ld.cta": "Empezar a entrenar",
       "ld.how": "Cómo funciona",
-      "ld.assure": "Sin registro obligatorio. Tus datos quedan en tu dispositivo.",
+      "ld.assure": "Gratis y sin registro. Tu progreso queda en tu dispositivo.",
+      "ld.board": "Paul Morphy, París 1858: entregó la dama y dio mate en la jugada siguiente.",
       "ld.steps.title": "Tres pasos para aprender de cada posición",
       "ld.step": "Paso {n}",
       "ld.step1.title": "Mirá la posición",
-      "ld.step1.body": "Te mostramos una posición real, de tus partidas o de una partida clásica. Pensá cuál es la mejor jugada.",
+      "ld.step1.body": "Es de una partida real. Pensá qué jugarías.",
       "ld.step2.title": "Jugá y mirá qué tan cerca estuviste",
-      "ld.step2.body": "El motor Stockfish evalúa tu jugada: cuanto más se acerca a la mejor, más puntos sumás.",
+      "ld.step2.body": "El motor Stockfish compara tu jugada con la mejor y te da de 0 a 10 puntos.",
       "ld.step3.title": "Entendé el porqué y volvé más tarde",
       "ld.step3.body": "Cada error queda en tu cuaderno y reaparece cada vez más espaciado, hasta que lo dominás.",
       "ld.step.example": "Ejemplo ilustrativo",
@@ -200,23 +218,12 @@
       "ld.step3.days": "{n} d",
       "ld.step3.label": "Volvés a verla",
       "ld.step3.today": "Hoy",
-      "ld.source.title": "Aprendé de tus partidas y de los maestros",
-      "ld.own.title": "Tus propias partidas",
-      "ld.own.body": "Traemos tus partidas públicas de Lichess o Chess.com, buscamos dónde te equivocaste y las convertimos en ejercicios a tu medida. Solo se descargan con tu permiso.",
-      "ld.classic.title": "Las partidas clásicas",
-      "ld.classic.body": "Posiciones clave de grandes partidas de la historia, con la jugada del maestro y el veredicto del motor. Aprendé cómo pensaban.",
+      "ld.sources": "Las posiciones salen de partidas clásicas y, si querés, de tus partidas públicas de Lichess o Chess.com.",
       "ld.private.title": "Tu ajedrez es tuyo",
-      "ld.private.a.title": "Sin cuenta obligatoria",
-      "ld.private.a.body": "Abrís la página y entrenás. No hace falta registrarse; si querés, podés iniciar sesión con Google para sincronizar entre dispositivos.",
-      "ld.private.b.title": "Datos en tu dispositivo",
-      // polish-corecopy (PC-3): the disclosure that own-game rounds keep usernames and game links lives in this card, which every visitor sees.
-      "ld.private.b.body": "Tu progreso vive en tu navegador. Esta app no tiene servidor ni base de datos, así que nada de esto nos llega. Si entrenás con tus partidas, también se guardan tu usuario, el de tus rivales y el enlace a cada partida. Lo borrás desde Cuenta.",
-      "ld.private.c.title": "Sincronización opcional",
-      "ld.private.c.body": "Si querés, iniciá sesión con Google para llevar tu progreso, con esos datos, a otros dispositivos a través de tu propio Google Drive.",
-      "ld.private.d.title": "Vos decidís qué se descarga",
-      "ld.private.d.body": "La app solo se conecta a Lichess o Chess.com cuando se lo pedís y confirmás tu usuario.",
-      "ld.final.title": "¿Listo para tu primera posición?",
-      "ld.final.body": "Tarda un minuto empezar. Lo demás lo va armando tu progreso.",
+      "ld.private.body": "Tu progreso se guarda en tu navegador: esta app no tiene servidor y no recibe tus datos. Solo descarga partidas de Lichess o Chess.com cuando se lo pedís.",
+      "ld.private.sync": "Si querés, iniciá sesión con Google para llevarlo a otros dispositivos a través de tu propio Google Drive.",
+      "ld.private.link": "Leer la política de privacidad",
+      "ld.final.title": "Tu primera posición te espera",
       "ld.footer.tagline": "Entrená tu ajedrez con posiciones reales.",
       "ld.footer.version": "Versión {version}",
       "ld.footer.license": "Licencia GPL-3.0-or-later",
@@ -236,9 +243,6 @@
       "home.greet.anon": "Hello! Shall we start?",
       "home.sub.risk": "Your {n}-day streak depends on training today.",
       "home.sub.risk.one": "Your 1-day streak depends on training today.",
-      "home.sub.due": "You have {n} positions to review in your mistake notebook.",
-      "home.sub.due.one": "You have 1 position to review in your mistake notebook.",
-      "home.sub.default": "What shall we train today? Every position is a chance to learn something new.",
       "home.level.label": "Level",
       "home.level.progress": "{xp} XP · {n} to {next}",
       "home.level.progress.one": "{xp} XP · 1 to {next}",
@@ -266,26 +270,37 @@
       "home.mode.review.empty": "No mistakes to review yet. Play a few positions and we will save them here so you can come back to them.",
       "home.mode.review.badge": "To review",
       "home.mode.duel.title": "Duel",
-      "home.mode.duel.body": "Two people, one device: each plays their turn and you compare who came closest to the engine.",
-      "home.mode.cta": "Start",
+      "home.mode.duel.body": "Two people, one device: take turns and see who played closer to the best move.",
       "home.tile.progress.title": "Progress",
       "home.tile.progress.body": "Your numbers, trends and achievements.",
       "home.tile.museum.title": "History and curiosities",
-      "home.tile.museum.body": "Facts, milestones and stories from chess.",
+      "home.tile.museum.body": "Chess school, milestones and stories.",
       "home.tile.settings.title": "Settings",
       "home.tile.settings.body": "Board, sound, clock and accessibility.",
       "home.daily.title.pending": "Today's position",
       "home.daily.title.done": "Today's challenge is complete!",
       "home.daily.body.done": "Your accuracy was {accuracy}%. Come back tomorrow: another position is waiting.",
       "home.daily.ask": "{side} to move. What would you play?",
-      "home.daily.source": "{game}. Move {n}.",
+      "home.daily.source": "{game}. Move {n}. Difficulty: {difficulty}.",
       "home.daily.streak": "Challenge streak: {n} days",
       "home.daily.streak.one": "Challenge streak: 1 day",
       "home.daily.risk": "Complete it today to keep your {n}-day streak.",
       "home.daily.risk.one": "Complete it today to keep your 1-day streak.",
       "home.daily.more": "Keep going with classics",
       "home.first.play": "Play today's position",
+      "home.first.start": "Play your first position",
+      "home.first.title": "Your first position",
       "home.daily.already": "You already played today's challenge. Another position is waiting tomorrow; meanwhile, practice with the classic games.",
+      "home.daily.line": "Today's challenge: {accuracy}% accuracy",
+      "home.daily.line.noAccuracy": "Today's challenge completed",
+      "home.daily.line.streak": "{n}-day streak",
+      "home.daily.line.streak.one": "1-day streak",
+      "home.review.title": "You have {n} positions to review",
+      "home.review.title.one": "You have 1 position to review",
+      "home.review.first": "You start with this one: {side} to move.",
+      "home.review.start": "Review {n} now",
+      "home.review.start.one": "Review it now",
+      "home.review.board": "First position to review",
       "home.daily.board": "Daily challenge position",
       "home.daily.loading": "Loading today's challenge",
       "home.daily.error": "We could not load today's challenge. Check your connection and try again.",
@@ -299,11 +314,8 @@
       "home.error.start": "That option could not be opened.",
       "duel.title": "Duel on one device",
       "duel.intro": "You take turns on this device. Whoever plays closer to the best move wins.",
-      "duel.fair": "To keep it fair: you take turns going first in each position. Whoever goes first plays (against the clock, if you turned it on) while the other looks away until it is their turn. Then you pass the device: the first move stays hidden.",
-      "duel.players": "Players",
-      "duel.player": "Player {n}",
-      "duel.who": "Who is player {n}?",
-      "duel.guest": "Guest (type a name)",
+      "duel.who": "Player {n}",
+      "duel.guest": "Guest",
       "duel.guestName": "Name of player {n}",
       "duel.guestDefault": "Guest {n}",
       "duel.source": "Positions",
@@ -317,6 +329,8 @@
       "duel.count": "Number of positions",
       "duel.count.option": "{n} positions",
       "duel.start": "Start duel",
+      "duel.start.count": "Start duel of {n} positions",
+      "duel.start.count.one": "Start duel of 1 position",
       "duel.preparing": "Preparing positions…",
       "duel.error.same": "Pick two different players.",
       "duel.error.load": "We could not load the classic games. Check your connection and try again.",
@@ -325,41 +339,33 @@
       "duel.title.mix": "Duel: classic mix",
       "duel.title.game": "Duel: {game}",
       "ld.eyebrow": "Chess trainer",
-      "ld.lead": "Learn chess from your mistakes and from the classic games: the closer your move is to the best one, the more points you earn.",
+      "ld.title": "Find the best move",
+      "ld.lead": "Learn chess from your own mistakes and from classic games. The closer to the best move, the more points.",
       "ld.cta": "Start training",
       "ld.how": "How it works",
-      "ld.assure": "No sign-up required. Your data stays on your device.",
+      "ld.assure": "Free, no sign-up. Your progress stays on your device.",
+      "ld.board": "Paul Morphy, Paris 1858: he gave up his queen and mated on the next move.",
       "ld.steps.title": "Three steps to learn from every position",
       "ld.step": "Step {n}",
       "ld.step1.title": "See the position",
-      "ld.step1.body": "We show you a real position, from your own games or a classic game. Work out the best move.",
+      "ld.step1.body": "It comes from a real game. Think about what you would play.",
       "ld.step2.title": "Play your move and see how close you were",
-      "ld.step2.body": "The Stockfish engine scores your move: the closer to the best move, the more points you earn.",
+      "ld.step2.body": "The Stockfish engine compares your move with the best one and gives you 0 to 10 points.",
       "ld.step3.title": "Understand why and come back later",
       "ld.step3.body": "Every mistake goes into your notebook and comes back at growing intervals until you have mastered it.",
       "ld.step.example": "Illustrative example",
       "ld.step2.yours": "Your move",
-      "ld.step2.best": "The best",
+      "ld.step2.best": "Best move",
       "ld.step2.points": "Points",
       "ld.step3.days": "{n} d",
       "ld.step3.label": "You see it again",
       "ld.step3.today": "Today",
-      "ld.source.title": "Learn from your own games and from the masters",
-      "ld.own.title": "Your own games",
-      "ld.own.body": "We fetch your public games from Lichess or Chess.com, find where you went wrong and turn them into exercises made for you. They are only downloaded with your permission.",
-      "ld.classic.title": "The classic games",
-      "ld.classic.body": "Key positions from great games in history, with the master's move and the engine's verdict. Learn how they thought.",
+      "ld.sources": "The positions come from classic games and, if you like, from your public Lichess or Chess.com games.",
       "ld.private.title": "Your chess is yours",
-      "ld.private.a.title": "No account required",
-      "ld.private.a.body": "Open the page and train. There is nothing you have to sign up for; if you want, you can sign in with Google to sync between devices.",
-      "ld.private.b.title": "Data on your device",
-      "ld.private.b.body": "Your progress lives in your browser. This app has no server or database, so none of this reaches us. If you train with your own games, your username, your opponents' and the link to each game are saved too. You can delete it from Account.",
-      "ld.private.c.title": "Optional sync",
-      "ld.private.c.body": "If you like, sign in with Google to carry your progress, with that data, to other devices through your own Google Drive.",
-      "ld.private.d.title": "You decide what is downloaded",
-      "ld.private.d.body": "The app only connects to Lichess or Chess.com when you ask it to and confirm your username.",
-      "ld.final.title": "Ready for your first position?",
-      "ld.final.body": "It takes a minute to start. Your progress builds the rest.",
+      "ld.private.body": "Your progress is saved in your browser: this app has no server and never receives your data. It only downloads games from Lichess or Chess.com when you ask it to.",
+      "ld.private.sync": "If you like, sign in with Google to carry it to other devices through your own Google Drive.",
+      "ld.private.link": "Read the privacy policy",
+      "ld.final.title": "Your first position is waiting",
       "ld.footer.tagline": "Train your chess with real positions.",
       "ld.footer.version": "Version {version}",
       "ld.footer.license": "License GPL-3.0-or-later",
@@ -576,7 +582,19 @@
   // Landing
   // ==========================================================================
 
-  const OPERA_FEN = "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w - - 1 16";
+  // The example of the steps: a stored position of the classics (Kasparov - Topalov, 1999, move 44) and two of its engine
+  // lines. The score shown is the one the app's own scorer gives; home-ui.test.js checks these numbers against the data.
+  const EXAMPLE = {
+    gameId: "kasparov-topalov-1999",
+    ply: 86,
+    fen: "8/7p/6p1/5p2/Q4P2/2p3P1/3r3P/2K1k3 w - - 2 44",
+    lines: [{ uci: "a4a7", san: "Qa7", score: 373 }, { uci: "h2h3", san: "h3", score: 331 }],
+    userUci: "h2h3",
+  };
+
+  function exampleScore() {
+    return L().Scoring.assess({ lines: EXAMPLE.lines, userUci: EXAMPLE.userUci });
+  }
 
   const landingState = { mounted: false, container: null, offs: [], body: null, refs: {} };
 
@@ -590,19 +608,18 @@
 
   function ldStepVisuals() {
     const ui = L().ui;
-    const board1 = ui.miniBoard(OPERA_FEN, { size: 168, highlight: [], coords: false, label: t("ld.step.example") });
-    const board2 = ui.miniBoard(OPERA_FEN, {
-      size: 120,
-      arrows: [{ from: "b3", to: "b8", color: "best" }, { from: "b3", to: "b7", color: "user" }],
-      label: t("ld.step.example"),
-    });
-    const gauge = ui.gauge({ value: 8.6, max: 10, size: 104, label: t("ld.step2.points") });
+    const board1 = ui.miniBoard(EXAMPLE.fen, { size: 168, label: t("ld.step.example") });
+    const [best, user] = EXAMPLE.lines;
+    const arrow = (line, color) => ({ from: line.uci.slice(0, 2), to: line.uci.slice(2, 4), color });
+    const board2 = ui.miniBoard(EXAMPLE.fen, { size: 168, arrows: [arrow(best, "best"), arrow(user, "user")], label: t("ld.step.example") });
+    const score = L().Scoring ? exampleScore() : null;
+    const swatch = (kind, label, san) => h("span", { class: `ld-swatch ld-swatch-${kind}` }, `${label}: ${shownSan(san)}`);
     const visual2 = h("div", { class: "ld-step2-visual" },
       board2,
       h("div", { class: "ld-step2-legend" },
-        gauge,
-        h("span", { class: "ld-swatch ld-swatch-user" }, t("ld.step2.yours")),
-        h("span", { class: "ld-swatch ld-swatch-best" }, t("ld.step2.best"))));
+        score ? ui.gauge({ value: score.points, max: 10, size: 96, label: t("ld.step2.points") }) : null,
+        swatch("user", t("ld.step2.yours"), user.san),
+        swatch("best", t("ld.step2.best"), best.san)));
     const days = [0, 1, 3, 7, 14];
     const visual3 = h("div", { class: "ld-step3-visual" },
       h("p", { class: "ld-step3-label" }, t("ld.step3.label")),
@@ -610,19 +627,6 @@
         h("span", { class: "ld-interval-dot" }, i === 0 ? icon("check", { size: 14 }) : null),
         h("span", { class: "ld-interval-text" }, i === 0 ? t("ld.step3.today") : t("ld.step3.days", { n: d }))))));
     return [board1, visual2, visual3];
-  }
-
-  function ldFeature(iconName, title, body) {
-    return h("article", { class: "ld-feature card card-accent" },
-      h("span", { class: "ld-feature-icon", "aria-hidden": "true" }, icon(iconName, { size: 28 })),
-      h("h3", { class: "ld-feature-title" }, title),
-      h("p", { class: "ld-feature-body" }, body));
-  }
-
-  function ldPrivacyItem(iconName, title, body) {
-    return h("li", { class: "ld-private-item" },
-      h("span", { class: "ld-private-icon", "aria-hidden": "true" }, icon(iconName, { size: 24 })),
-      h("div", null, h("h3", { class: "ld-private-title" }, title), h("p", { class: "ld-private-body" }, body)));
   }
 
   function googleSyncConfigured() {
@@ -707,9 +711,11 @@
       if (el) el.textContent = text;
     };
     setText(".ld-eyebrow", t("ld.eyebrow"));
+    setText(".ld-title", t("ld.title"));
     setText(".ld-lead", t("ld.lead"));
     setText(".ld-assure", t("ld.assure"));
     setText(".ld-how-link", t("ld.how"));
+    setText(".ld-hero-caption", t("ld.board"));
     const cta = container.querySelector("#landing-start-btn");
     if (cta) {
       clear(cta);
@@ -732,31 +738,18 @@
       h("ol", { class: "ld-step-list" },
         ldStep(1, visual1, t("ld.step1.title"), t("ld.step1.body")),
         ldStep(2, visual2, t("ld.step2.title"), t("ld.step2.body")),
-        ldStep(3, visual3, t("ld.step3.title"), t("ld.step3.body"))));
+        ldStep(3, visual3, t("ld.step3.title"), t("ld.step3.body"))),
+      h("p", { class: "ld-sources" }, t("ld.sources")));
 
-    const sources = h("section", { class: "ld-section ld-sources", "aria-labelledby": "ld-sources-title" },
-      h("div", { class: "ld-section-head" },
-        h("h2", { class: "ld-h2", id: "ld-sources-title" }, t("ld.source.title"))),
-      h("div", { class: "ld-feature-grid" },
-        ldFeature("download", t("ld.own.title"), t("ld.own.body")),
-        ldFeature("columns", t("ld.classic.title"), t("ld.classic.body"))));
-
-    const privateItems = [
-      ldPrivacyItem("user", t("ld.private.a.title"), t("ld.private.a.body")),
-      ldPrivacyItem("lock", t("ld.private.b.title"), t("ld.private.b.body")),
-      googleSyncConfigured()
-        ? ldPrivacyItem("cloud", t("ld.private.c.title"), t("ld.private.c.body"))
-        : ldPrivacyItem("shield", t("ld.private.d.title"), t("ld.private.d.body")),
-    ];
+    const siteUrl = (L().config && L().config.publicUrl) || "";
+    const newTabLink = (file, label) => h("a", { href: `${siteUrl}${file}`, target: "_blank", rel: "noopener" }, label, h("span", { class: "sr-only" }, ` ${t("ld.footer.newTab")}`));
     const privacy = h("section", { class: "ld-section ld-private", "aria-labelledby": "ld-private-title" },
-      h("div", { class: "ld-private-panel" },
-        h("div", { class: "ld-section-head" },
-          h("h2", { class: "ld-h2", id: "ld-private-title" }, t("ld.private.title"))),
-        h("ul", { class: "ld-private-list" }, privateItems)));
+      h("h2", { class: "ld-h2", id: "ld-private-title" }, t("ld.private.title")),
+      h("p", { class: "ld-private-body" }, googleSyncConfigured() ? `${t("ld.private.body")} ${t("ld.private.sync")}` : t("ld.private.body")),
+      h("p", { class: "ld-private-link" }, newTabLink("privacy.html", t("ld.private.link"))));
 
     const finalCta = h("section", { class: "ld-section ld-final", "aria-labelledby": "ld-final-title" },
       h("h2", { class: "ld-h2", id: "ld-final-title" }, t("ld.final.title")),
-      h("p", { class: "ld-final-body" }, t("ld.final.body")),
       h("button", { type: "button", class: "btn btn-primary btn-lg ld-cta", onclick: clickStart }, h("span", { class: "btn-label" }, t("ld.cta")), icon("arrow-right", { size: 22 })));
 
     const footer = h("footer", { class: "ld-footer" },
@@ -769,11 +762,16 @@
           h("li", null, t("ld.footer.license")),
           h("li", null, t("ld.footer.engine")),
           h("li", null, t("ld.footer.independent")),
-          [["privacy.html", "ld.footer.privacy"], ["THIRD_PARTY_NOTICES.md", "ld.footer.notices"]].map(([file, key]) => h("li", null,
-            h("a", { href: `${(L().config && L().config.publicUrl) || ""}${file}`, target: "_blank", rel: "noopener" }, t(key), h("span", { class: "sr-only" }, ` ${t("ld.footer.newTab")}`))))),
+          [["privacy.html", "ld.footer.privacy"], ["THIRD_PARTY_NOTICES.md", "ld.footer.notices"]].map(([file, key]) => h("li", null, newTabLink(file, t(key))))),
         h("div", { class: "ld-footer-lang" }, h("span", { class: "ld-footer-lang-label" }, t("ld.footer.language")), footerLanguageSwitch())));
 
-    [steps, sources, privacy, finalCta, footer].forEach((node) => body.appendChild(node));
+    [steps, finalCta, privacy, footer].forEach((node) => body.appendChild(node));
+  }
+
+  function startFromLanding() {
+    const game = gameApi();
+    const router = L().router;
+    if (router && router.current() === "home" && !(game && game.isActive())) startHero();
   }
 
   function renderLanding() {
@@ -800,6 +798,10 @@
       landingState.body = body;
       const howLink = container.querySelector(".ld-how-link");
       if (howLink) howLink.addEventListener("click", scrollToHow);
+      // app.js marks the landing as seen and goes home on this same click; the first position opens right after. When it
+      // cannot be loaded, home stays and says so.
+      const startBtn = container.querySelector("#landing-start-btn");
+      if (startBtn) startBtn.addEventListener("click", () => root.setTimeout(startFromLanding, 0));
       renderLanding();
       on("language:changed", renderLanding, landingState.offs);
     },
@@ -822,7 +824,7 @@
     container: null,
     offs: [],
     visible: false,
-    daily: { status: "idle", position: null, key: null, promise: null },
+    daily: { status: "idle", position: null, first: null, key: null, promise: null },
     factId: null,
     factSeen: [],
     duelOpen: false,
@@ -834,13 +836,9 @@
 
   // ----- Hero -----
 
-  function heroSubline(data) {
-    const stats = data.stats;
-    const total = stats ? stats.totalPositions : 0;
-    const streak = stats && stats.streak ? stats.streak : null;
-    if (streak && streak.atRisk && streak.current > 0) return tCount("home.sub.risk", streak.current);
-    if (data.counts.due > 0) return tCount("home.sub.due", data.counts.due);
-    return t("home.sub.default");
+  function riskLine(data) {
+    const streak = data.stats && data.stats.streak ? data.stats.streak : null;
+    return streak && streak.atRisk && streak.current > 0 ? tCount("home.sub.risk", streak.current) : "";
   }
 
   function levelLine(data) {
@@ -890,6 +888,7 @@
     if (!total) return null;
     const level = levelLine(data);
     const streak = stats.streak ? stats.streak.current : 0;
+    const risk = riskLine(data);
     const accuracy = stats.overallAccuracy !== null && stats.overallAccuracy !== undefined ? Math.round(stats.overallAccuracy) : null;
     return h("section", { class: "home-status", "aria-labelledby": "home-status-title" },
       h("h2", { class: "home-h2", id: "home-status-title" }, t("home.tile.progress.title")),
@@ -899,7 +898,7 @@
           level.title ? ui.levelBadge(stats.level) : null),
         ui.progress(level.progress, { size: "lg" }),
         h("p", { class: "home-level-text" }, level.text),
-        h("p", { class: "home-level-text" }, heroSubline(data))),
+        risk ? h("p", { class: "home-level-text" }, risk) : null),
       h("div", { class: "home-stats" },
         ui.stat({
           label: t("home.stat.streak"),
@@ -912,7 +911,49 @@
         accuracy !== null ? ui.stat({ label: t("home.stat.accuracy"), value: `${accuracy}%`, hint: t("home.stat.accuracy.hint"), icon: "chart" }) : null));
   }
 
-  // ----- Daily challenge -----
+  // ----- The main action: the first position, today's challenge, the review or the classics -----
+
+  // Easy positions with one clear idea (take the piece that was left there), for someone who has not played yet.
+  const FIRST_POSITIONS = [["kasparov-topalov-1999", 74], ["lasker-bauer-1889", 66], ["tal-larsen-1965", 50]];
+  const REVIEW_SIZE = 10;
+
+  function firstPosition(dateKey) {
+    const [gameId, ply] = FIRST_POSITIONS[Number(dateKey.slice(-2)) % FIRST_POSITIONS.length];
+    return L().Classics.positions(gameId).find((position) => position.classic.ply === ply) || null;
+  }
+
+  function heroKind(data) {
+    if (data.dailyStatus && data.dailyStatus.done) return data.counts.due > 0 ? "review" : "done";
+    return data.stats && data.stats.totalPositions > 0 ? "daily" : "first";
+  }
+
+  async function startFirst() {
+    await loadDaily(false);
+    const position = homeState.daily.first;
+    if (!position) {
+      toast(t("home.daily.error"), "error");
+      return false;
+    }
+    return startSession({ kind: "classic", title: t("home.first.title"), positions: [position] });
+  }
+
+  // The most overdue positions first, as the notebook does. The notebook builds the positions; without it, its screen opens.
+  function startReview() {
+    const Profile = L().Profile;
+    const notebook = L().Screens && L().Screens.notebook;
+    const build = notebook && notebook.helpers && notebook.helpers.positionFromCard;
+    if (!build) return go("notebook");
+    const cards = Profile.notebook.due(undefined, REVIEW_SIZE);
+    if (!cards.length) return go("notebook");
+    return startSession({ kind: "review", title: t("notebook.session.review"), mode: "solo", positions: cards.map((card) => build(card, { chess: L().chess })) });
+  }
+
+  function startHero() {
+    const kind = heroKind(readProfileData());
+    if (kind === "review") return startReview();
+    if (kind === "done") return go("classics");
+    return kind === "first" ? startFirst() : startDaily();
+  }
 
   function dailyKeyNow() {
     return localDateKey();
@@ -939,11 +980,13 @@
         const position = Classics.daily(key);
         if (!position) throw new Error("no daily position");
         state.position = position;
+        state.first = firstPosition(key) || position;
         state.status = "ready";
       } catch (error) {
         logError("[Ludus.home] the daily challenge could not be loaded", error);
         state.status = "error";
         state.position = null;
+        state.first = null;
       }
       state.promise = null;
       renderDailySlot();
@@ -977,12 +1020,55 @@
     return run();
   }
 
+  // Title, board, text and the one red button. The board starts the same thing as the button; it is a shortcut for the
+  // finger and the mouse, so the keyboard and the screen reader meet the action once.
+  function heroSection({ kind, title, board, body, notes, button }) {
+    return h("section", { class: `home-daily is-${kind}`, "aria-labelledby": "home-daily-title" },
+      h("h2", { class: "home-daily-title", id: "home-daily-title" }, title),
+      board ? h("div", { class: "home-daily-visual", onclick: () => { startHero(); } }, board) : null,
+      h("div", { class: "home-daily-main" },
+        h("p", { class: "home-daily-body" }, body),
+        notes.length ? h("ul", { class: "home-daily-notes" }, notes.map(([iconName, line, tone]) => h("li", { class: `home-daily-note${tone ? ` is-${tone}` : ""}` }, icon(iconName, { size: 16 }), line))) : null,
+        h("div", { class: "home-daily-actions" },
+          h("button", { type: "button", class: "btn btn-primary btn-lg", "data-fkey": button.key, onclick: () => { startHero(); } }, icon(button.icon, { size: 20 }), h("span", { class: "btn-label" }, button.label)))));
+  }
+
+  function heroBoard(fen, label) {
+    return L().ui.miniBoard(fen, { size: 200, orientation: sideOfFen(fen), label });
+  }
+
   function renderDaily(data) {
     const ui = L().ui;
     const state = homeState.daily;
     const status = data.dailyStatus;
-    const done = Boolean(status && status.done);
+    const kind = heroKind(data);
     const streakN = status ? status.streak : 0;
+    const known = Boolean(status) && status.accuracy !== null && status.accuracy !== undefined;
+
+    if (kind === "review") {
+      const due = data.counts.due;
+      const size = Math.min(due, REVIEW_SIZE);
+      const [card] = L().Profile.notebook.due(undefined, 1);
+      const line = known ? t("home.daily.line", { accuracy: Math.round(status.accuracy) }) : t("home.daily.line.noAccuracy");
+      return heroSection({
+        kind,
+        title: tCount("home.review.title", due),
+        board: card ? heroBoard(card.fen, t("home.review.board")) : null,
+        body: card ? t("home.review.first", { side: t(`ui.side.${sideOfFen(card.fen)}`) }) : "",
+        notes: [["check", streakN > 0 ? `${line} · ${tCount("home.daily.line.streak", streakN)}` : line]],
+        button: { key: "review-start", icon: "play", label: tCount("home.review.start", size) },
+      });
+    }
+    if (kind === "done") {
+      return heroSection({
+        kind,
+        title: t("home.daily.title.done"),
+        board: null,
+        body: t("home.daily.body.done", { accuracy: known ? Math.round(status.accuracy) : "—" }),
+        notes: streakN > 0 ? [["flame", tCount("home.daily.streak", streakN)]] : [],
+        button: { key: "daily-more", icon: "columns", label: t("home.daily.more") },
+      });
+    }
 
     if (state.status === "loading" || state.status === "idle") {
       return h("section", { class: "home-daily", "aria-busy": "true", "aria-label": t("home.daily.loading") },
@@ -996,37 +1082,25 @@
           h("button", { type: "button", class: "btn btn-secondary", "data-fkey": "daily-retry", onclick: () => loadDaily(true) }, icon("refresh", { size: 18 }), h("span", { class: "btn-label" }, t("home.retry")))));
     }
 
-    const position = state.position;
-    const side = sideOfFen(position.fen);
+    const first = kind === "first";
+    const position = first ? state.first : state.position;
     const meta = position.meta || {};
     const Classics = L().Classics;
-    const nameOf = (raw) => (Classics && typeof Classics.displayName === "function" ? Classics.displayName(raw, lang()) : raw);
-    const players = String(meta.players || "").split(" vs ").map((name) => nameOf(name.trim())).join(" – ");
-    const board = ui.miniBoard(position.fen, {
-      size: 200,
-      orientation: side,
-      label: t("home.daily.board"),
-    });
-    const streakText = streakN > 0 ? (streakN === 1 ? t("home.daily.streak.one") : t("home.daily.streak", { n: streakN })) : "";
-    const atRisk = Boolean(status && status.atRisk);
-    const body = done
-      ? t("home.daily.body.done", { accuracy: status.accuracy === null || status.accuracy === undefined ? "—" : Math.round(status.accuracy) })
-      : t("home.daily.source", { game: [players, meta.year].filter(Boolean).join(", "), n: meta.moveNumber });
+    const players = String(meta.players || "").split(" vs ").map((name) => Classics.displayName(name.trim(), lang())).join(" – ");
     const notes = [];
-    if (streakText) notes.push(h("li", { class: "home-daily-note" }, icon("flame", { size: 16 }), streakText));
-    if (!done && atRisk && streakN > 0) notes.push(h("li", { class: "home-daily-note is-risk" }, icon("alert", { size: 16 }), tCount("home.daily.risk", streakN)));
-
-    const actions = done
-      ? h("button", { type: "button", class: "btn btn-secondary", "data-fkey": "daily-more", onclick: () => go("classics") }, h("span", { class: "btn-label" }, t("home.daily.more")), icon("arrow-right", { size: 18 }))
-      : h("button", { type: "button", class: "btn btn-primary btn-lg", "data-fkey": "daily-play", onclick: () => { startDaily(); } }, icon("play", { size: 20 }), h("span", { class: "btn-label" }, t("home.first.play")));
-
-    return h("section", { class: `home-daily${done ? " is-done" : ""}`, "aria-labelledby": "home-daily-title" },
-      h("h2", { class: "home-daily-title", id: "home-daily-title" }, done ? t("home.daily.title.done") : t("home.daily.ask", { side: t(`ui.side.${side}`) })),
-      h("div", { class: "home-daily-visual" }, board),
-      h("div", { class: "home-daily-main" },
-        h("p", { class: "home-daily-body" }, body),
-        notes.length ? h("ul", { class: "home-daily-notes" }, notes) : null,
-        h("div", { class: "home-daily-actions" }, actions)));
+    if (streakN > 0) notes.push(status.atRisk ? ["alert", tCount("home.daily.risk", streakN), "risk"] : ["flame", tCount("home.daily.streak", streakN)]);
+    return heroSection({
+      kind,
+      title: t("home.daily.ask", { side: t(`ui.side.${sideOfFen(position.fen)}`) }),
+      board: heroBoard(position.fen, t(first ? "home.first.title" : "home.daily.board")),
+      body: t("home.daily.source", {
+        game: [players, meta.year].filter(Boolean).join(", "),
+        n: meta.moveNumber,
+        difficulty: Classics.difficultyLabel(position.classic.difficulty, lang()).toLowerCase(),
+      }),
+      notes,
+      button: { key: "daily-play", icon: "play", label: t(first ? "home.first.start" : "home.first.play") },
+    });
   }
 
   function renderDailySlot() {
@@ -1103,6 +1177,12 @@
         onClick: () => openDuelSetup(),
       }),
     ];
+    // What helps most goes first: the review while something is due; for someone new, what needs nothing from them.
+    const played = data.stats && data.stats.totalPositions > 0;
+    const order = due > 0
+      ? ["review", "own", "openings", "classics", "duel"]
+      : played ? ["own", "openings", "classics", "review", "duel"] : ["classics", "own", "openings", "duel", "review"];
+    cards.sort((a, b) => order.indexOf(a.getAttribute("data-mode")) - order.indexOf(b.getAttribute("data-mode")));
     return h("section", { class: "home-section", "aria-labelledby": "home-modes-title" },
       h("h2", { class: "home-h2", id: "home-modes-title" }, t("home.section.modes")),
       h("div", { class: "home-modes" }, cards));
@@ -1115,11 +1195,12 @@
       h("span", { class: "home-tile-body" }, body));
   }
 
-  function renderTiles() {
+  // Progress has its own tab: the row is for someone who already has numbers to see.
+  function renderTiles(data) {
     return h("section", { class: "home-section", "aria-labelledby": "home-more-title" },
       h("h2", { class: "home-h2", id: "home-more-title" }, t("home.section.more")),
       h("div", { class: "home-tiles" },
-        tile("progress", "chart", t("home.tile.progress.title"), t("home.tile.progress.body")),
+        data.stats && data.stats.totalPositions ? tile("progress", "chart", t("home.tile.progress.title"), t("home.tile.progress.body")) : null,
         tile("museum", "history", t("home.tile.museum.title"), t("home.tile.museum.body")),
         tile("settings", "settings", t("home.tile.settings.title"), t("home.tile.settings.body"))));
   }
@@ -1205,7 +1286,7 @@
       status: h("div", { class: "home-slot-status" }, renderStatus(data)),
       daily: h("div", { class: "home-slot-daily" }, renderDaily(data)),
       modes: h("div", { class: "home-slot-modes" }, renderModes(data)),
-      tiles: h("div", { class: "home-slot-tiles" }, renderTiles()),
+      tiles: h("div", { class: "home-slot-tiles" }, renderTiles(data)),
       fact: h("div", { class: "home-slot-fact" }, renderFact()),
     };
     homeState.slots = slots;
@@ -1296,6 +1377,18 @@
 
     // Source: three radio options; the game picker only shows for "one classic game".
     const gameSelect = h("select", { id: `${uid}-game`, class: "select", disabled: true }, h("option", { value: "" }, t("duel.preparing")));
+    // The button says how long the duel is, when that is known: a game may hold fewer positions than were asked for,
+    // and the person's own games are counted by the wizard that opens next.
+    let startLabelEl = null;
+    function startLabel() {
+      if (form.source === "own" || (form.source === "game" && !form.gameId)) return t("duel.start");
+      const n = form.source === "game" ? buildDuelPositions("game", form.count, form.gameId).length : form.count;
+      return n ? tCount("duel.start.count", n) : t("duel.start");
+    }
+    function syncStartLabel() {
+      if (startLabelEl) startLabelEl.textContent = startLabel();
+    }
+
     const gameField = h("div", { class: "field duel-game", hidden: true }, h("label", { for: `${uid}-game` }, t("duel.game")), gameSelect);
     const error = h("p", { class: "field-error", role: "alert", hidden: true });
     let gamesLoaded = false;
@@ -1333,12 +1426,14 @@
     gameSelect.addEventListener("change", () => {
       form.gameId = gameSelect.value;
       hideError();
+      syncStartLabel();
     });
 
     const sourceName = `${uid}-source`;
     function setSource(value) {
       form.source = value;
       hideError();
+      syncStartLabel();
       const showGame = value === "game";
       gameField.hidden = !showGame;
       if (showGame) {
@@ -1369,14 +1464,15 @@
           class: "duel-count-input",
           onchange: (event) => {
             form.count = n;
+            syncStartLabel();
             const parent = event && event.target && event.target.parentNode && event.target.parentNode.parentNode;
             if (parent && parent.children) Array.from(parent.children).forEach((label) => label.classList.toggle("is-selected", label === event.target.parentNode));
           },
         }),
         h("span", null, t("duel.count.option", { n }))))));
 
-    const players = h("fieldset", { class: "duel-fieldset" }, h("legend", { class: "duel-legend" }, t("duel.players")), h("div", { class: "duel-players" }, rows));
-    const body = h("div", { class: "duel-form" }, h("p", { class: "modal-text" }, t("duel.intro")), h("p", { class: "duel-fair" }, icon("info", { size: 16 }), h("span", null, t("duel.fair"))), players, sourceGroup, countGroup, error);
+    const players = h("div", { class: "duel-players" }, rows);
+    const body = h("div", { class: "duel-form" }, h("p", { class: "modal-text" }, t("duel.intro")), players, sourceGroup, countGroup, error);
 
     let handle = null;
     let starting = false;
@@ -1441,7 +1537,7 @@
       size: "md",
       body,
       actions: [
-        { label: t("duel.start"), kind: "primary", icon: "swords", onClick: () => { start(); return false; } },
+        { label: startLabel(), kind: "primary", icon: "swords", onClick: () => { start(); return false; } },
         { label: L().i18n.t("ui.cancel"), kind: "ghost", value: "cancel" },
       ],
       onClose: () => {
@@ -1451,6 +1547,7 @@
     if (handle.el && typeof handle.el.querySelector === "function") {
       const buttons = handle.el.querySelectorAll(".modal-actions .btn");
       startButtonEl = buttons && buttons[0] ? buttons[0] : null;
+      startLabelEl = startButtonEl ? startButtonEl.querySelector(".btn-label") : null;
     }
     return handle;
   }
@@ -1496,6 +1593,7 @@
     },
     render,
     startDaily,
+    startHero,
     openDuelSetup,
     // Pure helpers (also used by the tests).
     helpers: { localDateKey, greetingPart, resolveDuelPlayers, buildDuelPositions, normalizeCount, DUEL_COUNTS, tCount, quotedText },
@@ -1517,6 +1615,9 @@
     buildDuelPositions,
     normalizeCount,
     DUEL_COUNTS: DUEL_COUNTS.slice(),
+    EXAMPLE,
+    FIRST_POSITIONS,
+    exampleScore,
     TEXT,
     _state: { home: homeState, landing: landingState },
   };

@@ -39,7 +39,7 @@ Operational requirement: when replacing these files, update `vendor/SHA256SUMS` 
 
 - **Licence elected for this project (recorded 2026-09-30): the GNU General Public License, version 2 or (at our option) any later version (GPLv2+), used here under GPL version 3 or later (GPL-3.0-or-later).** That is the licence of this project (`LICENSE`) and of its Stockfish component, and the "or later" clause of the GPLv2+ option is what allows it. The other options (GFDL, CC BY-SA 3.0, BSD) are not relied on, so no CC-style credit line is *required* for them; the credit below is given anyway.
 - Notices reproduced (GPL: copyright notice, no-warranty notice, pointer to the licence): `assets/pieces/cburnett/NOTICE.txt` ships next to the SVGs (the `assets/` directory is deployed as a whole, so it is published with them), and the licence text is `LICENSE` at the root of the site and of the repository.
-- Credit shown in the app (Account > About, the landing footer): "Chess pieces: Colin M.L. Burnett (Cburnett), GPL v2 or later, via Wikimedia Commons".
+- Credit shown in the app (Profiles and data > About, the landing footer): "Chess pieces: Colin M.L. Burnett (Cburnett), GPL v2 or later, via Wikimedia Commons".
 - The files here are the unmodified SVGs, so they are their own corresponding source. Checksums of the twelve files are not tracked: the set is identified by author, path and the canonical 45x45 viewBox (see "Confidence" above).
 
 Operational requirement: keep these files in the third-party inventory, keep `NOTICE.txt` next to them, and record here any change of licence election.

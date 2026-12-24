@@ -243,7 +243,7 @@ async function goTo(journey, id) {
     await page.locator(".sh-pop-account:visible").click();
   } else {
     await page.locator("button.sh-more:visible").click();
-    await page.locator(".modal .sh-more-item").nth(["museum", "settings", "account"].indexOf(id)).click();
+    await page.locator(".modal .sh-more-item").nth(["school", "museum", "settings", "account"].indexOf(id)).click();
   }
   await waitForScreen(page, id);
 }
@@ -337,8 +337,10 @@ async function journeyFlow(browser, vp, lang) {
     await stage(journey, "landing", { screen: "landing", full: true });
 
     // ----- 2. home -----
-    say(journey, "2 home: the start button leads to the hub");
+    say(journey, "2 home: the start button opens a position; leaving it leads to the hub");
     await page.locator("#landing-start-btn").click();
+    await page.waitForFunction(() => Ludus.router.current() === "game");
+    await page.evaluate(() => Ludus.game.abort());
     await waitForScreen(page, "home");
     await page.locator("#screen-home .home-mode").first().waitFor({ state: "visible" });
     await checkTitle(journey, "home", "landing");
@@ -498,16 +500,25 @@ async function journeyFlow(browser, vp, lang) {
     // ----- 8. settings -----
     say(journey, "8 settings: board theme and untimed clock reach the next session");
     await goTo(journey, "settings");
-    await page.waitForSelector("[data-path=\"board.theme\"]", { timeout: 10000 });
+    await page.waitForSelector("[data-path=\"board.theme\"]", { state: "attached", timeout: 10000 });
     await checkTitle(journey, "settings", "progress");
-    await clickTile(page, "board.theme", "ocean");
-    await clickTile(page, "clock.mode", "untimed");
+    for (const id of ["board", "play"]) {
+      const fold = page.locator(`[data-fold="${id}"]`);
+      if (await fold.isVisible()) await fold.click();
+      await clickTile(page, id === "board" ? "board.theme" : "clock.mode", id === "board" ? "ocean" : "untimed");
+    }
     assert.strictEqual(await page.locator("html").getAttribute("data-board-theme"), "ocean");
     assert.strictEqual(await evalIn(page, () => Ludus.Settings.get("clock.mode")), "untimed");
     await stage(journey, "settings", { screen: "settings", full: true });
     await goTo(journey, "classics");
     await page.waitForSelector(".classics-grid .classics-item", { timeout: 10000 });
-    await page.locator(`.classics-item[data-game="${GAME}"] .classics-card-train`).click();
+    const cardTrain = page.locator(`.classics-item[data-game="${GAME}"] .classics-card-train`);
+    if (await cardTrain.isVisible()) await cardTrain.click();
+    else {
+      // Phones: the row opens the game, which holds the training button.
+      await page.locator(`.classics-item[data-game="${GAME}"] a, .classics-item[data-game="${GAME}"] button`).first().click();
+      await page.locator('[data-fkey="train-start"]').first().click();
+    }
     await waitForScreen(page, "game");
     await waitPhase(page, "thinking");
     await page.waitForSelector("#board .bd-piece");

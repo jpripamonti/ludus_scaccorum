@@ -896,7 +896,7 @@ async function landscapeScenario(browser) {
         await page.waitForTimeout(700);
         const done = await geometry(page);
         check(`${label} result`, done, w, h, board);
-        assert.ok(done.buttons.some((button) => button.id === "reveal-best-btn"), `${label}: the result dock offers the best move`);
+        assert.ok(done.buttons.some((button) => button.id === "result-analysis-btn"), `${label}: the result dock offers the board to explore`);
         assert.ok(Math.abs(done.board.width - thinking.board.width) < 1 && Math.abs(done.dock.left - thinking.dock.left) < 1, `${label}: the result moved the board or the dock`);
         // The end of the notes (engine lines, pills) must not scroll sideways in the narrowest panel.
         await page.evaluate(() => { document.querySelector("#coach-scroll").scrollTop = 99999; });

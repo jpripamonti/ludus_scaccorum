@@ -6,10 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#1d3fd0" />
   <meta name="color-scheme" content="light" />
-  <meta name="description" content="Entrenador de ajedrez gratuito y sin registro obligatorio: aprendé de tus errores y de partidas clásicas, y ganá más puntos cuanto más cerca juegues de la mejor jugada del motor." />
+  <meta name="description" content="Entrenador de ajedrez gratuito y sin registro: aprendé de tus errores y de partidas clásicas, y ganá más puntos cuanto más cerca juegues de la mejor jugada del motor." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Black Pawn" />
-  <meta name="ludus-version" content="d037d96f6d76" />
+  <meta name="ludus-version" content="1a7f0661f7a2" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
   <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg" />
@@ -23,20 +23,20 @@
   <!-- Boot guards (js/boot.js): a tiny synchronous same-origin script that runs before the first paint. It marks
        returning visitors (no landing flash), hides the app when it is framed and shows a notice on browsers too old
        for the app; it is the only script that is not at the end of <body>. -->
-  <script src="js/boot.js?v=d037d96f6d76"></script>
-  <link rel="stylesheet" href="styles.css?v=d037d96f6d76" />
-  <link rel="stylesheet" href="css/system.css?v=d037d96f6d76" />
-  <link rel="stylesheet" href="css/shell.css?v=d037d96f6d76" />
-  <link rel="stylesheet" href="css/board.css?v=d037d96f6d76" />
-  <link rel="stylesheet" href="css/coach.css?v=d037d96f6d76" />
-  <link rel="stylesheet" href="css/home.css?v=d037d96f6d76" />
-  <link rel="stylesheet" href="css/classics.css?v=d037d96f6d76" />
-  <link rel="stylesheet" href="css/notebook.css?v=d037d96f6d76" />
-  <link rel="stylesheet" href="css/progress.css?v=d037d96f6d76" />
-  <link rel="stylesheet" href="css/museum.css?v=d037d96f6d76" />
-  <link rel="stylesheet" href="css/settings.css?v=d037d96f6d76" />
-  <link rel="stylesheet" href="css/account.css?v=d037d96f6d76" />
-  <link rel="stylesheet" href="css/openings.css?v=d037d96f6d76" />
+  <script src="js/boot.js?v=1a7f0661f7a2"></script>
+  <link rel="stylesheet" href="styles.css?v=1a7f0661f7a2" />
+  <link rel="stylesheet" href="css/system.css?v=1a7f0661f7a2" />
+  <link rel="stylesheet" href="css/shell.css?v=1a7f0661f7a2" />
+  <link rel="stylesheet" href="css/board.css?v=1a7f0661f7a2" />
+  <link rel="stylesheet" href="css/coach.css?v=1a7f0661f7a2" />
+  <link rel="stylesheet" href="css/home.css?v=1a7f0661f7a2" />
+  <link rel="stylesheet" href="css/classics.css?v=1a7f0661f7a2" />
+  <link rel="stylesheet" href="css/notebook.css?v=1a7f0661f7a2" />
+  <link rel="stylesheet" href="css/progress.css?v=1a7f0661f7a2" />
+  <link rel="stylesheet" href="css/museum.css?v=1a7f0661f7a2" />
+  <link rel="stylesheet" href="css/settings.css?v=1a7f0661f7a2" />
+  <link rel="stylesheet" href="css/account.css?v=1a7f0661f7a2" />
+  <link rel="stylesheet" href="css/openings.css?v=1a7f0661f7a2" />
 </head>
 
 <body class="mode-citizen">
@@ -76,23 +76,30 @@
     <section class="ld-hero">
       <div class="ld-hero-inner">
         <p class="ld-eyebrow">Entrenador de ajedrez</p>
-        <h1 class="ld-title" id="ld-title">Black Pawn</h1>
-        <p class="ld-lead">Aprendé ajedrez de tus errores y de las partidas clásicas: cuanto más cerca juegues de la mejor jugada, más puntos ganás.</p>
+        <h1 class="ld-title" id="ld-title">Encontrá la mejor jugada</h1>
+        <p class="ld-lead">Aprendé ajedrez de tus errores y de partidas clásicas. Cuanto más cerca de la mejor jugada, más puntos.</p>
         <div class="ld-actions">
           <button id="landing-start-btn" type="button" class="btn btn-primary btn-lg ld-cta"><span class="btn-label">Empezar a entrenar</span></button>
           <a class="btn btn-ghost btn-lg ld-how-link" href="#ld-how">Cómo funciona</a>
         </div>
-        <p class="ld-assure">Sin registro obligatorio. Tus datos quedan en tu dispositivo.</p>
+        <p class="ld-assure">Gratis y sin registro. Tu progreso queda en tu dispositivo.</p>
       </div>
-      <img class="ld-hero-board" src="assets/landing/board.svg" alt="" width="640" height="640" loading="lazy" decoding="async" />
+      <figure class="ld-hero-figure">
+        <img class="ld-hero-board" src="assets/landing/board.svg" alt="" width="640" height="640" loading="lazy" decoding="async" />
+        <figcaption class="ld-hero-caption">Paul Morphy, París 1858: entregó la dama y dio mate en la jugada siguiente.</figcaption>
+      </figure>
     </section>
   </main>
 
   <div class="app" id="app-main" tabindex="-1">
     <!-- role="main" like the other screens: only the visible one is exposed, so the page always has one main landmark. -->
     <section class="panel hidden" id="setup-panel" role="main">
-      <div id="setup-wizard" class="setup-wizard">
+      <div id="setup-wizard" class="wizard-page">
         <header class="wizard-header">
+          <button id="source-back-btn" type="button" class="btn btn-ghost btn-sm wizard-back">
+            <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+            <span class="btn-label" data-i18n="buttons.backHome">Volver al inicio</span>
+          </button>
           <!-- The page's only top heading: level 1 for the outline, still an h2 element so the wizard styles and app.js keep finding it. -->
           <h2 role="heading" aria-level="1" data-i18n="wizard.heading">Armemos tu sesión en 3 pasos</h2>
           <p id="wizard-step-indicator" class="wizard-step-indicator" role="status" aria-live="polite">Paso 1 de 3</p>
@@ -105,20 +112,23 @@
           <div class="wizard-steps">
             <section id="wizard-step-1" class="wizard-step is-active" aria-labelledby="wizard-step-1-title">
               <h2 id="wizard-step-1-title" class="wizard-question" data-i18n="wizard.step1.question">¿Cómo querés jugar?</h2>
-              <div id="wizard-mode-group" class="wizard-card-grid" role="radiogroup" data-i18n-aria-label="wizard.step1.ariaLabel" aria-label="Modo de juego">
-                <button id="wizard-mode-solo" type="button" class="wizard-choice-card" role="radio" data-i18n="wizard.step1.solo">Jugar solo/a</button>
-                <button id="wizard-mode-duel" type="button" class="wizard-choice-card" role="radio">
-                  <span data-i18n="wizard.step1.duel">Jugar contra alguien</span>
-                  <span class="wizard-choice-hint" data-i18n="wizard.step1.duelHint">Se turnan en este mismo dispositivo</span>
+              <div id="wizard-mode-group" class="wizard-options" role="radiogroup" data-i18n-aria-label="wizard.step1.ariaLabel" aria-label="Modo de juego">
+                <button id="wizard-mode-solo" type="button" class="wizard-option" role="radio" data-i18n="wizard.step1.solo">Por mi cuenta</button>
+                <button id="wizard-mode-duel" type="button" class="wizard-option" role="radio">
+                  <span data-i18n="wizard.step1.duel">Contra alguien</span>
+                  <span class="wizard-option-hint" data-i18n="wizard.step1.duelHint">Se turnan en este mismo dispositivo</span>
                 </button>
               </div>
-              <div id="duel-config" class="wizard-inline-form hidden">
-                <p class="wizard-help" data-i18n="wizard.step1.duelExplainer">Van a compartir este dispositivo: cada uno juega su turno y comparan el
-                  puntaje al final.</p>
-                <label for="duel-player-a" data-i18n="wizard.step1.player1Label">Nombre del participante 1</label>
-                <input id="duel-player-a" type="text" value="Participante 1" maxlength="24" autocomplete="off" data-player-default="0" />
-                <label for="duel-player-b" data-i18n="wizard.step1.player2Label">Nombre del participante 2</label>
-                <input id="duel-player-b" type="text" value="Participante 2" maxlength="24" autocomplete="off" data-player-default="1" />
+              <div id="duel-config" class="wizard-names hidden">
+                <p class="wizard-help" data-i18n="wizard.step1.duelExplainer">Cada quien juega su turno y al final comparan el puntaje.</p>
+                <div class="field">
+                  <label for="duel-player-a" data-i18n="wizard.step1.player1Label">Nombre del participante 1</label>
+                  <input id="duel-player-a" class="input" type="text" value="Participante 1" maxlength="24" autocomplete="off" data-player-default="0" />
+                </div>
+                <div class="field">
+                  <label for="duel-player-b" data-i18n="wizard.step1.player2Label">Nombre del participante 2</label>
+                  <input id="duel-player-b" class="input" type="text" value="Participante 2" maxlength="24" autocomplete="off" data-player-default="1" />
+                </div>
               </div>
               <p id="wizard-step-error" class="wizard-error hidden" aria-live="polite"></p>
             </section>
@@ -132,18 +142,20 @@
                 <p data-i18n="wizard.step2.howItWorksBody">Buscamos tus partidas recientes de ritmo lento (clásico y rápido). Si no alcanzan, sumamos
                   partidas de blitz. Descargamos solo hasta juntar las posiciones que pediste.</p>
               </details>
-              <div id="wizard-platform-group" class="wizard-card-grid" role="radiogroup" data-i18n-aria-label="wizard.step2.platformAriaLabel" aria-label="Plataforma">
-                <button id="wizard-provider-lichess" type="button" class="wizard-choice-card" role="radio" data-i18n="wizard.step2.lichess">Lichess</button>
-                <button id="wizard-provider-chesscom" type="button" class="wizard-choice-card" role="radio" data-i18n="wizard.step2.chesscom">Chess.com</button>
+              <div id="wizard-platform-group" class="segmented wizard-seg" role="radiogroup" data-i18n-aria-label="wizard.step2.platformAriaLabel" aria-label="Plataforma">
+                <button id="wizard-provider-lichess" type="button" role="radio" data-i18n="wizard.step2.lichess">Lichess</button>
+                <button id="wizard-provider-chesscom" type="button" role="radio" data-i18n="wizard.step2.chesscom">Chess.com</button>
               </div>
-              <label for="online-user-input" data-i18n="wizard.step2.usernameLabel">Nombre de usuario</label>
-              <input id="online-user-input" type="text" placeholder="Ej: MagnusCarlsen" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" aria-describedby="online-status" />
-              <p id="online-status" class="wizard-status" aria-live="polite" data-i18n="wizard.step2.enterUsername">Ingresá tu usuario para continuar.</p>
+              <div class="field">
+                <label for="online-user-input" data-i18n="wizard.step2.usernameLabel">Nombre de usuario</label>
+                <input id="online-user-input" class="input" type="text" placeholder="Ej: MagnusCarlsen" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" aria-describedby="online-status" />
+                <p id="online-status" class="field-hint" aria-live="polite" data-i18n="wizard.step2.enterUsername">Ingresá tu usuario para continuar.</p>
+              </div>
               <p id="wizard-source-error" class="wizard-error hidden" aria-live="polite"></p>
               <div id="wizard-source-cta" class="wizard-inline-actions hidden">
-                <button id="wizard-retry-download-btn" type="button" class="wizard-secondary-btn hidden" data-i18n="download.retry">Probar de nuevo</button>
-                <button id="wizard-retry-user-btn" type="button" class="wizard-secondary-btn" data-i18n="buttons.retryUser">Probar otro usuario</button>
-                <button id="wizard-switch-platform-btn" type="button" class="wizard-secondary-btn" data-i18n="buttons.switchPlatform">Cambiar
+                <button id="wizard-retry-download-btn" type="button" class="btn btn-secondary hidden" data-i18n="download.retry">Probar de nuevo</button>
+                <button id="wizard-retry-user-btn" type="button" class="btn btn-secondary" data-i18n="buttons.retryUser">Probar otro usuario</button>
+                <button id="wizard-switch-platform-btn" type="button" class="btn btn-secondary" data-i18n="buttons.switchPlatform">Cambiar
                   plataforma</button>
               </div>
               <button id="wizard-clear-cache-btn" type="button" class="wizard-text-btn" data-i18n="wizard.step2.clearCache">Borrar datos guardados de partidas</button>
@@ -152,31 +164,32 @@
 
             <section id="wizard-step-3" class="wizard-step hidden" aria-labelledby="wizard-step-3-title">
               <h2 id="wizard-step-3-title" class="wizard-question" data-i18n="wizard.step3.question">¿Cuántas posiciones querés jugar hoy?</h2>
-              <div class="wizard-step-group">
-                <div class="wizard-size-grid" role="radiogroup" data-i18n-aria-label="wizard.step3.ariaLabel" aria-label="Cantidad de posiciones">
-                  <button type="button" class="wizard-size-chip" role="radio" data-size="5" data-i18n="wizard.step3.positions5">5 posiciones</button>
-                  <button type="button" class="wizard-size-chip" role="radio" data-size="10" data-i18n="wizard.step3.positions10">10 posiciones</button>
-                  <button type="button" class="wizard-size-chip" role="radio" data-size="20" data-i18n="wizard.step3.positions20">20 posiciones</button>
-                </div>
-                <label for="session-size" data-i18n="wizard.step3.customCount">Personalizado (1 a 200)</label>
-                <input id="session-size" type="number" min="1" max="200" value="10" />
+              <div class="segmented wizard-seg" role="radiogroup" aria-labelledby="wizard-step-3-title">
+                <button type="button" role="radio" data-size="5">5</button>
+                <button type="button" role="radio" data-size="10">10</button>
+                <button type="button" role="radio" data-size="20">20</button>
+                <button type="button" role="radio" data-size="custom" data-i18n="wizard.step3.other">Otro</button>
+              </div>
+              <div id="wizard-size-custom" class="field wizard-custom hidden">
+                <label for="session-size" data-i18n="wizard.step3.customCount">Cantidad (1 a 200)</label>
+                <input id="session-size" class="input" type="number" inputmode="numeric" min="1" max="200" value="10" />
               </div>
 
-              <div class="wizard-step-group">
-                <p class="wizard-group-label" data-i18n="wizard.step3.timerLabel">Tiempo por ronda</p>
-                <div class="wizard-size-grid wizard-timer-grid" role="radiogroup" data-i18n-aria-label="wizard.step3.timerAriaLabel" aria-label="Tiempo por ronda">
-                  <button type="button" class="wizard-size-chip wizard-timer-chip" role="radio" data-seconds="90">90s</button>
-                  <button type="button" class="wizard-size-chip wizard-timer-chip" role="radio" data-seconds="180">180s</button>
-                  <button type="button" class="wizard-size-chip wizard-timer-chip" role="radio" data-seconds="360">360s</button>
-                  <button type="button" class="wizard-size-chip wizard-timer-chip" role="radio" data-seconds="0" data-i18n="wizard.step3.noLimit">Sin tiempo</button>
-                </div>
-                <label for="turn-time-seconds" data-i18n="wizard.step3.timerCustom">Personalizado (5 a 360 segundos)</label>
-                <input id="turn-time-seconds" type="number" min="5" max="360" value="90" aria-describedby="wizard-clock-note" />
-                <p id="wizard-clock-note" class="wizard-status" data-i18n="wizard.step3.clockNote">Este tiempo vale solo para esta sesión. Tu reloj de siempre se cambia en Ajustes.</p>
+              <h2 id="wizard-time-title" class="wizard-question" data-i18n="wizard.step3.timerQuestion">¿Cuánto tiempo por posición?</h2>
+              <div class="segmented wizard-seg" role="radiogroup" aria-labelledby="wizard-time-title" aria-describedby="wizard-clock-note">
+                <button type="button" role="radio" data-seconds="90">1:30</button>
+                <button type="button" role="radio" data-seconds="180">3 min</button>
+                <button type="button" role="radio" data-seconds="360">6 min</button>
+                <button type="button" role="radio" data-seconds="0" data-i18n="wizard.step3.noLimit">Sin reloj</button>
+                <button type="button" role="radio" data-seconds="custom" data-i18n="wizard.step3.other">Otro</button>
               </div>
+              <div id="wizard-time-custom" class="field wizard-custom hidden">
+                <label for="turn-time-seconds" data-i18n="wizard.step3.timerCustom">Segundos (5 a 360)</label>
+                <input id="turn-time-seconds" class="input" type="number" inputmode="numeric" min="5" max="360" value="90" aria-describedby="wizard-clock-note" />
+              </div>
+              <p id="wizard-clock-note" class="wizard-status" data-i18n="wizard.step3.clockNote">Vale solo para esta sesión. Tu tiempo de siempre se cambia en Ajustes.</p>
 
-              <p id="analysis-status" class="wizard-status" data-i18n="wizard.step3.analysisPrompt">Tocá “Empezar sesión”. Descargamos tus partidas y
-                buscamos tus errores: puede tardar hasta un minuto.</p>
+              <p id="analysis-status" class="wizard-status" data-i18n="wizard.step3.analysisPrompt">Al empezar, descargamos tus partidas y buscamos tus errores. Puede tardar un minuto o más.</p>
               <p id="analysis-metrics" class="status-line hidden" data-i18n="analysis.metrics.zero">Totales: 0 | Analizadas: 0 | Detectadas: 0</p>
               <div id="analysis-progress-wrap" class="progress hidden" aria-live="polite">
                 <div class="progress-track">
@@ -184,23 +197,22 @@
                 </div>
                 <p id="analysis-progress-label" class="progress-label">0%</p>
                 <p id="analysis-elapsed" class="wizard-status" aria-live="off"></p>
-                <button id="analysis-cancel-btn" type="button" class="wizard-secondary-btn hidden" data-i18n="download.cancel">Cancelar</button>
+                <button id="analysis-cancel-btn" type="button" class="btn btn-secondary hidden" data-i18n="download.cancel">Cancelar</button>
               </div>
               <div id="analysis-facts" class="analysis-facts" aria-live="off"></div>
             </section>
           </div>
 
-          <details id="wizard-summary-box" class="wizard-summary-box" open>
+          <details id="wizard-summary-box" class="wizard-summary-box">
             <summary class="wizard-summary-title" data-i18n="wizard.step3.sessionSummary">Resumen de la sesión</summary>
             <div id="wizard-summary" class="wizard-summary"></div>
           </details>
         </div>
 
         <footer class="wizard-footer">
-          <button id="source-back-btn" type="button" class="wizard-secondary-btn" data-i18n="buttons.backHome">Volver al inicio</button>
-          <button id="wizard-prev-btn" type="button" class="wizard-secondary-btn hidden" data-i18n="buttons.previous">Anterior</button>
-          <button id="wizard-next-btn" type="button" data-i18n="buttons.next">Siguiente</button>
-          <button id="analyze-btn" class="hidden" data-i18n="buttons.startSession">Empezar sesión</button>
+          <button id="wizard-prev-btn" type="button" class="btn btn-secondary hidden" data-i18n="buttons.previous">Anterior</button>
+          <button id="wizard-next-btn" type="button" class="btn btn-primary" data-i18n="buttons.next">Siguiente</button>
+          <button id="analyze-btn" type="button" class="btn btn-primary hidden" data-i18n="buttons.startSession">Empezar sesión</button>
         </footer>
 
         <div class="wizard-compat hidden" aria-hidden="true">
@@ -420,35 +432,35 @@
     </div>
   </div>
 
-  <script src="config.js?v=d037d96f6d76"></script>
-  <script src="js/ludus.js?v=d037d96f6d76"></script>
-  <script src="js/chess.js?v=d037d96f6d76"></script>
-  <script src="js/pgn.js?v=d037d96f6d76"></script>
-  <script src="js/engine.js?v=d037d96f6d76"></script>
-  <script src="js/scoring.js?v=d037d96f6d76"></script>
-  <script src="js/insights.js?v=d037d96f6d76"></script>
-  <script src="js/concepts.js?v=d037d96f6d76"></script>
-  <script src="js/settings.js?v=d037d96f6d76"></script>
-  <script src="js/profile.js?v=d037d96f6d76"></script>
-  <script src="js/facts.js?v=d037d96f6d76"></script>
-  <script src="js/reader.js?v=d037d96f6d76"></script>
-  <script src="js/audio.js?v=d037d96f6d76"></script>
-  <script src="js/auth.js?v=d037d96f6d76"></script>
-  <script src="js/classics.js?v=d037d96f6d76"></script>
-  <script src="js/openings.js?v=d037d96f6d76"></script>
-  <script src="js/ui/kit.js?v=d037d96f6d76"></script>
-  <script src="js/ui/shell.js?v=d037d96f6d76"></script>
-  <script src="js/ui/board.js?v=d037d96f6d76"></script>
-  <script src="js/ui/coach.js?v=d037d96f6d76"></script>
-  <script src="js/ui/home.js?v=d037d96f6d76"></script>
-  <script src="js/ui/classics.js?v=d037d96f6d76"></script>
-  <script src="js/ui/notebook.js?v=d037d96f6d76"></script>
-  <script src="js/ui/progress.js?v=d037d96f6d76"></script>
-  <script src="js/ui/museum.js?v=d037d96f6d76"></script>
-  <script src="js/ui/settings.js?v=d037d96f6d76"></script>
-  <script src="js/ui/account.js?v=d037d96f6d76"></script>
-  <script src="js/ui/openings.js?v=d037d96f6d76"></script>
-  <script src="app.js?v=d037d96f6d76"></script>
+  <script src="config.js?v=1a7f0661f7a2"></script>
+  <script src="js/ludus.js?v=1a7f0661f7a2"></script>
+  <script src="js/chess.js?v=1a7f0661f7a2"></script>
+  <script src="js/pgn.js?v=1a7f0661f7a2"></script>
+  <script src="js/engine.js?v=1a7f0661f7a2"></script>
+  <script src="js/scoring.js?v=1a7f0661f7a2"></script>
+  <script src="js/insights.js?v=1a7f0661f7a2"></script>
+  <script src="js/concepts.js?v=1a7f0661f7a2"></script>
+  <script src="js/settings.js?v=1a7f0661f7a2"></script>
+  <script src="js/profile.js?v=1a7f0661f7a2"></script>
+  <script src="js/facts.js?v=1a7f0661f7a2"></script>
+  <script src="js/reader.js?v=1a7f0661f7a2"></script>
+  <script src="js/audio.js?v=1a7f0661f7a2"></script>
+  <script src="js/auth.js?v=1a7f0661f7a2"></script>
+  <script src="js/classics.js?v=1a7f0661f7a2"></script>
+  <script src="js/openings.js?v=1a7f0661f7a2"></script>
+  <script src="js/ui/kit.js?v=1a7f0661f7a2"></script>
+  <script src="js/ui/shell.js?v=1a7f0661f7a2"></script>
+  <script src="js/ui/board.js?v=1a7f0661f7a2"></script>
+  <script src="js/ui/coach.js?v=1a7f0661f7a2"></script>
+  <script src="js/ui/home.js?v=1a7f0661f7a2"></script>
+  <script src="js/ui/classics.js?v=1a7f0661f7a2"></script>
+  <script src="js/ui/notebook.js?v=1a7f0661f7a2"></script>
+  <script src="js/ui/progress.js?v=1a7f0661f7a2"></script>
+  <script src="js/ui/museum.js?v=1a7f0661f7a2"></script>
+  <script src="js/ui/settings.js?v=1a7f0661f7a2"></script>
+  <script src="js/ui/account.js?v=1a7f0661f7a2"></script>
+  <script src="js/ui/openings.js?v=1a7f0661f7a2"></script>
+  <script src="app.js?v=1a7f0661f7a2"></script>
 </body>
 
 </html>

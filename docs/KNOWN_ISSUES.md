@@ -23,12 +23,12 @@ finished app (regression, visual, copy). Ids (V03, C-12, ...) are the reviewers'
 * Several mouse-only controls are under 44 px at desktop sizes (V21). Coarse pointers are fine.
 * Hover feedback is missing on a few controls (V19b).
 * 568x320 landscape is width-limited: the board is about 244 px.
-* The first viewport of Museum, Settings, Notebook, Progress and Classics is mostly header, tab bar and title (V15; not
-  measured again since the redesign).
 * V12/C-03 follow-ups on the settings preview rows.
 
 ## Engine and scoring
 
+* About 30% of the classic best moves (quiet ones) get no written reason: the panel shows the master's note or the engine's line.
+* Threat and defence reasons count exchanges on the square: a pinned defender deeper in the exchange could be missed.
 * REG-FALLBACK-1 With the 3-ply backup engine (when WebAssembly SIMD is missing) a move outside the stored lines can only
   lose about 1% at most; the score is optimistic there. The app already says the backup engine is weaker.
 * REG-PF1-1 (low confidence, n=30) a move that is also in the stored depth-18 lines can score slightly differently from the

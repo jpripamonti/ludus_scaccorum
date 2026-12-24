@@ -268,6 +268,12 @@ const state = (t, expression) => {
 };
 
 // The person clicks a piece and then its destination.
+// The words of the position counter: two pieces in the page (a phone hides the first), which this fake DOM does not join.
+function statusText(t) {
+  const el = t.dom.document.getElementById("round-status");
+  return el.textContent || el.children.slice(-2).map((child) => child.textContent).join("");
+}
+
 function click(t, from, to) {
   t.env.run(`onSquareClick(${JSON.stringify(from)})`);
   t.env.run(`onSquareClick(${JSON.stringify(to)})`);
@@ -448,7 +454,7 @@ test("a solo session: perfect, mediocre, blunder, skip and timeout, with the doc
   assert.strictEqual(state(t, "STATE.targetPositions"), 5, "the session length is the list");
   assert.strictEqual(state(t, "STATE.analysisContext"), null, "so the session ends after the last one");
   assert.strictEqual(state(t, 'document.getElementById("session-title").textContent'), "Test games");
-  assert.strictEqual(state(t, 'document.getElementById("round-status").textContent'), "Position 1 of 5");
+  assert.strictEqual(statusText(t), "Position 1 of 5");
 
   // 1. The engine's best move: 10 points, perfect.
   await playAndWait(t, "e2", "e4");
@@ -581,7 +587,7 @@ test("a solo session: perfect, mediocre, blunder, skip and timeout, with the doc
   assert.ok(record.durationMs >= 0 && record.avgAccuracy >= 0 && record.avgAccuracy <= 100);
   assert.strictEqual(record.profileId, Ludus.Profile.active().id);
   assert.strictEqual(Ludus.game.isActive(), false, "a finished session is no longer in progress");
-  assert.strictEqual(state(t, 'document.getElementById("round-status").textContent'), "Session finished!");
+  assert.strictEqual(statusText(t), "Session finished!");
   const summaryText = state(t, 'document.getElementById("result-overlay-points").textContent');
   assert.ok(summaryText.includes("/ 50") && /pts/.test(summaryText), `the live region reads the final score: ${summaryText}`);
   assert.strictEqual(state(t, 'document.getElementById("summary-actions").classList.contains("hidden")'), false, "the summary brings its own actions");
@@ -1003,6 +1009,7 @@ test("duel: two players are scored against the same reference in one pass, one r
   assert.strictEqual(state(t, 'document.getElementById("handoff-overlay-title").textContent'), "Ana, get ready");
   assert.strictEqual(state(t, 'document.getElementById("handoff-overlay-eyebrow").textContent'), "Position 1 of 2");
   assert.strictEqual(state(t, 'document.getElementById("handoff-overlay-subtitle").textContent'), "Pass the device to Ana, who goes first this time. Beto waits without looking. The clock starts when you tap the screen.");
+  assert.ok(/start your clock/.test(env.run("handoffTexts().subtitle")));
   assert.strictEqual(state(t, 'document.getElementById("play-announce").textContent').startsWith("Position 1 of 2. Ana, get ready. Pass the device to Ana"), true, "a screen reader is told, politely, once");
   const roundOneStarted = state(t, "STATE.roundStartedAt");
   click(t, "e2", "e4");
@@ -1018,6 +1025,8 @@ test("duel: two players are scored against the same reference in one pass, one r
   await waitFor(() => state(t, "STATE.ui.phase") === "handoff_ready", "the handoff");
   assert.strictEqual(state(t, 'document.getElementById("handoff-overlay-title").textContent'), "Pass the device to Beto");
   assert.strictEqual(state(t, 'document.getElementById("handoff-overlay-eyebrow").textContent'), "Ana has played");
+  assert.ok(state(t, 'document.getElementById("round-turn").textContent').startsWith("Beto "), "the line over the board names the player the cover names");
+  assert.strictEqual(state(t, "announcedPlayerIndex()"), 1, "and so do the scoreboard and the panel");
   assert.strictEqual(events.rounds.length, 0, "nothing is announced until both have played");
   // The engine may already be searching the position (the reference search starts while the first player thinks, behind the
   // cover too), but nobody's move has been searched: nothing is scored until both have played.
@@ -1170,7 +1179,8 @@ test("PF-2: the players take turns going first, every position starts covered, a
   Ludus.i18n.setLanguage("es");
   await delay(15);
   assert.strictEqual(state(t, 'document.getElementById("handoff-overlay-title").textContent'), "Ana, preparate");
-  assert.strictEqual(state(t, 'document.getElementById("handoff-overlay-subtitle").textContent'), "Pasale el dispositivo a Ana, que empieza esta vez. Beto espera sin mirar. El reloj arranca cuando toques la pantalla.");
+  assert.strictEqual(state(t, 'document.getElementById("handoff-overlay-subtitle").textContent'), "Pasale el dispositivo a Ana, que empieza esta vez. Beto espera sin mirar.", "no clock, no word about it");
+  assert.strictEqual(env.run("handoffTexts().subtitle"), "Tocá para ver la posición. La jugada de Ana queda oculta.");
   assert.strictEqual(state(t, 'document.getElementById("handoff-overlay-eyebrow").textContent'), "Posición 1 de 2");
   Ludus.i18n.setLanguage("en");
   // A rematch flips who goes first (REG-DUEL-1): with an odd number of positions the same person must not start once more every time,
@@ -1357,6 +1367,37 @@ test("achievements and level-ups are celebrated with a toast and a sound, guarde
   assertClean(t);
 });
 
+test("the board of a solo result: a best move stays played with one arrow; any other answer keeps the position it was asked on", async () => {
+  const t = makeEnv();
+  const { Ludus, env } = t;
+  const hidden = (id) => state(t, `document.getElementById("${id}").classList.contains("hidden")`);
+  const pieceOn = (square) => state(t, `STATE.board.board[Chess.squareToIndex("${square}")]`);
+  const moveQ = () => state(t, "document.getElementById('game-layout').dataset.moveQ");
+  await Ludus.game.startSession({ kind: "classic", title: "Two", positions: [position(t, 0), position(t, 1)] });
+  assert.strictEqual(moveQ(), undefined, "nothing is judged while thinking");
+  await playAndWait(t, "e2", "e4");
+  assert.ok(pieceOn("e4") && !pieceOn("e2"), "the best move stays on the board");
+  assert.deepStrictEqual(state(t, "boardArrowList().map((arrow) => arrow.kind)"), ["best"], "one green arrow");
+  assert.strictEqual(moveQ(), "perfect");
+  assert.strictEqual(state(t, 'document.getElementById("round-turn").textContent'), "You played e4");
+  assert.strictEqual(hidden("reveal-best-btn"), true, "there is no other best move to show");
+  assert.strictEqual(state(t, "STATE.resultView.snapshotFen"), t.fens[0], "the exploration starts from the position itself");
+  env.run("enterResultAnalysisMode()");
+  assert.ok(pieceOn("e2") && !pieceOn("e4"));
+  assert.strictEqual(state(t, 'document.getElementById("round-turn").textContent'), "White to move");
+  await env.context.nextPosition();
+  assert.strictEqual(moveQ(), undefined);
+  await playAndWait(t, "g7", "g5");
+  assert.ok(pieceOn("g7") && !pieceOn("g5"), "a miss keeps the position it was asked on");
+  assert.strictEqual(hidden("reveal-best-btn"), false);
+  assert.strictEqual(moveQ(), state(t, "STATE.resultView.context.assessment.qualityCode"));
+  // The answer that failed waits in the notebook, with the moment it is due.
+  assert.strictEqual(state(t, "STATE.session.rewards.cards"), 1);
+  assert.ok(Number.isFinite(state(t, "STATE.session.rewards.nextDue")));
+  await Ludus.game.abort();
+  assertClean(t);
+});
+
 test("the summary reopens one of its positions, shows that round and comes back to the summary", async () => {
   const t = makeEnv();
   const { Ludus, env } = t;
@@ -1376,7 +1417,7 @@ test("the summary reopens one of its positions, shows that round and comes back 
   assert.strictEqual(state(t, "STATE.resultView.review.index"), 0);
   assert.strictEqual(hidden("session-summary-result"), true, "the panel shows the round now, not the summary");
   assert.strictEqual(hidden("result-overlay-inner"), false);
-  assert.strictEqual(state(t, 'document.getElementById("round-status").textContent'), "Position 1 of 2", "the header is on that position");
+  assert.strictEqual(statusText(t), "Position 1 of 2", "the header is on that position");
   assert.strictEqual(state(t, "document.getElementById('game-layout').dataset.phase"), "result");
   assert.strictEqual(state(t, 'document.getElementById("next-btn-label").textContent'), "Back to the summary");
 
@@ -2218,7 +2259,7 @@ test("UX-007/F6: the summary says so when the browser did not save the session, 
   assert.strictEqual(state(t, "STATE.resultView.context.unsavedReason"), "quota");
   // (The summary panel itself is drawn by Ludus.Coach, which this test does not load: its live region carries the same words.)
   assert.ok(/may not have been saved: browser storage is full/.test(liveText()), "and the live region reads it: " + liveText());
-  assert.ok(/Download a copy from Account/.test(state(t, "unsavedNoteText(STATE.resultView.context)")));
+  assert.ok(/Download a copy from Profiles and data/.test(state(t, "unsavedNoteText(STATE.resultView.context)")));
   // In Spanish, in the same words.
   await Ludus.i18n.setLanguage("es");
   assert.ok(/Es posible que esta sesión no se haya guardado/.test(liveText()), liveText());
@@ -2473,7 +2514,7 @@ test("UX-015/A11Y-021: the wizard's clock is the session's own: it reads the set
   env.run('resetSetupWizard({ mode: "solo" })');
   assert.strictEqual(state(t, "STATE.setupWizard.clockMode"), "timed");
   const html = fs.readFileSync(path.join(__dirname, "..", "..", "index.html"), "utf8");
-  assert.ok(/class="wizard-size-chip wizard-timer-chip"[^>]*data-seconds="0"/.test(html), "a chip for no time limit sits next to 90/180/360");
+  assert.ok(/role="radio"[^>]*data-seconds="0"/.test(html), "a chip for no time limit sits next to 90/180/360");
   // Choosing 180 s changes the wizard, not the person's usual clock.
   env.run('setWizardClockMode("timed"); setWizardTurnTimeSeconds(180); renderWizardStep()');
   assert.strictEqual(Ludus.Settings.get("clock.seconds"), 90, "Settings is left alone");
@@ -2483,7 +2524,7 @@ test("UX-015/A11Y-021: the wizard's clock is the session's own: it reads the set
   env.run('setWizardClockMode("untimed"); renderWizardStep()');
   assert.strictEqual(state(t, "collectWizardConfig().clockMode"), "untimed");
   assert.strictEqual(Ludus.Settings.get("clock.mode"), "timed", "the setting is untouched");
-  assert.ok(/no limit/i.test(dom.document.getElementById("wizard-summary").innerHTML), dom.document.getElementById("wizard-summary").innerHTML);
+  assert.ok(/no clock/i.test(dom.document.getElementById("wizard-summary").innerHTML), dom.document.getElementById("wizard-summary").innerHTML);
   // Below 30 seconds there is a word about it.
   env.run('setWizardClockMode("timed"); setWizardTurnTimeSeconds(10); renderWizardStep()');
   assert.ok(/30 seconds/.test(dom.document.getElementById("wizard-clock-note").textContent));
@@ -2947,8 +2988,8 @@ test("RC-4: the consent dialog says everything the landing's privacy card says i
     assert.ok(language === "en" ? /up to 7 days/.test(body) && /Clear saved game data/.test(body) && /shared computer/.test(body) : /hasta 7 días/.test(body) && /Borrar datos guardados de partidas/.test(body) && /computadora compartida/.test(body));
     // What the profile keeps of a round of the person's own games (the landing: "your username, your opponents' and the link to each game").
     assert.ok(language === "en"
-      ? /players' names/.test(body) && /link to each game/.test(body) && /Account/.test(body)
-      : /nombres de los jugadores/.test(body) && /enlace de cada partida/.test(body) && /Cuenta/.test(body), `the profile's part is named: ${body}`);
+      ? /players' names/.test(body) && /link to each game/.test(body) && /Profiles and data/.test(body)
+      : /nombres de los jugadores/.test(body) && /enlace de cada partida/.test(body) && /Perfiles y datos/.test(body), `the profile's part is named: ${body}`);
     assert.ok(body.trim().endsWith(language === "en" ? "Continue?" : "¿Continuar?"), "the question stays last");
   }
 });

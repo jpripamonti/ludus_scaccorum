@@ -67,7 +67,7 @@
     es: {
       "openings.title": "Tus aperturas",
       "openings.heading": "Cómo te va en la apertura",
-      "openings.sub": "Las aperturas de tus partidas descargadas, con el nombre del libro: cuántas jugaste, cómo te fue, dónde salís del libro y en cuáles te equivocás temprano.",
+      "openings.sub": "Qué aperturas jugás, cómo te va con cada una y en cuáles te equivocás temprano.",
       "openings.loading": "Leyendo tus partidas…",
       "openings.error": "No pudimos leer las aperturas. Probá de nuevo en un rato.",
       "openings.retry": "Probar de nuevo",
@@ -109,7 +109,7 @@
     en: {
       "openings.title": "Your openings",
       "openings.heading": "How your openings go",
-      "openings.sub": "The openings of your downloaded games, with their book names: how often you played each one, how it went, where you leave the book and where you go wrong early.",
+      "openings.sub": "Which openings you play, how each one goes and where you go wrong early.",
       "openings.loading": "Reading your games…",
       "openings.error": "We could not read the openings. Try again in a while.",
       "openings.retry": "Try again",

@@ -285,6 +285,10 @@ Concepts.list() / get(id) -> { id, title:{es,en}, body:{es,en}, fen, bestUci, ta
 Tags are heuristics, never claims of certainty: wording must be hedged
 ("looks like", "may").
 
+**Reasons for a good move.** When the verdict is `same` (or `equivalent`) the messages say why the move is good, from facts checked on the board and the
+engine's line, stated as facts and not hedged; `tags` and `conceptIds` stay empty so a good move never counts as a weak theme. Their labels are
+`Insights.GOOD_TAGS`. With nothing to verify there is no message, and the panel shows the master's note or the first moves of the best line.
+
 ## 9. Data shapes
 
 ### Position (input to a session)
@@ -652,7 +656,7 @@ this section lists the differences that matter to integrators. Per-module detail
   own name); a missing name is the default, numbered when taken ("Player 2"); an import that brings a taken name creates a numbered profile and a replacement
   that would take another profile's name keeps its own. The sentence is in `profile.import.error.duplicate-name` (the account screen shows it through
   `Profile.errorKey`) and, because the shell's form looks it up under its own prefix, also in `shell.profile.error.duplicate-name`. Own-game rounds keep the
-  players' names and the game link (`meta.players`, `meta.site`) and their session the person's username as title: the landing, `README.md` and
+  players' names and the game link (`meta.players`, `meta.site`) and their session the person's username as title: `privacy.html`, `README.md` and
   `docs/GOOGLE_SIGNIN.md` say so (exports and the Drive file carry them).
 * **Settings**: `Settings.clockOptions()`, `Settings.mistakeThresholdCp()`, `Settings.schema` / `Settings.groups`
   (for generic rendering), `Settings.registerText`. `ludus.setup.v1` is migrated once; from now on the wizard must read and
@@ -703,7 +707,7 @@ Achievements and level-ups show `Ludus.ui.toast(message, { kind })` and play a s
 
 **Routing.** `landing`, `setup` (the wizard) and `game` are router screens registered by `app.js`; the others are the
 screens' own. First visit (no `ludus.seen.v1`, no rounds) shows `landing`, everybody else `home`; the landing's start button
-marks the flag and goes home; every "back to start" goes home (the landing page only stands in when `home` failed to mount).
+marks the flag, goes home and opens the first position (an easy one, without a clock: `Ludus.Screens.home.startHero`); every "back to start" goes home (the landing page only stands in when `home` failed to mount).
 Leaving `game` or `setup` by any router call abandons the session / stops the search. `document.body.dataset.screen` follows the router.
 
 **Scoring a round.** Reference = the position's `reference.lines`, else one MultiPV search at the root
@@ -948,6 +952,11 @@ the learner's move is searched on the best line's terms) and `gate.js`.
 
 ## 20. Design system quick reference (`styles.css`, `css/system.css`, `js/ui/kit.js`, `js/ui/shell.js`, `js/ui/home.js`)
 
+**Visual rules.** Solid red is only for the one main action of a screen. No bordered box inside another: use ruled rows. Weights: 400 text, 650 labels, 700,
+and `--display-weight` for titles. The played move is ink until it is judged; then an ancestor with `data-move-q="<quality code>"` gives it the colour
+of its verdict (`css/board.css`); green is always the best move and blue the master's. On phones the top bar names the tab (`#shell-title`), so tab
+headings (`.screen-title.is-tab`) are visually hidden there, and the language switch shows only on the landing, Settings and Profiles and data.
+
 (Numbered 20 because section 19 was taken by the game-core notes; the design-system brief called it "section 19".)
 
 Direction: a printed chess periodical. Light paper, one strong blue (header, question of the day, links), red only for the one
@@ -1034,7 +1043,7 @@ tone, size})`, `stat({label, value, hint, icon, tone})`, `skeleton({kind: text|t
 `setVisible(bool)`, `destroy()`, `parseHash(hash)`. It sets `body.dataset.screen` on `screen:changed` and `body.dataset.shell` =
 `on | minimal (landing) | off (game)`, marks the current nav item `aria-current="page"`, shows the due-card badge from
 `Profile.notebook.counts().due`, the streak from `Profile.stats().streak`, the profile chip + popover (switch up to 4 profiles,
-add a profile, Account link), and a bottom tab bar under 720px (Home, Classics, Notebook, Progress, More sheet). Hash routes
+add a profile, Profiles and data link), and a bottom tab bar under 720px (Home, Classics, Notebook, Progress, More sheet). Hash routes
 `#/home|classics|notebook|progress|museum|settings|account` navigate on load and on `hashchange`; `#/daily` opens home and starts the
 daily challenge; the current screen is mirrored back with `replaceState`. Nothing navigates by hash while `Ludus.game.isActive()`.
 The header's width steps are container queries in rem, so they follow the text size.
@@ -1066,7 +1075,7 @@ go through `Classics.localizeQuotedMoves` like the museum's.
   visitors from downloading it.
 * **Storage warning**: `Ludus.shell` paints a persistent, dismissible banner (`#shell-banner`, a polite live region that exists from the start, hidden
   on the landing and on the play screen) when `Profile.storageStatus().ok` is false, from `storage:failed` and from every shell repaint: "blocked"
-  (nothing is ever saved: private tab, site data blocked) or "quota" (full: with a way to Account to download a copy). A dismissed reason stays
+  (nothing is ever saved: private tab, site data blocked) or "quota" (full: with a way to Profiles and data to download a copy). A dismissed reason stays
   dismissed until a different one appears; it disappears by itself when a later write works.
 * **Toasts (`Ludus.ui.toast`)**: an `action` toast lasts 12 s at least (an explicit shorter `duration` is raised), `persistent: true` keeps any toast until
   dismissed, `focus: true` (for a toast that answers the person's own keystroke, like "Undo") moves the focus to the action and gives it back when the
@@ -1163,9 +1172,10 @@ as legal moves); a card made under the fallback engine has none of that and the 
 not cleared) train one theme (`pickReviewCards mode "tag"`, due first) and the theme chips open the lesson (`Ludus.Screens.notebook.openConcept(tag,
 { train })`, a dialog with `Concepts` text and a mini board; the progress screen reuses it). The list filters by status (all / due / new / learning /
 cleared), origin, theme, phase, how bad the mistake was (from the stored round of the card, else from the accuracy bands) and accent-blind text, sorts
-by next review / most recent / worst first, shows 12 at a time, and each card has a board seen from the side to move with the best-move arrow, the
-origin (your game names the opponent when the profile name is one of the players), your move against the best one, five box pips, the next review,
-the stored lines and the review history, review-this-one and a confirmed removal. `show({ tag, status, source, phase })` presets the filters.
+by next review / most recent / worst first, shows 12 at a time, and each card has a board seen from the side to move, the
+origin (your game names the opponent when the profile name is one of the players), your move, five box pips, the next review,
+the stored lines and the review history, review-this-one and a confirmed removal. **A card that is due or new never shows its answer** (best move, arrow, stored lines, spoken text) until
+"Show answer". On phones a card is a compact row that opens. `show({ tag, status, source, phase })` presets the filters.
 QA pass: after a confirmed removal the focus goes to the card now at that place in the list (the new last one when the last was removed, the list heading only when
 none is left) and is scrolled into view; the review / lines / remove buttons are named "<title> (card n)" (`notebook.card.named`) because two cards of one game share a
 title; SANs (your move, the best move, the engine lines, the lesson example) go through `Ludus.chess.localizeSan` (`helpers.shownSan`; `formatPv(fen, pv, chess, show)`
@@ -1177,13 +1187,14 @@ players and the event in both spellings, so "Cf3" and "Nf3" find the same card; 
 `localizeSan` and has a `.sr-only` twin in words (`spokenSan`, `sanNode`) while the drawn one is `aria-hidden`; the count says "0 of 1 card" for a notebook of one card; the box table
 names its cards ("Box 1: 3 cards, comes back every 3 days").
 
-**progress** (`titleKey "progress.title"`): level and XP bar, streak (with the "at risk" warning) and daily streak, the four numbers, a 12 week heatmap
+**progress** (`titleKey "progress.title"`; order: level and streak, improvement, weak themes with a training button, then the activity, the breakdowns and the achievements folded; reviews from the
+notebook do not count for the improvement, here nor in `Profile`): level and XP bar, streak (with the "at risk" warning) and daily streak, the four numbers, a 12 week heatmap
 (a grid computed by calendar arithmetic on local Y-M-D, so DST changes and New Year cannot shift a day; a list of the active days as its alternative),
 the accuracy trend of the last 20 non-duel sessions (drawn at the width it is shown at, one tab stop with arrow keys, a tooltip on focus and on the
 nearest session to the pointer, a table for screen readers) with the improvement between the first and the last positions, accuracy by phase and by
 origin (a mark at 70, small samples labelled), the quality of the moves as one stacked bar whose legend repeats every number, the weakest themes
 (only with `Profile.constants.MIN_TAG_SAMPLE` positions) linking to their lesson and to `router.show("notebook", { tag })`, the achievements catalogue
-with progress, and the recent sessions. What is missing is said with numbers (`helpers.dataGaps`); nothing is invented (no rarity, no placeholders).
+with progress, and the recent sessions. What is missing is said with numbers; nothing is invented (no rarity, no placeholders).
 The profile switcher looks at another profile (`show({ profile })`) without changing the active one.
 QA pass: `.progress-root` and `.progress-card` use an explicit `minmax(0, 1fr)` track (an implicit `auto` column grew to the widest unbreakable content and pushed the
 whole page sideways at 320 px / 130 % text); the achievements filter reads "Todos / Logrados / Pendientes" and stacks as three full-width rows when its card is narrower
@@ -1197,7 +1208,7 @@ Both export `{ titleKey, mount, show, hide, render, destroy, TEXT, helpers }`; `
 
 **settings** (`titleKey "settings.title"`): drawn from `Ludus.Settings.schema` / `groups`, so an entry it has never heard of still gets a control (a trailing
 "Other settings" section). Five sections (`board`, `judge` = engine + scoring, `play` = clock + hints + mistakes, `sound`, `access`), a side nav on wide screens
-(pills on small ones, `aria-current` follows the scroll), a "Current setup" chip row, a per-section Reset (with an Undo toast) and a global Reset all (confirm).
+(under 960px a closed list of sections, each with its current value, that open one by one), an "Advanced scoring" fold in `judge`, a per-section Reset (with an Undo toast) and a global Reset all (confirm).
 Controls by type: `boolean` -> `.switch`; `enum` -> a group of real radio inputs drawn as tiles (arrow keys, one tab stop; options with a
 `settings.ui.desc.<path>.<value>` text become cards); `number` -> `.slider` with `aria-valuetext` (a plain number field for wide ranges); `showWhen` hides a
 row. Every change goes to `Settings.set` (live) and the `settings:changed` listener repaints the controls IN PLACE (same nodes: focus and a drag survive),
@@ -1216,7 +1227,7 @@ The clock note says it is the usual clock (the wizard's time is for its session 
 ever uses; tiles put their check badge on the corner of the border so it never covers a label. Registered i18n: `settings.title|eyebrow|heading|sub`, `settings.section.*`, `settings.ui.*` (the schema's
 own `settings.<path>.label|hint|option.<v>` come from `js/settings.js`).
 
-**account** (`titleKey "account.title"`): profiles as cards (avatar, name, level badge, positions, active marker; create with a name + `Profile.constants.PALETTE`
+**account** (`titleKey "account.title"`): profiles as ruled rows (avatar, name, level badge, positions, active marker; create with a name + `Profile.constants.PALETTE`
 colour and an optional switch, rename, switch, delete with the typed name; there is no recolour because `Profile` has no API for it; deleting the last profile
 leaves a fresh empty one through `Profile.ensureActive()`), "Your data" (export through a Blob and `a[download]` named
 `black-pawn-<name|all-profiles>-YYYY-MM-DD.json`; import through a real file input that is also the drop area: `Profile.importJSON(text, { dryRun: true })`

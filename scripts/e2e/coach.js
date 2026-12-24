@@ -166,8 +166,8 @@ async function open(browser, vp, options = {}) {
   });
   await page.goto(BASE_URL);
   await page.waitForFunction(() => window.Ludus && Ludus.game && typeof Ludus.game.startSession === "function");
-  // A returning person goes straight home; the landing page has its own checks (gate.js).
-  await page.locator("#landing-start-btn").click();
+  // The landing page has its own checks (gate.js), and its button starts a position: these scenarios begin at home.
+  await page.evaluate(() => Ludus.router.show("home"));
   await page.waitForFunction(() => Ludus.router.current() === "home");
   return { context, page, problems, vp, lang: options.lang || "en", issues: [], tag: options.tag || vp.name, bypassCSP: Boolean(options.bypassCSP) };
 }
@@ -829,8 +829,10 @@ async function classicScenario(browser) {
     await waitResult(page);
     await settle(page, 700);
     assert.ok(["perfect", "great", "brilliant"].includes(await page.locator(".co-hero").first().getAttribute("data-q")));
-    assert.ok((await textOf(page, ".co-hero .co-chips")).match(/XP/), "the XP earned");
-    assert.ok(await page.locator(".co-rewards").count() >= 1, "the progress card");
+    assert.ok((await textOf(page, ".co-rewards")).match(/XP/), "the progress card says the XP earned");
+    assert.strictEqual(await page.locator("#reveal-best-btn").isVisible(), false, "the best move is on the board already: nothing to reveal");
+    assert.strictEqual(await page.evaluate(() => boardArrowList().length), 1, "one arrow, not two on top of each other");
+    assert.match(await textOf(page, "#round-turn"), /^You played /);
     assert.match(await textOf(page, "#next-btn-label"), /Finish|See|summary|result/i, "the last position says it ends the session");
     await page.locator("#next-btn").click();
     await waitPhase(page, "summary");
@@ -838,7 +840,8 @@ async function classicScenario(browser) {
 
     step("the summary: numbers, mix of answers, positions that reopen, actions");
     assert.strictEqual(await page.evaluate(() => Ludus.game.isActive()), false);
-    assert.match(await textOf(page, ".co-sum-stats"), /\/ 30/);
+    assert.match(await textOf(page, ".co-sum-gauge"), /\/\s*30/);
+    assert.ok(await page.locator(".co-lead").isVisible(), "the position to look at again");
     assert.ok((await page.locator(".co-seg-part").count()) >= 2, "the mix of answers");
     assert.strictEqual(await page.locator(".co-pos").count(), 3);
     assert.ok(await page.locator("#summary-again-btn").isVisible());
@@ -1116,6 +1119,7 @@ async function ownFlow(browser, vp) {
     await page.evaluate(() => Ludus.game.openOwnGamesSetup({ mode: "solo" }));
     await page.locator("#online-user-input").fill("TestUser");
     await page.locator("#wizard-next-btn").click();
+    await page.locator('[data-size="custom"]').click();
     await page.locator("#session-size").fill("2");
     await page.locator("#session-size").dispatchEvent("input");
     await page.locator("#analyze-btn").click();
@@ -1272,7 +1276,8 @@ async function keyboardScenario(browser) {
     await page.keyboard.press("h");
     assert.strictEqual(await page.locator("#board .square.hint-from").count(), 1);
 
-    await playUci(page, positions[0].reference.lines[0].uci);
+    // Not the best move: with it there would be nothing for B to show.
+    await playUci(page, await weakMove(page));
     await waitResult(page);
     await settle(page, 700);
 

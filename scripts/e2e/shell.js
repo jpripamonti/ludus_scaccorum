@@ -22,7 +22,7 @@
 //   reflow      no sideways scroll at 320 / 390 with 130% text or the WCAG text-spacing override, nor with a 20-letter name
 //   tabs        the bottom tab labels are never cut (icons only when they cannot fit)
 //   storage     blocked storage shows the banner, which can be dismissed (and stays dismissed)
-//   wizard      one line heading on a phone (no orphan), the footer is the bottom edge of the card on desktop
+//   wizard      one line heading on a phone (no orphan), the footer closes the setup and shows without scrolling on desktop
 // Exits 0 on success, 1 on the first failed assertion, 2 if Playwright is missing.
 
 "use strict";
@@ -271,7 +271,7 @@ async function checkRingOffsets(browser) {
   console.log("focus ring offsets");
   const offsetOf = (page, selector) => page.evaluate((sel) => {
     // The first one that is on screen (a settings section that is folded away holds hidden sliders).
-    const el = Array.from(document.querySelectorAll(sel)).find((candidate) => candidate.getBoundingClientRect().width > 0);
+    const el = Array.from(document.querySelectorAll(sel)).find((candidate) => candidate.getBoundingClientRect().width > 0 && candidate.checkVisibility());
     el.focus();
     return { focusVisible: el.matches(":focus-visible"), offset: getComputedStyle(el).outlineOffset, width: getComputedStyle(el).outlineWidth };
   }, selector);
@@ -565,6 +565,9 @@ async function checkStorageBanner(browser) {
     await page.goto(BASE_URL, { waitUntil: "load" });
     await page.waitForFunction(() => window.Ludus && Ludus.router && Ludus.router.current());
     await page.locator("#landing-start-btn").click();
+    // The start button opens the first position; the warning belongs to the other screens, so leave it.
+    await page.waitForFunction(() => Ludus.router.current() === "game");
+    await page.evaluate(() => Ludus.game.abort());
     await page.waitForFunction(() => Ludus.router.current() === "home");
     await page.waitForTimeout(500);
     const text = await page.evaluate(() => (document.getElementById("shell-banner") || {}).textContent || "");
@@ -596,11 +599,11 @@ async function checkWizard(browser) {
     await desk.page.evaluate(() => Ludus.game.openOwnGamesSetup({}));
     await desk.page.waitForTimeout(400);
     const card = await desk.page.evaluate(() => { const c = document.getElementById("setup-wizard").getBoundingClientRect(); const f = document.querySelector(".wizard-footer").getBoundingClientRect(); return { height: c.height, footerBottom: f.bottom, cardBottom: c.bottom }; });
-    assert.ok(card.height >= 480, `${lang}: the card stands on the page (${Math.round(card.height)}px), it no longer floats at the top`);
-    assert.ok(Math.abs(card.footerBottom - card.cardBottom) < 2, `${lang}: the footer is the bottom edge of the card`);
+    assert.ok(card.footerBottom <= 800, `${lang}: the start button shows without scrolling (${Math.round(card.footerBottom)}px)`);
+    assert.ok(Math.abs(card.footerBottom - card.cardBottom) < 2, `${lang}: the footer closes the page of the setup`);
     await desk.context.close();
   }
-  step("the wizard has the heading, eyebrow and card of the design system");
+  step("the wizard has the heading and the footer of the design system");
 }
 
 // LUDUS_ONLY=wizard,tabs runs just those groups (boot, skip, rings, offsets, obscured, forced, dots, targets, reflow, tabs, storage, wizard, framing).

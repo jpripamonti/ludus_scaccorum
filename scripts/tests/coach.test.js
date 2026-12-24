@@ -596,7 +596,9 @@ test("renderThinking: the position card, the goal, the hint costs, and text neve
   Coach.renderThinking(el, model, { hintCosts: [15, 35] });
   assert.ok(text(el).includes(hostile), "shown as text");
   assert.strictEqual(findAll(el, (node) => node.tagName === "IMG").length, 0, "and never as an element");
-  assert.ok(text(el).includes("12") && text(el).includes("B20"));
+  assert.ok(text(el).includes("12"), "the move number");
+  assert.ok(!text(el).includes("B20"), "the opening code says nothing to a casual player");
+  assert.ok(text(first(el, "co-brief")).startsWith("Find the best move."), "what to do comes first");
   const link = findAll(el, (node) => node.tagName === "A")[0];
   assert.ok(link, "a safe game link");
   assert.strictEqual(link.getAttribute("href"), "https://lichess.org/abcd1234");
@@ -647,7 +649,9 @@ test("renderRound: a perfect answer, hero first, then the comparison, the lines 
   assert.strictEqual(all(el, "co-hero-title")[0].getAttribute("tabindex"), "-1", "the verdict can take the focus");
   assert.ok(all(el, "co-hero-title")[0].hasAttribute("data-focus"));
   assert.ok(text(first(hero, "co-hero-verdict")).length > 10);
-  assert.ok(text(hero).includes("80"), "the XP chip");
+  assert.ok(text(first(hero, "co-hero-move")).includes("e4"), "the title names the move that was played");
+  assert.ok(!text(hero).includes("80"), "the experience is said once, in its own card");
+  assert.ok(text(first(el, "co-rewards")).includes("80"));
   assert.ok(text(hero).includes("6"), "the time chip");
   // The comparison: one row per distinct move, with who chose it.
   const rows = all(el, "co-cmp-row");
@@ -655,7 +659,9 @@ test("renderRound: a perfect answer, hero first, then the comparison, the lines 
   assert.ok(all(rows[0], "co-tag").length === 2, "e4 is yours and the engine's");
   assert.ok(all(rows[1], "co-tag").length === 1 && text(all(rows[1], "co-tag")[0]).includes("Morphy"));
   assert.ok(all(el, "co-bar").every((bar) => /%/.test(bar.getAttribute("aria-label"))), "every bar says its number");
-  assert.ok(text(el).includes("A classical opening."), "the note of the classic in the language of the screen");
+  assert.ok(text(first(el, "co-why")).includes("A classical opening."), "the note of the classic, in the language of the screen, is part of why");
+  assert.strictEqual(all(el, "co-quote").length, 1, "and it is not repeated in the comparison");
+  assert.ok(first(rows[0], "co-bar").getAttribute("data-kind") === "best", "the bar of the best move is green even when it is yours");
   // The three lines of the engine, each a button; the best one is marked.
   const lines = all(el, "co-line");
   assert.strictEqual(lines.length, 3);
@@ -870,13 +876,23 @@ test("renderSummary: the hero, the mix of answers, the positions to reopen, the 
   const opened = [];
   const summary = Coach.summaryModel({
     record: RECORD, rounds: summaryRounds(), lang: "en",
-    rewards: { xp: 240, cards: 2, unlocked: [{ id: "a", name: "First steps", description: "Your first game", glyph: "★" }], levelAfter: Ludus.Profile.levelFor(240), levelUp: true },
+    rewards: { xp: 240, cards: 2, nextDue: Date.now() + 26 * 3600000, unlocked: [{ id: "a", name: "First steps", description: "Your first game", glyph: "★" }], levelAfter: Ludus.Profile.levelFor(240), levelUp: true },
   });
   Coach.renderSummary(el, summary, { lang: "en", onOpenRound: (index) => opened.push(index) });
   assert.ok(first(el, "co-sum-title").hasAttribute("data-focus"));
   assert.ok(text(first(el, "co-sum-title")).length > 5, "a verdict on the session");
   const stats = text(first(el, "co-sum-stats"));
-  assert.ok(stats.includes("21.5") && stats.includes("30") && stats.includes("2") && stats.includes("3"), stats);
+  assert.ok(stats.includes("2 of 3"), stats);
+  assert.ok(!stats.includes("21.5"), "the score is said once, in the gauge");
+  assert.ok(findAll(first(el, "co-sum-hero"), (node) => /21\.5/.test(node.getAttribute("aria-label") || "") || /21\.5/.test(text(node))).length > 0, "the gauge says the score");
+  // The position to look at again: the costliest answer, one tap from its analysis.
+  const worst = summaryRounds().filter((round) => !round.hit).sort((a, b) => a.points - b.points)[0];
+  const lead = first(el, "co-lead");
+  assert.strictEqual(lead.tagName, "BUTTON");
+  lead.click();
+  sameData(opened.splice(0), [worst.index], "the lead opens its own round");
+  const notebook = text(first(el, "co-sum-notebook"));
+  assert.ok(/^2 positions are in your notebook/.test(notebook) && /tomorrow|days/.test(notebook), notebook);
   assert.ok(/3 min/.test(stats), "the duration");
   assert.strictEqual(all(el, "co-seg-part").length, 3);
   assert.strictEqual(all(el, "co-legend-item").length, 3);
@@ -888,12 +904,12 @@ test("renderSummary: the hero, the mix of answers, the positions to reopen, the 
   positions[1].click();
   sameData(opened, [1], "reopens the analysis of that position");
   assert.ok(first(el, "co-sum-rewards") && text(first(el, "co-sum-rewards")).includes("240") && text(first(el, "co-sum-rewards")).includes("First steps"));
-  assert.ok(text(first(el, "co-sum-rewards")).includes("2"), "the notebook cards");
   // No mention of the plain fallback text of the game core.
   assert.strictEqual(all(el, "summary-score-display").length, 0);
   // Nothing earned says so; a duel has no experience card; "no more positions" is said.
   Coach.renderSummary(el, Coach.summaryModel({ record: RECORD, rounds: summaryRounds(), lang: "en", noMorePositions: true }), { lang: "en" });
   assert.ok(text(first(el, "co-sum-rewards")).length > 0 && all(el, "co-achievement").length === 0);
+  assert.strictEqual(all(el, "co-sum-notebook").length, 0, "nothing to say about the notebook");
   assert.ok(all(el, "co-note").some((note) => note.getAttribute("role") === "note"), "the note about running out of positions");
   const duelRounds = [{ index: 0, fen: START_FEN, side: "w", quality: "perfect", points: 10, hit: true, players: [{ name: "Ana", points: 10, quality: "perfect", accuracy: 100 }, { name: "Beto", points: 4, quality: "bad", accuracy: 40 }] }];
   const duel = Coach.summaryModel({ record: { kind: "classic", mode: "duel", positions: 1, maxPoints: 20, duel: { names: ["Ana", "Beto"], scores: [10, 4] } }, rounds: duelRounds, mode: "duel", lang: "en" });
@@ -928,10 +944,59 @@ test("renderSummaryActions: play again, review and share come and go, the home b
   // Drawing again does not duplicate them; what cannot be done is left out.
   Coach.renderSummaryActions(el, summary, { canReplay: false, canReview: false, onShare: () => {} });
   sameData(ids(), ["summary-share-btn", "summary-menu-btn"]);
-  assert.strictEqual(el.getAttribute("data-tail"), "even", "share and home fill a row of two");
+  assert.ok(home.classList.contains("btn-primary"), "nothing else to go on with: home is the main action");
+  assert.strictEqual(el.getAttribute("data-tail"), "odd", "home is full width, share alone");
+  // A finished daily challenge or review with mistakes waiting: the review is the main action, and there is only one.
+  Coach.renderSummaryActions(el, summary, { canReplay: false, canReview: true, onReview: () => {}, onShare: () => {} });
+  sameData(findAll(el, (node) => node.classList.contains("btn-primary")).map((node) => node.getAttribute("id")), ["summary-review-btn"]);
+  // The button says what it brings: a session of one's own games is not "more positions" of a classic.
+  Coach.renderSummaryActions(el, Object.assign({}, summary, { kind: "own" }), { canReplay: true });
+  assert.strictEqual(text(doc.getElementById("summary-again-btn")), "Another session with your games");
+  Coach.renderSummaryActions(el, Object.assign({}, summary, { kind: "classic" }), { canReplay: true });
+  assert.strictEqual(text(doc.getElementById("summary-again-btn")), "More positions");
+  assert.ok(!home.classList.contains("btn-primary"));
   Coach.renderSummaryActions(el, Coach.summaryModel({ record: { mode: "duel", positions: 1, duel: { names: ["A", "B"], scores: [1, 2] } }, rounds: [], mode: "duel", lang: "en" }), { canReplay: true, onPlayAgain: () => {} });
   assert.ok(/rematch/i.test(text(doc.getElementById("summary-again-btn"))), "a duel offers a rematch");
   assert.strictEqual(doc.getElementById("summary-menu-btn"), home, "the static home button is never rebuilt");
+});
+
+test("leadRound: the costliest miss, or the finest move when there was none", () => {
+  const { Coach } = createEnv();
+  const round = (index, points, quality, hit) => ({ index, points, quality, hit });
+  assert.strictEqual(Coach.leadRound([round(0, 10, "perfect", true), round(1, 3, "bad", false), round(2, 0, "blunder", false)]).index, 2);
+  assert.strictEqual(Coach.leadRound([round(0, 8, "good", true), round(1, 10, "brilliant", true), round(2, 10, "perfect", true)]).index, 1);
+  assert.strictEqual(Coach.leadRound([]), null);
+});
+
+test("why card of a right move: the note or how the line goes on, never 'nothing to fix'; empty, it is not drawn", () => {
+  const env = createEnv({ language: "en" });
+  const { Coach, doc } = env;
+  const el = doc.createElement("div");
+  doc.body.appendChild(el);
+  const quiet = () => Object.assign(makeAnswer(env, { uci: "e2e4", san: "e4" }), { insights: { tags: [], messages: [], conceptIds: [], phase: null, verdict: "best", texts: [] } });
+  Coach.renderRound(el, makeContext(env, [quiet()], { masterNote: null }), { lang: "en" });
+  assert.ok(text(first(el, "co-why")).includes("1. e4 e5 2. Nf3 Nc6"), text(first(el, "co-why")));
+  // Even two moves are not known: no card at all.
+  const bare = makeContext(env, [quiet()], { masterNote: null, lines: [{ uci: "e2e4", san: "e4", score: 30, rank: 1, isBest: true, isUser: true, pvSan: ["e4"] }] });
+  Coach.renderRound(el, bare, { lang: "en" });
+  assert.strictEqual(all(el, "co-why").length, 0);
+  // A wrong move without a known reason still says so.
+  const wrong = Object.assign(makeAnswer(env, { uci: "a2a3", san: "a3" }), { insights: { tags: [], messages: [], conceptIds: [], phase: null, verdict: "unknown", texts: [] } });
+  Coach.renderRound(el, makeContext(env, [wrong], { masterNote: null }), { lang: "en" });
+  assert.ok(text(first(el, "co-why")).length > 10);
+});
+
+test("compare card: the best move in a position that was already worse explains its low number", () => {
+  const env = createEnv({ language: "en" });
+  const { Coach, doc } = env;
+  const el = doc.createElement("div");
+  doc.body.appendChild(el);
+  const lines = [{ uci: "e2e4", score: -200 }, { uci: "a2a3", score: -400 }];
+  const worse = makeContext(env, [makeAnswer(env, { uci: "e2e4", san: "e4", lines })], { best: { uci: "e2e4", san: "e4", score: -200 }, master: null, masterName: "" });
+  Coach.renderRound(el, worse, { lang: "en" });
+  assert.ok(/already worse before you moved: nothing did better than \d+%/.test(text(first(el, "co-compare"))));
+  Coach.renderRound(el, makeContext(env, [makeAnswer(env, { uci: "e2e4", san: "e4" })]), { lang: "en" });
+  assert.ok(!/already worse/.test(text(first(el, "co-compare"))));
 });
 
 // ---------- The QA pass on the play screen ----------
@@ -960,6 +1025,10 @@ test("verdict: a move as good as the best never claims to be the best (CNT-002)"
   // When it really is the engine's first move the plain sentences stay.
   const best = makeContext(env, [makeAnswer(env, { uci: "e2e4", san: "e4" })], { master: { uci: "e2e4", san: "e4", score: 30 }, masterName: "Morphy" });
   assert.strictEqual(Coach.verdictKey(best, best.answers[0]).key, "coach.verdict.masterSame");
+  ["brilliant", "great"].forEach((qualityCode) => {
+    const found = Coach.verdictKey(best, { uci: "e2e4", assessment: { qualityCode } });
+    assert.strictEqual(found.key, `coach.verdict.${qualityCode}Master`, "finding the move of the master is said for the finest verdicts too");
+  });
   // Brilliant and great have their own equivalents.
   const context = { best: { uci: "e2e4", san: "e4", score: 30 } };
   assert.strictEqual(Coach.verdictKey(context, { uci: "d2d4", assessment: { qualityCode: "brilliant" } }).key, "coach.verdict.brilliantEquivalent");
@@ -1042,8 +1111,9 @@ test("compare card: the note adds up with the bars it sits under, says what a wi
   assert.ok(notes.some((value) => /as good as the best/i.test(value)), notes.join(" | "));
   assert.ok(!notes.some((value) => /drops from/.test(value)));
   // "Win chance" and the signed numbers are explained in a disclosure that a touch can open, and it stays open.
-  const button = first(first(el, "co-compare"), "co-help-btn");
-  const body = first(first(el, "co-compare"), "co-help-body");
+  assert.strictEqual(all(el, "co-help").length, 1, "the numbers are explained once in the whole panel");
+  const button = first(first(el, "co-lines"), "co-help-btn");
+  const body = first(first(el, "co-lines"), "co-help-body");
   assert.ok(button && body && button.tagName === "BUTTON", "a real button");
   assert.strictEqual(button.getAttribute("aria-expanded"), "false");
   assert.strictEqual(button.getAttribute("aria-controls"), body.getAttribute("id"));
@@ -1053,8 +1123,8 @@ test("compare card: the note adds up with the bars it sits under, says what a wi
   assert.strictEqual(button.getAttribute("aria-expanded"), "true");
   assert.ok(!body.hasAttribute("hidden") || body.hidden === false);
   Coach.renderRound(el, equal, { lang: "en" });
-  assert.strictEqual(first(first(el, "co-compare"), "co-help-btn").getAttribute("aria-expanded"), "true", "drawn again (next position) it is still open");
-  first(first(el, "co-compare"), "co-help-btn").click();
+  assert.strictEqual(first(first(el, "co-lines"), "co-help-btn").getAttribute("aria-expanded"), "true", "drawn again (next position) it is still open");
+  first(first(el, "co-lines"), "co-help-btn").click();
   // Stockfish and its depth are explained too.
   assert.ok(/Stockfish is the chess program/.test(text(first(el, "co-lines"))));
   // Whose move was it: the master's, or the one of the person's own game.
@@ -1130,7 +1200,8 @@ test("a duel summary keeps the two players apart: their own points, hits and mov
   sameData(players[1].segments.map((segment) => segment.code).sort(), ["bad", "blunder"], "each has their own mix, not the merged one");
   Coach.renderSummary(el, summary, { lang: "en" });
   const hero = text(first(el, "co-sum-hero"));
-  assert.ok(!/points/i.test(hero) && !/hits|correct/i.test(hero), `no merged points or hits over two people: ${hero}`);
+  assert.ok(!/points/i.test(hero) && !/hits|correct/i.test(hero) && !hero.includes("21"), `no merged points or hits over two people: ${hero}`);
+  assert.ok(hero.includes("18 - 3"), "the score of the match, face to face");
   assert.ok(hero.includes("Ana wins") && hero.includes("1 min"), "the winner, the time");
   const cards = all(el, "co-sum-duelist");
   assert.strictEqual(cards.length, 2);
@@ -1188,16 +1259,16 @@ test("a duel round card lists what its own player earned: celebrations live in t
   assert.ok(text(first(el, "co-rewards")).includes("Level up!") && text(first(el, "co-rewards")).includes("First steps"));
 });
 
-test("the summary is laid out in regions a wide screen can fill: verdict and mix, rewards, then the positions as a row (VIS-017)", () => {
+test("the summary is laid out in regions a wide screen can fill: the band, the position to look at, the positions, the mix and the rewards (VIS-017)", () => {
   const env = createEnv({ language: "en" });
   const { Coach, doc } = env;
   const el = doc.createElement("div");
   doc.body.appendChild(el);
   Coach.renderSummary(el, Coach.summaryModel({ record: RECORD, rounds: summaryRounds(), lang: "en", rewards: { xp: 10, cards: 0, unlocked: [] } }), { lang: "en" });
   const regions = el.children.map((child) => child.getAttribute("class"));
-  assert.deepStrictEqual(regions, ["co-sum-col co-sum-main", "co-sum-col co-sum-aside", "co-sum-positions"].map((value) => value), regions.join(" | "));
-  assert.ok(first(first(el, "co-sum-main"), "co-sum-hero") && first(first(el, "co-sum-main"), "co-breakdown"), "the verdict and the mix together");
-  assert.ok(first(first(el, "co-sum-aside"), "co-sum-rewards"), "the rewards on their own");
+  assert.deepStrictEqual(regions, ["co-sum-hero", "co-sum-col co-sum-main", "co-sum-positions", "co-sum-col co-sum-aside"], regions.join(" | "));
+  assert.ok(first(first(el, "co-sum-main"), "co-lead"), "the position to look at again");
+  assert.ok(first(first(el, "co-sum-aside"), "co-breakdown") && first(first(el, "co-sum-aside"), "co-sum-rewards"), "the mix and what was earned together");
   assert.strictEqual(all(first(el, "co-sum-positions"), "co-pos").length, 3);
   assert.ok(!el.classList.contains("co-summary-duel"), "drawn again as a solo summary it is no longer a duel layout");
 });
@@ -1266,15 +1337,14 @@ test("verdict: every sentence agrees with the quality ladder of Scoring.qualityL
     const best = { uci: "e2e4", san: "e4", score: 150 };
     const sentence = (code) => Coach.verdictText({ best }, { uci: "a2a3", assessment: { qualityCode: code } }, lang);
     const label = (code) => Ludus.Scoring.qualityLabel(code, lang).toLowerCase();
-    // "Interesting, but X was clearly better" said a positive word for a clear loss: the sentence now says what the label says.
+    // "Interesting, but X was clearly better" said a positive word for a clear loss.
     const inaccuracy = sentence("interesting");
     assert.ok(!/interesting|interesante/i.test(inaccuracy), `${lang}: no positive word for a loss: ${inaccuracy}`);
-    assert.ok(inaccuracy.toLowerCase().includes(label("interesting").slice(0, 6)), `${lang}: it names the label (${label("interesting")}): ${inaccuracy}`);
     assert.ok(inaccuracy.includes("e4"), "and the better move");
-    // A mistake and a serious mistake are called that, in the words of the label.
-    assert.ok(sentence("bad").toLowerCase().includes(label("bad")), `${lang}: ${sentence("bad")}`);
-    assert.ok(sentence("blunder").toLowerCase().includes(label("blunder")), `${lang}: ${sentence("blunder")}`);
-    assert.ok(sentence("dubious").toLowerCase().includes(label("dubious").slice(0, 5)), `${lang}: ${sentence("dubious")}`);
+    // The label is the title right above the sentence: the sentence adds something and never says it again.
+    ["brilliant", "great", "good", "interesting", "dubious", "bad", "blunder"].forEach((code) => {
+      assert.ok(!sentence(code).toLowerCase().includes(label(code)), `${lang} ${code}: repeats "${label(code)}": ${sentence(code)}`);
+    });
     // "Clearly better" is for the labels below the inaccuracy: a good move, a very good one and an inaccuracy are not clear losses.
     ["very_good", "good", "interesting"].forEach((code) => assert.ok(!/clearly|claramente/i.test(sentence(code)), `${lang} ${code}: ${sentence(code)}`));
     // The sentence of each answer of the ladder is its own (nothing repeats between neighbours).
@@ -1665,9 +1735,9 @@ test("every gauge has a full accessible name: the number, what it is out of, and
       Coach.renderDuel(el, makeContext(env, [a, b]), { lang });
       const names = gaugeNames(el);
       assert.deepStrictEqual(names.slice(0, 2), [lang === "en" ? "9 out of 10 points" : "9 de 10 puntos", lang === "en" ? "2.5 out of 10 points" : "2,5 de 10 puntos"], `${lang}: both players' gauges`);
-      // The summary: accuracy is a percentage, named by what it is; a duel summary gauge is a score.
+      // The summary, of one person or of a duel: a gauge is a score.
       Coach.renderSummary(el, Coach.summaryModel({ record: RECORD, rounds: summaryRounds(), lang }), { lang });
-      assert.deepStrictEqual(gaugeNames(first(el, "co-sum-gauge")), [lang === "en" ? "Average accuracy: 84%" : "Precisión media: 84%"], `${lang}: the summary's gauge`);
+      assert.deepStrictEqual(gaugeNames(first(el, "co-sum-gauge")), [lang === "en" ? "21.5 out of 30 points" : "21,5 de 30 puntos"], `${lang}: the summary's gauge`);
       const duelRecord = Object.assign({}, RECORD, { mode: "duel", players: ["Ana", "Beto"] });
       const duelRounds = summaryRounds().map((round) => Object.assign({}, round, { players: [{ name: "Ana", points: 8, quality: "good", hit: true, san: "e4" }, { name: "Beto", points: 3.5, quality: "bad", hit: false, san: "a3" }] }));
       const duelModel = Coach.summaryModel({ record: duelRecord, rounds: duelRounds, mode: "duel", lang });
@@ -1804,10 +1874,10 @@ test("renderRound: an openings-session position names the opening and lists the 
   assert.ok(text(card).includes("Italian Game: Classical Variation"), "with the name they lead to");
   assert.strictEqual(all(card, "co-book-name").length, 1, "a move without a name of its own shows only the move");
   assert.ok(all(card, "co-book-san").every((node) => node.getAttribute("aria-label")), "each move is spoken in words");
-  // The order of the cards: the comparison, then the opening, then why.
+  // The order of the cards: why, then the comparison, then the opening.
   const cards = el.children.map((node) => node.getAttribute("class"));
   assert.ok(cards.findIndex((c) => /co-compare/.test(c)) < cards.findIndex((c) => /co-opening/.test(c)));
-  assert.ok(cards.findIndex((c) => /co-opening/.test(c)) < cards.findIndex((c) => /co-why/.test(c)));
+  assert.ok(cards.findIndex((c) => /co-why/.test(c)) < cards.findIndex((c) => /co-compare/.test(c)));
 
   // Out of the book: no moves, where the game left it and who did.
   Coach.renderRound(el, makeContext(env, [makeAnswer(env, { uci: "a2a3", san: "a3" })], { opening: Object.assign({}, opening, { inBook: false, leftMove: 5, leftByMe: false, continuations: [] }) }), { lang: "en" });

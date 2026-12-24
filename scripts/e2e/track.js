@@ -152,7 +152,7 @@ async function openNotebook(page, params) {
 
 async function openProgress(page, params) {
   await page.evaluate((p) => Ludus.router.show("progress", p), params || undefined);
-  await page.waitForSelector("#screen-progress .progress-hero", { timeout: 10000 });
+  await page.waitForSelector("#screen-progress .progress-hero, #screen-progress .progress-start", { timeout: 10000 });
 }
 
 const routerCurrent = (page) => page.evaluate(() => Ludus.router.current());
@@ -322,11 +322,12 @@ async function notebookScenario(browser) {
   assert.ok(counts.total >= 30 && counts.due >= 10 && counts.cleared >= 3, `a realistic notebook: ${JSON.stringify(counts)}`);
 
   step("the summary agrees with Profile.notebook.counts; the action says how many it takes");
-  assert.strictEqual(await txt(page, ".notebook-due-count"), String(counts.due));
-  assert.strictEqual(await txt(page, ".notebook-due-label"), "to review now");
+  assert.strictEqual(await txt(page, ".notebook-due-count"), String(Math.min(counts.due, 10)));
   assert.strictEqual(await txt(page, "#notebook-start"), `Review ${Math.min(counts.due, 10)} now`);
-  const stats = await page.locator(".notebook-stat-value").allInnerTexts();
-  assert.deepStrictEqual(stats, [String(counts.total), String(cards.filter((c) => c.box >= 3).length), String(counts.new)]);
+  assert.strictEqual(await txt(page, ".notebook-cleared-label"), `${cards.filter((c) => c.box >= 3).length} of ${counts.total} cleared`);
+  assert.strictEqual(await page.locator(".notebook-boxes").isVisible(), false, "the method is folded");
+  await page.locator(".notebook-how-summary").click();
+  await page.locator(".notebook-boxes-svg").waitFor({ state: "visible" });
   assert.strictEqual(await page.locator(".notebook-boxes tbody tr").count(), 6, "the box chart has a table alternative");
   assert.deepStrictEqual(await page.locator(".notebook-boxes tbody tr td").allInnerTexts(), counts.byBox.map(String));
   assert.strictEqual(await page.locator(".notebook-boxes-svg .notebook-bar, .notebook-boxes-svg .notebook-bar-stub").count(), 6);
@@ -349,10 +350,10 @@ async function notebookScenario(browser) {
   assert.ok(weak >= 2 && weak <= 4, `weak spots: ${weak}`);
   const firstTag = await page.locator(".notebook-weak-train").first().getAttribute("data-tag");
   const tagCards = cards.filter((c) => c.tags.includes(firstTag)).length;
-  assert.ok(/\d+ cards? · \d+ not cleared/.test(await txt(page, ".notebook-weak-count")));
+  assert.ok(/\d+ positions? · \d+ not cleared/.test(await txt(page, ".notebook-weak-count")));
   assert.ok(tagCards >= 2);
 
-  step("the list: a mini board with the best-move arrow, origin, your move and the best one, pips and dates");
+  step("the list: a mini board, origin, your move, pips and dates; a due card keeps its answer covered until it is asked for");
   const shown = await page.locator(".notebook-card").count();
   assert.strictEqual(shown, Math.min(12, counts.total));
   const first = page.locator(".notebook-card").first();
@@ -361,26 +362,32 @@ async function notebookScenario(browser) {
   assert.strictEqual(await first.getAttribute("data-card"), dueCard.id, "the most overdue card first");
   const orientation = await first.locator("svg.mini-board").getAttribute("data-orientation");
   assert.strictEqual(orientation, dueCard.sideToMove, "the board looks from the side to move");
-  if (dueCard.bestUci) assert.strictEqual(await first.locator(".mb-arrow").count(), 1, "the best move as an arrow");
+  if (dueCard.bestSan) {
+    assert.strictEqual(await first.locator(".notebook-san.is-best, .notebook-line").count(), 0, "neither the best move nor the lines are in the page");
+    await first.locator(".notebook-reveal").click();
+    await first.locator(".notebook-san.is-best").waitFor({ state: "visible" });
+    assert.ok(await page.evaluate(() => document.activeElement.classList.contains("notebook-move-value")), "the focus goes to the answer");
+    assert.strictEqual(await first.locator(".mb-arrow").count(), 1, "the best move as an arrow");
+  }
   const cardText = await first.innerText();
   assert.ok(/Your move/.test(cardText) && /The best/.test(cardText), cardText);
-  assert.ok(/Box \d of 5|New card/.test(await first.locator(".notebook-pips").getAttribute("aria-label")));
+  assert.ok(/^Back every|^New$/.test(await first.locator(".notebook-pips").getAttribute("aria-label")));
   assert.strictEqual(await first.locator(".notebook-pip").count(), 5);
-  assert.ok(/Due|Overdue|Today/.test(await first.locator(".notebook-when").innerText()));
+  assert.ok(/Ready to review/.test(await first.locator(".notebook-when").innerText()));
   assert.ok(await first.locator(".notebook-card-title").innerText());
   await shot(page, "notebook-desktop-en-top", false);
 
   step("status pills: due, new, learning, cleared each show what Profile counts");
   const total = () => page.locator(".notebook-count").innerText().then((v) => v.replace(/\s+/g, " ").trim());
   await page.locator('.notebook-status [data-status="due"]').click();
-  assert.strictEqual(await total(), `${counts.due} of ${counts.total} cards`);
+  assert.strictEqual(await total(), `${counts.due} of ${counts.total} positions`);
   await page.locator('.notebook-status [data-status="cleared"]').click();
-  assert.strictEqual(await total(), counts.cleared === counts.total ? `${counts.total} cards` : `${cards.filter((c) => c.box >= 3).length} of ${counts.total} cards`);
+  assert.strictEqual(await total(), counts.cleared === counts.total ? `${counts.total} positions` : `${cards.filter((c) => c.box >= 3).length} of ${counts.total} positions`);
   assert.ok((await page.locator(".notebook-card").count()) === 0 || (await page.locator(".notebook-card:not(.is-cleared)").count()) === 0, "only cleared cards");
   await page.locator('.notebook-status [data-status="new"]').click();
-  assert.strictEqual(await total(), `${counts.new} of ${counts.total} cards`);
+  assert.strictEqual(await total(), `${counts.new} of ${counts.total} positions`);
   await page.locator('.notebook-status [data-status="learning"]').click();
-  assert.strictEqual(await total(), `${cards.filter((c) => c.box < 3 && c.reviews > 0).length} of ${counts.total} cards`);
+  assert.strictEqual(await total(), `${cards.filter((c) => c.box < 3 && c.reviews > 0).length} of ${counts.total} positions`);
   await page.locator('.notebook-status [data-status="all"]').click();
 
   step("text, theme, phase, origin and quality filters combine and can be cleared");
@@ -392,7 +399,7 @@ async function notebookScenario(browser) {
   assert.ok(expectedText >= 1, `the text filter finds its own word: ${JSON.stringify({ someone, word })}`);
   // The filter is applied a moment after the typing (and later on a busy machine): wait for exactly the count the list must show
   // ("3 of 12 cards", "1 of 12 cards", or "12 cards" when the word matches everything), not for a condition that was already true.
-  const countWords = expectedText === counts.total ? (expectedText === 1 ? "1 card" : `${expectedText} cards`) : (expectedText === 1 ? `1 of ${counts.total} cards` : `${expectedText} of ${counts.total} cards`);
+  const countWords = expectedText === counts.total ? (expectedText === 1 ? "1 position" : `${expectedText} positions`) : (expectedText === 1 ? `1 of ${counts.total} positions` : `${expectedText} of ${counts.total} positions`);
   await page.waitForFunction((wanted) => document.querySelector(".notebook-count").textContent.replace(/\s+/g, " ").trim() === wanted, countWords, { timeout: 5000 });
   // And the "clear filters" button is on screen (a one-off isHidden() right after the typing races the render).
   await page.waitForFunction(() => {
@@ -404,7 +411,7 @@ async function notebookScenario(browser) {
   await page.locator(".notebook-clear").click();
   assert.strictEqual(await page.locator("#notebook-search").inputValue(), "");
   // The search finds a move by what the card draws (PB-2): with the Spanish notation the knight is "C...", the stored (English) form still matches.
-  const pieceCard = await page.evaluate(() => Ludus.Profile.notebook.list({}).find((c) => /^N/.test(c.bestSan || "")) || null);
+  const pieceCard = await page.evaluate(() => Ludus.Profile.notebook.list({}).find((c) => /^N/.test(c.bestSan || "") && c.due > Date.now() && c.reviews > 0) || null); // its answer is in view
   if (pieceCard) {
     await page.evaluate(() => Ludus.Settings.set("notation.style", "spanish"));
     const spanishBest = await page.evaluate((san) => Ludus.chess.localizeSan(san, "en"), pieceCard.bestSan);
@@ -472,7 +479,7 @@ async function notebookScenario(browser) {
   await page.selectOption("#notebook-f-quality", "all");
   await page.locator("#notebook-search").fill("zzzz-nothing");
   await page.waitForSelector(".notebook-list-empty");
-  assert.match(await txt(page, ".notebook-list-empty"), /No card matches/);
+  assert.match(await txt(page, ".notebook-list-empty"), /No position matches/);
   await page.locator(".notebook-list-empty button").click();
   assert.strictEqual(await page.locator(".notebook-card").count(), Math.min(12, counts.total));
 
@@ -496,7 +503,9 @@ async function notebookScenario(browser) {
   }
 
   step("a theme chip opens its lesson in a dialog with a board and the example move; Escape closes it and gives the focus back");
-  const chip = page.locator("button.notebook-tag").first();
+  const tagged = page.locator(".notebook-card:has(button.notebook-tag)").first();
+  await tagged.locator(".notebook-toggle").click();
+  const chip = tagged.locator("button.notebook-tag").first();
   await chip.scrollIntoViewIfNeeded();
   await chip.click();
   const modal = page.locator(".notebook-concept-modal");
@@ -509,10 +518,12 @@ async function notebookScenario(browser) {
   assert.ok(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains("notebook-tag")), "the focus comes back to the chip");
 
   step("the stored lines and the history of a card open under it");
-  const toggle = page.locator(".notebook-lines-toggle").first();
-  await toggle.click();
+  const opened = page.locator(".notebook-card").nth(2);
+  const toggle = opened.locator(".notebook-toggle");
+  if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
   assert.strictEqual(await toggle.getAttribute("aria-expanded"), "true");
-  const panel = page.locator(".notebook-panel:visible").first();
+  if (await opened.locator(".notebook-reveal").count()) await opened.locator(".notebook-reveal").click();
+  const panel = opened.locator(".notebook-panel");
   await panel.waitFor({ state: "visible" });
   assert.ok((await panel.locator(".notebook-line").count()) >= 1 || /No lines are stored yet/.test(await panel.innerText()));
   assert.ok((await panel.locator(".notebook-history-item").count()) >= 1);
@@ -520,6 +531,7 @@ async function notebookScenario(browser) {
   step("removing a card asks first: cancel keeps it, confirming deletes it and the focus is not lost");
   const victim = page.locator(".notebook-card").nth(1);
   const victimId = await victim.getAttribute("data-card");
+  if ((await victim.locator(".notebook-toggle").getAttribute("aria-expanded")) === "false") await victim.locator(".notebook-toggle").click();
   await victim.locator(".notebook-remove").click();
   const dialog = page.locator(".modal[role=alertdialog]");
   await dialog.waitFor({ state: "visible" });
@@ -528,14 +540,14 @@ async function notebookScenario(browser) {
   assert.notStrictEqual(await cardOf(page, victimId), null, "cancel keeps the card");
   await page.locator(`.notebook-card[data-card="${victimId}"] .notebook-remove`).click();
   await dialog.waitFor({ state: "visible" });
-  await dialog.getByRole("button", { name: "Remove card" }).click();
+  await dialog.getByRole("button", { name: "Remove position" }).click();
   await dialog.waitFor({ state: "detached" });
   await page.waitForFunction((id) => !document.querySelector(`.notebook-card[data-card="${id}"]`), victimId);
   assert.strictEqual(await cardOf(page, victimId), null, "removed from the profile");
   // QA A11Y-020: the focus lands on the card now at that place in the list, in view, not on the heading that may be far above the viewport
   assert.ok(await page.evaluate(() => { const el = document.activeElement; if (!el || !/^notebook-card-/.test(el.id || "")) return false; const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), "the focus went to a remaining card, inside the viewport");
   await page.waitForSelector(".toast", { timeout: 3000 });
-  assert.match(await page.locator(".toast").first().innerText(), /Card removed/);
+  assert.match(await page.locator(".toast").first().innerText(), /Position removed/);
   checkProblems("notebook", s.problems);
   await s.context.close();
 }
@@ -605,7 +617,7 @@ async function reviewScenario(browser) {
   const countsAfter = await page.evaluate(() => Ludus.Profile.notebook.counts());
   const dueAfter = countsAfter.due;
   assert.strictEqual(dueAfter, before.filter((c) => c.due <= Date.now()).length - 2, "the two reviewed cards left the due list (one passed, one failed: both wait for a later day)");
-  assert.strictEqual(await txt(page, ".notebook-due-count"), String(dueAfter));
+  assert.strictEqual(await txt(page, ".notebook-due-count"), String(Math.min(dueAfter, 10)));
   const notDue = await page.evaluate((ids) => ids.map((id) => Ludus.Profile.notebook.get(id).due > Date.now()), [first.cardId, second.cardId]);
   assert.ok(notDue[0], "the passed card is due later");
 
@@ -621,7 +633,7 @@ async function reviewScenario(browser) {
   await button.scrollIntoViewIfNeeded();
   await button.click();
   const single = await expectReviewSession(page, 1);
-  assert.strictEqual(single.title, "Review of one card");
+  assert.strictEqual(single.title, "Review of one position");
   assert.strictEqual(single.positions[0].cardId, bare.id);
   assert.strictEqual(single.positions[0].hasReference, false);
   assert.strictEqual(single.positions[0].best, null);
@@ -632,7 +644,7 @@ async function reviewScenario(browser) {
   assert.ok(round.accuracy >= 0 && round.accuracy <= 100 && round.points >= 0 && round.points <= 10);
   await leaveGame(page);
 
-  step("Train this weakness reviews only the cards of that theme, due ones first");
+  step("training a weak spot reviews only the cards of that theme, due ones first");
   await openNotebook(page);
   const tag = await page.locator(".notebook-weak-train").first().getAttribute("data-tag");
   const tagLabel = await txt(page, ".notebook-weak-item:first-child .notebook-weak-name");
@@ -649,15 +661,16 @@ async function reviewScenario(browser) {
 }
 
 async function notebookStatesScenario(browser) {
-  step("an empty notebook: an invitation, two ways to play, how it works; no summary, no list");
+  step("an empty notebook: one sentence, two ways to play, the intervals as a line; no summary, no list");
   let s = await newSession(browser, { lang: "es" });
   await openNotebook(s.page);
   assert.strictEqual(await s.page.locator(".notebook-summary").count(), 0);
-  assert.match(await txt(s.page, ".notebook-empty"), /Tu cuaderno todavía está vacío/);
-  assert.strictEqual(await s.page.locator(".notebook-step").count(), 3);
+  assert.match(await txt(s.page, ".notebook-empty"), /Todavía no guardaste errores/);
+  assert.strictEqual(await s.page.locator(".notebook-day").count(), 6);
   await shot(s.page, "notebook-empty-es");
-  await s.page.getByRole("button", { name: "Jugar partidas clásicas" }).click();
-  assert.strictEqual(await routerCurrent(s.page), "classics");
+  await s.page.getByRole("button", { name: "Jugar tu primera posición" }).click();
+  await s.page.waitForFunction(() => Ludus.router.current() === "game" && Ludus.game.isActive(), null, { timeout: 15000 });
+  await leaveGame(s.page);
   await openNotebook(s.page);
   await s.page.getByRole("button", { name: "Analizar tus partidas" }).click();
   await s.page.waitForFunction(() => Ludus.router.current() === "setup", null, { timeout: 5000 });
@@ -671,9 +684,9 @@ async function notebookStatesScenario(browser) {
   await openNotebook(s.page);
   assert.match(await txt(s.page, ".notebook-clear-title"), /You are all caught up/);
   assert.match(await txt(s.page, ".notebook-due-note"), /Next review: Tomorrow · \w+, \w+ \d+/);
-  assert.match(await txt(s.page, ".notebook-due-note"), /\(4 cards\)/);
+  assert.match(await txt(s.page, ".notebook-due-note"), /\(4 positions\)/);
   assert.strictEqual(await txt(s.page, "#notebook-start"), "Practice anyway");
-  assert.match(await txt(s.page, ".notebook-hint"), /counts as a review too/);
+  assert.match(await txt(s.page, ".notebook-hint"), /Practicing early counts too/);
   assert.strictEqual(await s.page.locator(".notebook-card.is-due").count(), 0);
   assert.ok((await s.page.locator(".notebook-card").first().innerText()).includes("Tomorrow"), "the cards say when they come back");
   await shot(s.page, "notebook-clear-en");
@@ -705,6 +718,11 @@ async function progressScenario(browser) {
   assert.match(await txt(page, ".progress-streak-msg"), /Ya entrenaste hoy/);
   assert.strictEqual(await page.locator(".progress-streak-msg.is-risk").count(), 0);
 
+  step("the statistics are folded at the end");
+  assert.strictEqual(await page.locator(".progress-stats").isVisible(), false);
+  await page.locator(".progress-more > summary").click();
+  await page.locator(".progress-stats").waitFor({ state: "visible" });
+
   step("the four numbers: positions, average accuracy, points and practice time");
   const tiles = await page.locator(".progress-stat").evaluateAll((els) => els.map((el) => ({ label: el.querySelector(".progress-stat-label").textContent, value: el.querySelector(".progress-stat-value").textContent })));
   assert.strictEqual(tiles.length, 4);
@@ -724,11 +742,11 @@ async function progressScenario(browser) {
   assert.strictEqual(cells.reduce((sum, c) => sum + c.count, 0), inWindow);
   assert.strictEqual(await page.locator(".progress-heat-svg").getAttribute("role"), "img");
   assert.ok((await page.locator(".progress-heat-svg").getAttribute("aria-label")).includes(`${inWindow} posiciones`));
-  await page.locator(".progress-list-summary").click();
+  await page.locator(".progress-activity .progress-list-summary").click();
   assert.strictEqual(await page.locator(".progress-day-list li").count(), cells.filter((c) => c.count > 0).length);
   const heatBox = await page.locator(".progress-heat-svg").boundingBox();
   assert.ok(heatBox.width >= 240 && heatBox.height >= 120, `the heatmap is readable: ${JSON.stringify(heatBox)}`);
-  await page.locator(".progress-list-summary").click();
+  await page.locator(".progress-activity .progress-list-summary").click();
 
   step("the trend: one point per session (20 at most, duels out), one tab stop, arrows, tooltip, table, improvement");
   const expected = sessions.filter((x) => x.mode !== "duel").slice(0, 20).reverse();
@@ -746,14 +764,16 @@ async function progressScenario(browser) {
   assert.strictEqual(await page.evaluate(() => document.activeElement.getAttribute("data-index")), "0");
   await page.keyboard.press("Escape");
   assert.ok(await tip.isHidden(), "Escape hides it");
+  await page.locator(".progress-trend-svg").evaluate((svg) => svg.scrollIntoView({ block: "center", behavior: "instant" })); // the pointer needs the plot inside the window
   const plotBox = await page.locator(".progress-trend-svg").boundingBox();
   await page.mouse.move(plotBox.x + plotBox.width * 0.5, plotBox.y + plotBox.height * 0.4);
   await tip.waitFor({ state: "visible" });
   const hovered = await tip.innerText();
   assert.ok(expected.some((x) => hovered.includes(x.title || "")), "the pointer finds the nearest session");
   assert.strictEqual(await page.locator(".progress-trend .sr-only table tbody tr").count(), expected.length, "a table for screen readers");
-  assert.ok(stats.improvement);
-  assert.ok((await txt(page, ".progress-improve")).includes(`${stats.improvement.window} posiciones`));
+  const improvement = await page.evaluate(() => Ludus.Screens.progress.helpers.improvementOf(Ludus.Profile.rounds()));
+  assert.ok(improvement.window >= 10 && improvement.have < stats.totalPositions, "the notebook reviews are left out");
+  assert.ok((await txt(page, ".progress-improve")).includes(`${improvement.window} posiciones`));
   await page.mouse.move(2, 2);
 
   step("phases, origins and the quality of the moves");
@@ -784,6 +804,7 @@ async function progressScenario(browser) {
   if (await lesson.count()) {
     await lesson.click();
     await page.locator(".notebook-concept-modal").waitFor({ state: "visible" });
+    await page.waitForFunction(() => document.querySelector(".notebook-concept-modal").contains(document.activeElement));
     await page.keyboard.press("Escape");
     await page.locator(".notebook-concept-modal").waitFor({ state: "detached" });
   }
@@ -794,7 +815,18 @@ async function progressScenario(browser) {
   assert.strictEqual(await page.locator(".notebook-more").getAttribute("open"), "", "the filter is visible, not hidden");
   await openProgress(page);
 
-  step("achievements: the whole catalogue; unlocked with a date, locked with progress; the three filters");
+  step("a weak theme can be trained from here");
+  const train = page.locator(".progress-weak-train").first();
+  const trainTag = await train.getAttribute("data-tag");
+  await train.click();
+  const trained = await expectReviewSession(page);
+  assert.ok(trained.positions.length >= 1 && trained.positions.every((p) => p.tags.includes(trainTag)));
+  await leaveGame(page);
+  await openProgress(page);
+
+  step("achievements: four at first, then the whole catalogue; unlocked with a date, locked with progress; the three filters");
+  assert.strictEqual(await page.locator(".progress-ach").count(), 4);
+  await page.locator(".progress-ach-all").click();
   assert.strictEqual(await page.locator(".progress-ach").count(), 24);
   const unlocked = stats.achievements.unlocked;
   assert.strictEqual(await page.locator(".progress-ach.is-unlocked").count(), unlocked);
@@ -827,17 +859,15 @@ async function progressScenario(browser) {
 }
 
 async function progressStatesScenario(browser) {
-  step("no data: level, achievements and what appears with what it takes; nothing invented");
+  step("no data: level, one sentence, the first position to play and three achievements; nothing invented");
   let s = await newSession(browser, { lang: "es" });
   await openProgress(s.page);
   assert.strictEqual(await txt(s.page, ".progress-level-title"), "Peón I");
-  assert.strictEqual(await s.page.locator(".progress-gap").count(), 5);
-  assert.strictEqual(await s.page.locator(".progress-heat-svg, .progress-trend-svg, .progress-stats").count(), 0, "no chart and no numbers without data");
-  assert.match(await txt(s.page, ".progress-gaps"), /Completá 2 sesiones \(llevás 0\)/);
-  assert.match(await txt(s.page, ".progress-gaps"), /Jugá 20 posiciones \(llevás 0\)/);
+  assert.strictEqual(await s.page.locator(".progress-ach").count(), 3);
+  assert.strictEqual(await s.page.locator(".progress-heat-svg, .progress-trend-svg, .progress-stats, .progress-streak").count(), 0, "no chart and no numbers without data");
   await shot(s.page, "progress-empty-es");
-  await s.page.getByRole("button", { name: "Elegir cómo entrenar" }).click();
-  assert.strictEqual(await routerCurrent(s.page), "home");
+  await s.page.getByRole("button", { name: "Jugar tu primera posición" }).click();
+  await s.page.waitForFunction(() => Ludus.router.current() === "game" && Ludus.game.isActive(), null, { timeout: 15000 });
   checkProblems("progress empty", s.problems);
   await s.context.close();
 
@@ -862,9 +892,10 @@ async function progressStatesScenario(browser) {
     Ludus.Profile.recordSession({ id: "s_part", ts: now, kind: "classic", title: "Classic games", mode: "solo", positions: 3, points: 20, maxPoints: 30, avgAccuracy: 66.7, durationMs: 90000, byQuality: { very_good: 1, dubious: 1, interesting: 1 }, roundIds: [] });
   });
   await openProgress(s.page);
-  assert.strictEqual(await s.page.locator(".progress-gap").count(), 0, "there is data: no empty state");
+  assert.strictEqual(await s.page.locator(".progress-start").count(), 0, "there is data: no empty state");
   assert.match(await txt(s.page, ".progress-improve"), /we need 20 positions.*You have 3/);
   assert.strictEqual(await s.page.locator(".progress-pt").count(), 1);
+  await s.page.locator(".progress-more > summary").click();
   assert.match(await txt(s.page, ".progress-trend-card"), /One session gives a point/);
   assert.match(await txt(s.page, ".progress-weak"), /No theme has enough data yet|the one with the most has 3/);
   assert.ok((await s.page.locator(".progress-bar-n.is-small").count()) >= 1, "small samples are labelled");
@@ -897,12 +928,12 @@ async function layoutScenario(browser) {
       await checkLayout(page, `${label} notebook`, "#screen-notebook", `notebook-${viewport.name}-${lang}`);
       // filters open and a card's lines open
       await page.locator(".notebook-more-summary").click();
-      await page.locator(".notebook-lines-toggle").first().click();
+      await page.locator(".notebook-toggle").first().click();
       await checkLayout(page, `${label} notebook filters and lines open`, "#screen-notebook", `notebook-open-${viewport.name}-${lang}`);
       // a card's actions fit its row
       const actions = await page.locator(".notebook-actions").first().evaluate((el) => Array.from(el.children).map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), Math.round(r.top)]; }));
       const centres = await page.locator(".notebook-actions").first().evaluate((el) => Array.from(el.children).map((c) => { const r = c.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
-      assert.ok(centres.every((c) => Math.abs(c - centres[0]) <= 2), `${label}: the three card actions share one row: ${JSON.stringify(actions)} ${JSON.stringify(centres)}`);
+      assert.ok(centres.every((c) => Math.abs(c - centres[0]) <= 2), `${label}: the card actions share one row: ${JSON.stringify(actions)} ${JSON.stringify(centres)}`);
       // the summary: the action and the picker do not overlap
       const boxes = await page.evaluate(() => ["#notebook-start", ".notebook-size"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; }));
       const overlap = !(boxes[0].bottom <= boxes[1].top + 1 || boxes[1].bottom <= boxes[0].top + 1 || boxes[0].right <= boxes[1].left + 1 || boxes[1].right <= boxes[0].left + 1);
@@ -982,7 +1013,7 @@ async function motionFocusScenario(browser) {
   let s = await newSession(browser, { lang: "en", seed: true, reducedMotion: "reduce" });
   await openNotebook(s.page);
   const still = await s.page.evaluate(() => {
-    const icon = document.querySelector(".notebook-lines-toggle .ui-icon");
+    const icon = document.querySelector(".notebook-toggle .ui-icon");
     const screen = document.querySelector("#screen-notebook");
     return { transition: getComputedStyle(icon).transitionDuration, animation: getComputedStyle(screen).animationName, duration: getComputedStyle(screen).animationDuration };
   });
@@ -998,20 +1029,21 @@ async function motionFocusScenario(browser) {
   s = await newSession(browser, { lang: "en", seed: true });
   await s.page.evaluate(() => Ludus.Settings.set("a11y.motion", "reduce"));
   await openNotebook(s.page);
-  const still2 = await s.page.evaluate(() => getComputedStyle(document.querySelector(".notebook-lines-toggle .ui-icon")).transitionDuration);
+  const still2 = await s.page.evaluate(() => getComputedStyle(document.querySelector(".notebook-toggle .ui-icon")).transitionDuration);
   assert.ok(isStill(still2), `no transition: ${still2}`);
   await s.context.close();
 
   step("keyboard focus is visible on the picker, the chips, the card actions and the points of the chart");
   s = await newSession(browser, { lang: "en", seed: true });
   await openNotebook(s.page);
+  await s.page.locator(".notebook-card:has(button.notebook-tag) .notebook-toggle").first().click();
   const ring = async (selector) => {
     await s.page.locator(selector).first().focus();
     await s.page.keyboard.press("Shift+Tab");
     await s.page.keyboard.press("Tab");
     return s.page.evaluate(() => { const cs = getComputedStyle(document.activeElement); return { style: cs.outlineStyle, width: parseFloat(cs.outlineWidth), color: cs.outlineColor, shadow: cs.boxShadow }; });
   };
-  for (const selector of ["#notebook-start", '.notebook-size-seg [data-size="5"]', "button.notebook-tag", ".notebook-card .notebook-action", ".notebook-lines-toggle", ".notebook-remove", ".notebook-weak-train", '.notebook-status [data-status="due"]']) {
+  for (const selector of ["#notebook-start", '.notebook-size-seg [data-size="5"]', ".is-open button.notebook-tag", ".notebook-card .notebook-action", ".notebook-toggle", ".is-open .notebook-remove", ".notebook-weak-train", '.notebook-status [data-status="due"]']) {
     const r = await ring(selector);
     assert.ok(r.style !== "none" && r.width >= 2, `${selector}: a focus ring, ${JSON.stringify(r)}`);
   }
@@ -1024,7 +1056,7 @@ async function motionFocusScenario(browser) {
   await s.page.keyboard.press("ArrowLeft");
   const focusRing = await s.page.evaluate(() => { const g = document.activeElement; const c = g.querySelector(".progress-pt-focus"); return { tag: g.className.baseVal, stroke: getComputedStyle(c).stroke }; });
   assert.ok(/progress-pt/.test(focusRing.tag) && focusRing.stroke !== "none" && !/^rgba\(0, 0, 0, 0\)$|transparent/.test(focusRing.stroke), `the focused point shows the ring: ${JSON.stringify(focusRing)}`);
-  await s.page.locator(".progress-list-summary").focus();
+  await s.page.locator(".progress-activity .progress-list-summary").focus();
   const summaryRing = await s.page.evaluate(() => { const cs = getComputedStyle(document.activeElement); return { style: cs.outlineStyle, width: parseFloat(cs.outlineWidth) }; });
   assert.ok(summaryRing.style !== "none" && summaryRing.width >= 2, "the list disclosure has a ring");
   checkProblems("focus", s.problems);
@@ -1058,7 +1090,7 @@ async function axeScenario(browser) {
       if (seeded) {
         await openNotebook(page);
         await page.locator(".notebook-more-summary").click();
-        await page.locator(".notebook-lines-toggle").first().click();
+        await page.locator(".notebook-toggle").first().click();
         await scan("notebook filters and lines open", "#screen-notebook");
         await page.locator('.notebook-status [data-status="cleared"]').click();
         await scan("notebook cleared filter", "#screen-notebook");
@@ -1066,15 +1098,16 @@ async function axeScenario(browser) {
         await page.waitForSelector(".notebook-list-empty");
         await scan("notebook without matches", "#screen-notebook");
         await page.locator(".notebook-clear").click();
-        await page.locator("button.notebook-tag").first().click();
+        await page.locator(".is-open button.notebook-tag").first().click();
         await page.locator(".notebook-concept-modal").waitFor({ state: "visible" });
         await scan("lesson dialog", null);
         await page.keyboard.press("Escape");
         await openProgress(page);
         await page.locator('.progress-pt[tabindex="0"]').focus();
         await scan("progress with the tooltip", "#screen-progress");
-        await page.locator(".progress-list-summary").click();
+        await page.locator(".progress-activity .progress-list-summary").click();
         await scan("progress with the days list open", "#screen-progress");
+        await page.locator(".progress-ach-all").click();
         await page.locator('.progress-ach-filter [data-filter="todo"]').click();
         await scan("progress with pending achievements", "#screen-progress");
       }
