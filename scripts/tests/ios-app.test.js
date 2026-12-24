@@ -18,9 +18,9 @@ const ROOT = path.resolve(__dirname, "..", "..");
     const html = fs.readFileSync(path.join(out, "index.html"), "utf8");
     assert.ok(html.includes("viewport-fit=cover"), "the app reads the home indicator's inset");
     assert.ok(!html.includes("manifest.json"), "nothing to install inside the app");
-    const order = ["config.js", "native.js", "js/ludus.js"].map((name) => html.indexOf(`src="${name}`));
-    assert.ok(order[0] > 0 && order[0] < order[1] && order[1] < order[2], "native.js runs after config.js and before the app reads it");
-    ["LICENSE", "THIRD_PARTY_NOTICES.md", "native.js", "app.js", "vendor/stockfish-18-lite-single.wasm"].forEach((name) => {
+    const order = ["config.js", "texts.js", "native.js", "js/ludus.js"].map((name) => html.indexOf(`src="${name}`));
+    assert.ok(order.every((at, i) => at > (i ? order[i - 1] : 0)), "texts.js and native.js run after config.js and before the app reads it");
+    ["LICENSE", "THIRD_PARTY_NOTICES.md", "texts.js", "native.js", "app.js", "vendor/stockfish-18-lite-single.wasm"].forEach((name) => {
       assert.ok(fs.existsSync(path.join(out, name)), `${name} ships in the app`);
     });
     assert.ok(!fs.existsSync(path.join(out, "sw.js")), "no service worker in the app");
@@ -55,11 +55,45 @@ const ROOT = path.resolve(__dirname, "..", "..");
     document: { visibilityState: "visible", addEventListener: (type, fn) => { listeners[type] = fn; } },
   };
   win.window = win;
-  vm.runInNewContext(fs.readFileSync(path.join(ROOT, "ios", "native.js"), "utf8"), win);
+  ["texts.js", "native.js"].forEach((name) => vm.runInNewContext(fs.readFileSync(path.join(ROOT, "ios", name), "utf8"), win));
 
   assert.strictEqual(win.LUDUS_CONFIG.googleClientId, "", "no Google sign-in in the app");
   assert.strictEqual(win.LUDUS_CONFIG.features.daily, true, "the rest of config.js is kept");
   assert.ok(/^https:\/\//.test(win.LUDUS_CONFIG.publicUrl));
+
+  // ---------- wording ----------
+  // Every website text about the browser, a tab, the page or Google has its own version in the app, with the same tokens.
+  const texts = JSON.parse(JSON.stringify(win.LUDUS_CONFIG.texts));
+  const sources = ["app.js", ...["js", "js/ui"].flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)).filter((name) => name.endsWith(".js")).map((name) => `${dir}/${name}`))];
+  const web = { es: {}, en: {} };
+  sources.forEach((file) => {
+    const seen = {};
+    fs.readFileSync(path.join(ROOT, file), "utf8").split("\n").forEach((line) => {
+      const match = line.match(/^\s*"([\w.-]+)":\s*("(?:[^"\\]|\\.)*"),?\s*$/);
+      if (!match) return;
+      const lang = seen[match[1]] ? "en" : "es"; // each file registers Spanish first
+      seen[match[1]] = true;
+      web[lang][match[1]] = JSON.parse(match[2]);
+    });
+  });
+  const WEB_WORDS = /navegador|browser|google|pestaña|\btab\b|la página|the page/i;
+  // Never shown in the app: sign-in and sync, the install card, the website's own update notice.
+  const NOT_IN_APP = /^(account\.(sync|link|install|profile\.synced)|auth\.|pwa\.)/;
+  const tokens = (text) => (text.match(/\{\w+\}/g) || []).sort().join();
+  ["es", "en"].forEach((lang) => {
+    Object.keys(web[lang]).filter((key) => WEB_WORDS.test(web[lang][key]) && !NOT_IN_APP.test(key)).forEach((key) => {
+      assert.ok(texts[lang][key], `ios/texts.js (${lang}) needs its own "${key}": ${web[lang][key]}`);
+    });
+    Object.keys(texts[lang]).forEach((key) => {
+      assert.ok(web[lang][key], `"${key}" (${lang}) is still a text of the website`);
+      assert.strictEqual(tokens(texts[lang][key]), tokens(web[lang][key]), `"${key}" (${lang}) keeps its tokens`);
+      assert.ok(!WEB_WORDS.test(texts[lang][key]), `"${key}" (${lang}) does not talk about the browser`);
+    });
+  });
+  const LUDUS_CONFIG = win.LUDUS_CONFIG;
+  const core = require("../../js/ludus.js").createCore({ LUDUS_CONFIG });
+  core.i18n.register({ es: { "account.privacy.1": "web" }, en: { "account.privacy.1": "web" } });
+  assert.notStrictEqual(core.i18n.t("account.privacy.1"), "web", "the app's wording wins over the website's");
 
   win.localStorage.setItem("ludus.a", "1");
   win.localStorage.setItem("ludus.b", "2");

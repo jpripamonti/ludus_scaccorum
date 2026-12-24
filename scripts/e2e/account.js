@@ -442,7 +442,7 @@ async function dataFlow(browser) {
 // ---------- scenario: nogoogle ----------
 
 async function nogoogleFlow(browser) {
-  const ctx = await openAccount(browser, DESKTOP, { lang: "en", tag: "nogoogle" });
+  const ctx = await openAccount(browser, DESKTOP, { lang: "en", tag: "nogoogle", initScript: initScript(""), initArg: "" }); // config.js ships a client id: this run has none
   const { page } = ctx;
   const requests = [];
   page.on("request", (request) => { if (/google/.test(request.url())) requests.push(request.url()); });
@@ -733,10 +733,10 @@ async function aboutFlow(browser) {
   assert.match(await text(about), /Stockfish 18/);
   assert.match(await text(about), /Colin M\. L\. Burnett/);
   const links = about.locator("a");
-  assert.strictEqual(await links.count(), 3);
-  for (let i = 0; i < 3; i += 1) {
+  assert.strictEqual(await links.count(), 4);
+  for (let i = 0; i < 4; i += 1) {
     const link = links.nth(i);
-    assert.match(await link.getAttribute("href"), /^https:\/\/github\.com\/jpripamonti\/ludus_scaccorum/);
+    assert.match(await link.getAttribute("href"), /^(privacy\.html$|https:\/\/github\.com\/jpripamonti\/ludus_scaccorum)/);
     assert.strictEqual(await link.getAttribute("target"), "_blank");
     assert.match(await link.getAttribute("rel"), /noopener.*noreferrer|noreferrer.*noopener/);
   }
@@ -781,7 +781,7 @@ async function keyboardFlow(browser) {
   await add.focus();
   await page.keyboard.press("Enter");
   await page.waitForSelector(".modal");
-  assert.ok(await page.evaluate(() => document.activeElement && document.activeElement.matches(".modal input[type=\"text\"]")), "the name field has focus");
+  await page.waitForFunction(() => Boolean(document.activeElement && document.activeElement.matches(".modal input[type=\"text\"]")), null, { timeout: 2000 }); // the name field gets the focus at the next frame
   for (let i = 0; i < 20; i += 1) {
     await page.keyboard.press("Tab");
     assert.ok(await page.evaluate(() => Boolean(document.activeElement && document.activeElement.closest(".modal"))), `Tab ${i + 1} stays inside the dialog`);

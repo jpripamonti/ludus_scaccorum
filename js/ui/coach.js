@@ -240,6 +240,7 @@
       "coach.duel.winner": "Ronda para {name}",
       "coach.duel.tie": "Ronda empatada",
       "coach.duel.winnerTag": "Ganó la ronda",
+      "coach.sum.winnerTag": "Ganó el duelo",
       "coach.duel.noMove": "Sin jugada",
       "coach.think.goal": "Encontrá la mejor jugada. Cuanto más cerca esté de la del motor, más puntos.",
       "coach.think.eyebrow.classic": "Partida clásica",
@@ -424,6 +425,7 @@
       "coach.duel.winner": "Round to {name}",
       "coach.duel.tie": "Round drawn",
       "coach.duel.winnerTag": "Round winner",
+      "coach.sum.winnerTag": "Duel winner",
       "coach.duel.noMove": "No move",
       "coach.think.goal": "Find the best move. The closer it is to the engine's choice, the more points you earn.",
       "coach.think.eyebrow.classic": "Classic game",
@@ -507,7 +509,7 @@
   const QUALITY_CODES = ["brilliant", "great", "perfect", "very_good", "good", "interesting", "dubious", "bad", "blunder", "no_move"];
   // Answers that count as a hit in the dots: the same rule app.js uses for a "hit".
   const HIT_QUALITIES = ["brilliant", "great", "perfect", "very_good", "good"];
-  const GLYPHS = { brilliant: "!!", great: "!", perfect: "★", very_good: "✓", good: "○", interesting: "!?", dubious: "?!", bad: "?", blunder: "??", no_move: "—" };
+  const GLYPHS = { brilliant: "!!", great: "!", perfect: "★", very_good: "✓", good: "○", interesting: "≈", dubious: "?!", bad: "?", blunder: "??", no_move: "—" };
 
   function knownQuality(code) {
     return QUALITY_CODES.includes(code) ? code : "no_move";
@@ -1895,7 +1897,7 @@
       earnedLines.push(h("p", { class: "co-sum-duelnew" }, icon("star", 14), h("span", null, `${t("coach.sum.achievements", {}, lang)}: ${unlocked.map((entry) => entry.name).join(", ")}`)));
     }
     return h("li", { class: cls("co-sum-duelist", winner && "is-winner"), "data-player": String(side + 1) },
-      winner ? h("span", { class: "co-player-crown" }, icon("trophy", 13), t("coach.duel.winnerTag", {}, lang)) : null,
+      winner ? h("span", { class: "co-player-crown" }, icon("trophy", 13), t("coach.sum.winnerTag", {}, lang)) : null,
       h("h3", { class: "co-sum-duelname", title: info.name }, info.name),
       h("div", { class: "co-sum-duelgauge" }, gaugeNode(info.score, max, 104, winner ? "gold" : "good", "", lang)),
       h("p", { class: "co-caption" }, t("coach.sum.duelAcc", { acc: formatNumber(info.accuracy, lang, 0) }, lang)),

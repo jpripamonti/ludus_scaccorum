@@ -67,6 +67,7 @@ const CSS_FILES = ["css/system.css", "css/shell.css", "css/board.css", "css/coac
 
 [
   "index.html",
+  "privacy.html",
   "styles.css",
   "app.js",
   "config.js",

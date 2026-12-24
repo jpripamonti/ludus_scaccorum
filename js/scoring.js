@@ -105,7 +105,7 @@
     perfect: Object.freeze({ order: 2, colorToken: "--color-perfect", glyph: "★" }),
     very_good: Object.freeze({ order: 3, colorToken: "--color-perfect", glyph: "✓" }),
     good: Object.freeze({ order: 4, colorToken: "--color-good", glyph: "○" }),
-    interesting: Object.freeze({ order: 5, colorToken: "--color-dubious", glyph: "!?" }),
+    interesting: Object.freeze({ order: 5, colorToken: "--color-dubious", glyph: "≈" }),
     dubious: Object.freeze({ order: 6, colorToken: "--color-dubious", glyph: "?!" }),
     bad: Object.freeze({ order: 7, colorToken: "--color-blunder", glyph: "?" }),
     blunder: Object.freeze({ order: 8, colorToken: "--color-blunder", glyph: "??" }),

@@ -5,9 +5,10 @@ Stockfish under GPL-3.0-or-later, like the website.
 
 ## Build
 
-1. `node scripts/build-ios.js` copies the published files plus `ios/native.js` into `ios/App/App/public` (git-ignored).
+1. `node scripts/build-ios.js` copies the published files plus `ios/texts.js` (the app's own wording) and `ios/native.js` into `ios/App/App/public` (git-ignored).
    Run it again after any change to the web files.
-2. Open `ios/App/App.xcodeproj`, scheme `App`, and run. For a real iPhone choose your team in Signing & Capabilities.
+2. Open `ios/App/App.xcodeproj`, scheme `App`, and run. For a real iPhone write your team in
+   `ios/local.xcconfig` (git-ignored): `DEVELOPMENT_TEAM = <team id>`.
 
 There is no npm dependency: Xcode fetches Capacitor through Swift Package Manager. Its version is pinned in
 `ios/App/CapApp-SPM/Package.swift` (8.7.2: on 2026-12-24 version 9 had no Swift package yet).

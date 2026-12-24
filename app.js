@@ -1170,7 +1170,8 @@ function interpolate(text, params = {}) {
 // this file's own additions live.
 function ownTranslation(key, language) {
   const normalized = normalizeLanguage(language);
-  return TRANSLATIONS[normalized]?.[key] ?? TRANSLATIONS.es?.[key];
+  // config.texts: the iPhone app's own wording (ios/texts.js).
+  return Ludus.config?.texts?.[normalized]?.[key] ?? TRANSLATIONS[normalized]?.[key] ?? TRANSLATIONS.es?.[key];
 }
 
 function sharedTranslation(key, params, language) {
@@ -2072,7 +2073,10 @@ function enterResultAnalysisMode() {
   STATE.resultView.analysisMode = true;
   setUiPhase("result_analysis", false);
   applyResultSnapshotToBoard();
+  const hadFocus = document.activeElement === resultAnalysisBtn;
   updateResultAnalysisControls();
+  // The button that was pressed is gone: its place is taken by the one that puts the position back.
+  if (hadFocus && resultAnalysisResetBtn) resultAnalysisResetBtn.focus();
 }
 
 // Back to the position of the result. The stepper of the engine lines is redrawn
@@ -2422,6 +2426,11 @@ function duelMatchScoreText() {
 // Which side moves, in words, and the king that says it: the white king when White is to
 // move. In a duel it also says whose turn it is.
 function updateRoundTurn(playerIndex = currentUiPlayerIndex()) {
+  if (roundTurnEl && STATE.ui.phase === "loading_next_position") {
+    // The board still shows the last position: its side to move says nothing about the next one.
+    roundTurnEl.textContent = t("overlay.searchingNext");
+    return;
+  }
   const turn = STATE.board ? STATE.board.turn : "";
   if (roundTurnKingEl && (turn === "w" || turn === "b")) roundTurnKingEl.setAttribute("src", PIECE_IMAGES[turn === "b" ? "k" : "K"]);
   if (!roundTurnEl) return;
@@ -2792,6 +2801,7 @@ function pageIsHidden() {
 // Milliseconds left on the round clock (frozen while it is paused).
 function clockRemainingMs() {
   const timer = STATE.timer;
+  if (STATE.duel.readyWait) return timer.durationMs; // covered: the clock has not started
   return timer.paused ? timer.remainingAtPause : timer.deadlineMs - Date.now();
 }
 
@@ -3502,6 +3512,15 @@ const wizardFormControlEls = [
   turnTimeSecondsEl,
 ];
 
+// The control that started the work is disabled or gone: the keyboard goes to the button that cancels it, not to the page.
+function focusWizardCancelIfLost() {
+  const active = document.activeElement;
+  // The consent dialog has just been hidden: the browser only takes the focus off it at its next frame.
+  const inHiddenDialog = Boolean(active?.closest?.("#consent-overlay.hidden"));
+  if (active && active !== document.body && !active.disabled && !inHiddenDialog) return;
+  if (analysisCancelBtn && !analysisCancelBtn.classList.contains("hidden")) analysisCancelBtn.focus({ preventScroll: true });
+}
+
 function setWizardFormControlsDisabled(disabled) {
   wizardFormControlEls.forEach((el) => {
     if (el) el.disabled = disabled;
@@ -3509,6 +3528,7 @@ function setWizardFormControlsDisabled(disabled) {
   // While the wizard works (downloading games, looking for mistakes) it can be cancelled from where the
   // progress is, and says how long it has been at it.
   if (analysisCancelBtn) analysisCancelBtn.classList.toggle("hidden", !disabled);
+  if (disabled) focusWizardCancelIfLost();
   if (disabled) startWizardBusyTicker();
   else stopWizardBusyTicker();
 }
@@ -4406,6 +4426,7 @@ function showConfirmModal(options = {}) {
         && typeof previouslyFocusedEl.focus === "function") {
         previouslyFocusedEl.focus();
       }
+      focusWizardCancelIfLost();
       resolve(accepted);
     };
     const onAccept = () => {
@@ -8237,6 +8258,15 @@ async function nextPosition() {
     skipBtn.disabled = true;
     showPositionSearchOverlay(t("overlay.searchingNext"), "", { cancellable: true, facts: true });
     setUiPhase("loading_next_position", true);
+    if (coachThinkingEl) {
+      const waiting = document.createElement("p");
+      waiting.className = "co-empty";
+      waiting.textContent = t("overlay.searchingNext");
+      coachThinkingEl.replaceChildren(waiting);
+    }
+    updateRoundTurn();
+    // "Next" has just been hidden with the result: the one thing to do now is to cancel.
+    if (positionSearchCancelBtnEl) positionSearchCancelBtnEl.focus();
     const sessionToken = STATE.sessionToken;
     const search = await findNextMistake(ctx, { next: true });
     if (!isCurrentSessionWork(sessionToken)) return;

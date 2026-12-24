@@ -340,7 +340,7 @@
 
   const QUALITY_CODES = ["brilliant", "great", "perfect", "very_good", "good", "interesting", "dubious", "bad", "blunder", "no_move"];
   const QUALITY_GLYPH = {
-    brilliant: "!!", great: "!", perfect: "★", very_good: "✓", good: "○", interesting: "!?", dubious: "?!", bad: "?", blunder: "??", no_move: "—",
+    brilliant: "!!", great: "!", perfect: "★", very_good: "✓", good: "○", interesting: "≈", dubious: "?!", bad: "?", blunder: "??", no_move: "—",
   };
 
   // Colour is never the only signal: the badge always carries the glyph and the
@@ -871,7 +871,7 @@
   // enough to be reached (WCAG 2.2.1), or until dismissed.
   const TOAST_ACTION_MS = 12000;
   // The celebratory kinds are what app.js shows for an achievement and a level up.
-  const TOAST_KIND_ICON = { info: "info", success: "check", warn: "alert", error: "alert", achievement: "star", levelup: "sparkles" };
+  const TOAST_KIND_ICON = { info: "info", success: "check", warn: "alert", error: "x", achievement: "star", levelup: "sparkles" };
   const toastState = { stack: null, polite: null, alert: null, visible: [], queue: [], seq: 0 };
 
   function ensureToastStack() {

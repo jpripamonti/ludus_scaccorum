@@ -21,6 +21,7 @@
     googleClientId: "",
     platform: "ios",
     publicUrl: "https://jpripamonti.github.io/ludus_scaccorum/",
+    texts: root.LUDUS_IOS_TEXTS || {},
   });
 
   // ---------- Progress backup ----------

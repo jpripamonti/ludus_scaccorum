@@ -78,7 +78,7 @@ After editing any deployed file (`js/`, `css/`, `assets/`, `vendor/`, `app.js`, 
 
 ### Deployment
 
-Automatic GitHub Pages deployment runs from GitHub Actions on push to `main`: a `build` job with read-only permissions (regenerates the version hash, runs `npm test`, prepares `index.html`, `app.js`, `styles.css`, `config.js`, `sw.js`, `manifest.json`, `js/`, `css/`, `assets/`, `vendor/`) and a separate `deploy` job that only publishes that artifact. If the site shares a `*.github.io` origin with other projects, read the "Shared origin" limit in [`docs/GOOGLE_SIGNIN.md`](docs/GOOGLE_SIGNIN.md).
+Automatic GitHub Pages deployment runs from GitHub Actions on push to `main`: a `build` job with read-only permissions (regenerates the version hash, runs `npm test`, prepares `index.html`, `privacy.html`, `app.js`, `styles.css`, `config.js`, `sw.js`, `manifest.json`, `js/`, `css/`, `assets/`, `vendor/`) and a separate `deploy` job that only publishes that artifact. If the site shares a `*.github.io` origin with other projects, read the "Shared origin" limit in [`docs/GOOGLE_SIGNIN.md`](docs/GOOGLE_SIGNIN.md).
 
 ### License
 
@@ -153,7 +153,7 @@ Después de editar cualquier archivo que se publica (`js/`, `css/`, `assets/`, `
 
 ### Deploy
 
-El deploy automático a GitHub Pages corre con GitHub Actions al pushear a `main`: un job `build` con permisos de solo lectura (regenera la huella de versión, ejecuta `npm test` y prepara `index.html`, `app.js`, `styles.css`, `config.js`, `sw.js`, `manifest.json`, `js/`, `css/`, `assets/`, `vendor/`) y un job `deploy` aparte que solo publica ese artefacto. Si el sitio comparte origen `*.github.io` con otros proyectos, leé el límite "Origen compartido" en [`docs/GOOGLE_SIGNIN.md`](docs/GOOGLE_SIGNIN.md).
+El deploy automático a GitHub Pages corre con GitHub Actions al pushear a `main`: un job `build` con permisos de solo lectura (regenera la huella de versión, ejecuta `npm test` y prepara `index.html`, `privacy.html`, `app.js`, `styles.css`, `config.js`, `sw.js`, `manifest.json`, `js/`, `css/`, `assets/`, `vendor/`) y un job `deploy` aparte que solo publica ese artefacto. Si el sitio comparte origen `*.github.io` con otros proyectos, leé el límite "Origen compartido" en [`docs/GOOGLE_SIGNIN.md`](docs/GOOGLE_SIGNIN.md).
 
 ### Licencia
 

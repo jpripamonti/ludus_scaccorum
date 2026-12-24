@@ -1,4 +1,4 @@
-// Fills the iPhone app (ios/App) with the files the website publishes, plus ios/native.js.
+// Fills the iPhone app (ios/App) with the files the website publishes, plus ios/texts.js and ios/native.js.
 //
 // Usage: node scripts/build-ios.js     then build ios/App/App.xcodeproj in Xcode (scheme "App").
 // The output, ios/App/App/public, is git-ignored: run this again after any change to the web files.
@@ -23,7 +23,7 @@ function replaceOnce(text, pattern, replacement) {
 function appIndex(html) {
   let out = replaceOnce(html, /content="width=device-width, initial-scale=1"/, 'content="width=device-width, initial-scale=1, viewport-fit=cover"');
   out = replaceOnce(out, /\n *<link rel="manifest"[^>]*>/, "");
-  return replaceOnce(out, /( *)(<script src="config\.js[^"]*"><\/script>)/, '$1$2\n$1<script src="native.js"></script>');
+  return replaceOnce(out, /( *)(<script src="config\.js[^"]*"><\/script>)/, '$1$2\n$1<script src="texts.js"></script>\n$1<script src="native.js"></script>');
 }
 
 function build(out) {
@@ -35,7 +35,7 @@ function build(out) {
     if (!WEB_ONLY.has(name)) fs.copyFileSync(path.join(ROOT, name), path.join(target, name));
   });
   TOP_DIRS.forEach((name) => fs.cpSync(path.join(ROOT, name), path.join(target, name), { recursive: true, filter }));
-  fs.copyFileSync(path.join(ROOT, "ios", "native.js"), path.join(target, "native.js"));
+  ["texts.js", "native.js"].forEach((name) => fs.copyFileSync(path.join(ROOT, "ios", name), path.join(target, name)));
   fs.writeFileSync(path.join(target, "index.html"), appIndex(fs.readFileSync(path.join(ROOT, "index.html"), "utf8")));
   return target;
 }

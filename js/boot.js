@@ -148,6 +148,16 @@
     }, 12000);
   }
 
+  // ---- The static landing is in Spanish ------------------------------------
+  // An English visitor would read it for a moment before the app paints it in English: css/system.css keeps it blank until
+  // the app shows its first screen (body[data-screen]), or for 4 seconds at most if a script failed.
+  if (language() !== "es") {
+    flag("translating");
+    window.setTimeout(function () {
+      try { root.removeAttribute("data-translating"); } catch (error) { /* nothing to undo */ }
+    }, 4000);
+  }
+
   // ---- Browser baseline ---------------------------------------------------
   var supported = false;
   try {

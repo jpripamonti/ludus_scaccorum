@@ -1,1 +1,3 @@
 CAPACITOR_DEBUG = true
+// Your signing team (DEVELOPMENT_TEAM = ...), kept out of git
+#include? "local.xcconfig"

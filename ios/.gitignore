@@ -3,3 +3,5 @@ App/App/public/
 App/build/
 DerivedData/
 xcuserdata/
+# The signing team of whoever builds
+local.xcconfig

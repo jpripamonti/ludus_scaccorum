@@ -90,6 +90,7 @@ body.ui-scroll-lock { overflow: hidden; }
    page is the header and a quiet skeleton of the home hub, so nothing flashes and nothing jumps when Home arrives.
    If the router does show the landing (data-screen="landing") this rule stops applying by itself. */
 html[data-returning] body:not([data-screen]) #landing-screen { display: none; }
+html[data-translating] body:not([data-screen]) #landing-screen { visibility: hidden; }
 html[data-returning] body:not([data-screen]) .app::before,
 html[data-returning] body:not([data-screen]) .app::after {
   content: "";

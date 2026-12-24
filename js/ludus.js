@@ -275,7 +275,12 @@
       return added;
     }
 
+    // The iPhone app words some texts its own way (ios/texts.js): config.texts wins over what a module registers.
+    const overrides = (config && config.texts) || {};
+
     function lookup(lang, key) {
+      const own = overrides[lang];
+      if (own && Object.prototype.hasOwnProperty.call(own, key)) return own[key];
       const dictionary = dictionaries[lang];
       return dictionary && key in dictionary ? dictionary[key] : undefined;
     }

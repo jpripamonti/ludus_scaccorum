@@ -247,7 +247,9 @@
       "classics.about.length": "Duración",
       "classics.about.length.value": "{n} jugadas",
       "classics.sources.title": "Fuentes y verificación",
-      "classics.sources.note": "Las jugadas se compararon con copias públicas de la partida y se reprodujeron una por una con las reglas del ajedrez. Las fuentes están en inglés.",
+      "classics.sources.note": "Las jugadas se compararon con copias públicas de la partida y se reprodujeron una por una con las reglas del ajedrez.",
+      "classics.sources.moves": "Las jugadas",
+      "classics.sources.facts": "La historia",
       "classics.sources.count": "{n} fuentes",
       "classics.sources.count.one": "1 fuente",
     },
@@ -423,7 +425,9 @@
       "classics.about.length": "Length",
       "classics.about.length.value": "{n} moves",
       "classics.sources.title": "Sources and verification",
-      "classics.sources.note": "The moves were compared with public copies of the game and replayed one by one with the rules of chess. The sources are in English.",
+      "classics.sources.note": "The moves were compared with public copies of the game and replayed one by one with the rules of chess.",
+      "classics.sources.moves": "The moves",
+      "classics.sources.facts": "The story",
       "classics.sources.count": "{n} sources",
       "classics.sources.count.one": "1 source",
     },
@@ -707,6 +711,26 @@
     }
     if (last < text.length) parts.push({ text: text.slice(last) });
     return parts;
+  }
+
+  // The notes of a game are working notes (which file was read, what was dropped and why). What a reader gets from them
+  // are the places behind the moves and behind the story, once each. A copy the notes say was not used is left out.
+  function citationsOf(sources) {
+    const found = { moves: [], facts: [] };
+    const add = (list, href, label) => {
+      if (!list.some((entry) => entry.href === href)) list.push({ href, label });
+    };
+    sources.forEach((source) => {
+      if (/^score\b/i.test(source.trim())) {
+        source.split(";").filter((part) => !/not used/i.test(part)).forEach((part) => {
+          if (/pgnmentor\.com/i.test(part)) add(found.moves, "https://www.pgnmentor.com/", "PGN Mentor");
+          (part.match(/github\.com\/[\w-]+\/[\w.-]*[\w-]/g) || []).forEach((repo) => add(found.moves, `https://${repo}`, `GitHub: ${repo.split("/").slice(1).join("/")}`));
+        });
+        return;
+      }
+      linkifySource(source).filter((part) => part.href).forEach((part) => add(found.facts, part.href, sourceLinkLabel(part.href)));
+    });
+    return found;
   }
 
   // A short accessible name for a source link ("Wikipedia: Opera Game") instead of the raw address read out letter by letter (QA A11Y-017).
@@ -2469,7 +2493,8 @@
       [t("classics.about.result"), `${prettyResult(meta.result)} · ${resultText(meta.result)}`],
       [t("classics.about.length"), t("classics.about.length.value", { n: moveCountOf(meta.plies) })],
     ];
-    const sources = Array.isArray(record.sources) ? record.sources.filter((s) => typeof s === "string") : [];
+    const cited = citationsOf(Array.isArray(record.sources) ? record.sources.filter((s) => typeof s === "string") : []);
+    const citationCount = cited.moves.length + cited.facts.length;
     return h("section", { class: "classics-about card", "aria-labelledby": "classics-about-title" },
       h("h2", { class: "classics-h3", id: "classics-about-title" }, t("classics.about.title")),
       h("div", { class: "classics-about-grid" },
@@ -2480,14 +2505,15 @@
             ...themeChips(meta.themes, 8),
             isVerified(record) ? h("span", { class: "classics-verified classics-verified-inline", title: t("classics.card.verified.hint") }, icon("shield", { size: 14 }), t("classics.card.verified")) : null)),
         h("dl", { class: "classics-facts" }, facts.map(([label, value]) => h("div", { class: "classics-fact" }, h("dt", null, label), h("dd", null, value))))),
-      sources.length
+      citationCount
         ? h("details", { class: "classics-sources" },
-          h("summary", null, icon("shield", { size: 16 }), h("span", null, t("classics.sources.title")), h("span", { class: "badge classics-sources-count" }, tCount("classics.sources.count", sources.length))),
+          h("summary", null, icon("shield", { size: 16 }), h("span", null, t("classics.sources.title")), h("span", { class: "badge classics-sources-count" }, tCount("classics.sources.count", citationCount))),
           h("p", { class: "classics-sources-note" }, t("classics.sources.note")),
-          // The notes of the sources are written in English whatever the page language says: lang="en" lets a screen reader pronounce them.
-          h("ul", { class: "classics-sources-list" }, sources.map((source) => h("li", { lang: "en" }, ...linkifySource(source).map((part) => (part.href
-            ? h("a", { href: part.href, title: part.href, target: "_blank", rel: "noopener noreferrer" }, sourceLinkLabel(part.href), h("span", { class: "sr-only", lang: language }, ` ${t("classics.newTab")}`))
-            : part.text))))))
+          ["moves", "facts"].filter((kind) => cited[kind].length).map((kind) => [
+            h("h3", { class: "classics-sources-kind" }, t(`classics.sources.${kind}`)),
+            h("ul", { class: "classics-sources-list" }, cited[kind].map((source) => h("li", null,
+              h("a", { href: source.href, title: source.href, target: "_blank", rel: "noopener noreferrer" }, source.label, h("span", { class: "sr-only" }, ` ${t("classics.newTab")}`))))),
+          ]))
         : null);
   }
 

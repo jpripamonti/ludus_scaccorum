@@ -1200,9 +1200,11 @@ test("about: version, licence, engine, credits, links that open safely, the priv
   const content = text(card(env, "about"));
   assert.ok(content.includes("Stockfish 18") && content.includes("Colin M. L. Burnett") && content.includes("SIL Open Font"));
   const links = qa(card(env, "about"), "a");
-  assert.strictEqual(links.length, 3);
+  assert.strictEqual(links.length, 4);
+  assert.ok(content.includes("not affiliated with Chess.com or Lichess"), "Chess.com asks apps that use its games to say so");
   const hrefs = links.map((link) => link.getAttribute("href"));
   assert.ok(hrefs.includes("https://github.com/jpripamonti/ludus_scaccorum"));
+  assert.ok(hrefs.includes("privacy.html"));
   assert.ok(hrefs.some((href) => href.endsWith("/THIRD_PARTY_NOTICES.md")) && hrefs.some((href) => href.endsWith("/LICENSE")));
   links.forEach((link) => {
     assert.strictEqual(link.getAttribute("target"), "_blank");

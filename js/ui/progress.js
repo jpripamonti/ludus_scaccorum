@@ -879,7 +879,7 @@
     } catch (error) {
       // fall through
     }
-    return { brilliant: "!!", great: "!", perfect: "★", very_good: "✓", good: "○", interesting: "!?", dubious: "?!", bad: "?", blunder: "??", no_move: "—" }[code] || "";
+    return { brilliant: "!!", great: "!", perfect: "★", very_good: "✓", good: "○", interesting: "≈", dubious: "?!", bad: "?", blunder: "??", no_move: "—" }[code] || "";
   }
 
   // A visually hidden table with the numbers of a chart, for screen readers. The hiding is done by a wrapper:

@@ -672,6 +672,9 @@
     if (brand) brand.setAttribute("aria-label", t("shell.brand"));
     const skip = getDoc() && typeof getDoc().querySelector === "function" ? getDoc().querySelector(".skip-link") : null;
     if (skip) skip.textContent = t("shell.skip");
+    if (state.refs.banner) state.refs.banner.setAttribute("aria-label", t("shell.storage.region"));
+    const toasts = getDoc() && typeof getDoc().querySelector === "function" ? getDoc().querySelector(".toast-stack") : null;
+    if (toasts) toasts.setAttribute("aria-label", t("ui.toast.region"));
     paintSkipTarget();
   }
 

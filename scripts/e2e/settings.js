@@ -383,12 +383,12 @@ async function keyboardFlow(browser) {
   await page.keyboard.press("Enter");
   await page.waitForTimeout(700);
   assert.strictEqual(await page.evaluate(() => document.activeElement && document.activeElement.textContent.trim()), "Sound and vibration");
-  const top = await page.locator("section[data-section=\"sound\"]").evaluate((el) => el.getBoundingClientRect().top);
-  assert.ok(top < 400 && top > -50, `the section is in view (${Math.round(top)})`);
+  // The smooth scroll crosses the whole page: about a second in a real Chrome.
+  await page.waitForFunction(() => { const top = document.querySelector("section[data-section=\"sound\"]").getBoundingClientRect().top; return top < 400 && top > -50; }, null, { timeout: 4000 });
   // reset all: Escape cancels, focus returns to the button
   await page.locator("#settings-reset-all").focus();
   await page.keyboard.press("Enter");
-  await page.waitForSelector(".modal");
+  await page.waitForFunction(() => Boolean(document.activeElement && document.activeElement.closest(".modal"))); // open, with the focus in it
   await page.keyboard.press("Escape");
   await page.waitForSelector(".modal", { state: "detached" });
   assert.strictEqual(await valueOf(page, "scoring.strictness"), "relaxed", "cancelled");

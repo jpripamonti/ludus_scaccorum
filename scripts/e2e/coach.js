@@ -1958,6 +1958,7 @@ async function duelReadyRun(browser, vp, lang) {
       // The turns alternate: after position 1 the cover of position 2 names the other player, and the device goes back after.
       await playUci(page, positions[0].reference.lines[0].uci);
       await waitPhase(page, "handoff");
+      await settle(page, 200); // the cover takes the focus at the next frame
       const handoff = await coverProbe(page);
       assert.strictEqual(handoff.title, lang === "es" ? `Pasale el dispositivo a ${kept[1]}` : `Pass the device to ${kept[1]}`);
       assert.ok(handoff.eyebrow.includes(kept[0]) && handoff.eyebrow.includes(words.played), `"${handoff.eyebrow}"`);
@@ -2116,7 +2117,50 @@ async function landscapeScenario(browser) {
 
 // ---------- run ----------
 
+// Keyboard and screen-reader users keep their place when the control they pressed goes away (V03, V05).
+async function focusKeptScenario(browser) {
+  console.log("scenario: focus-kept");
+  const ctx = await open(browser, { w: 1280, h: 800, name: "1280x800" }, { lang: "en", tag: "focus-kept" });
+  const { page, context } = ctx;
+  const focusIs = (id) => page.waitForFunction((want) => document.activeElement && document.activeElement.id === want, id, { timeout: 3000 });
+  try {
+    const positions = await startClassic(page, { count: 1 });
+    await waitPhase(page, "thinking");
+    await playUci(page, positions[0].reference.lines[0].uci);
+    await waitResult(page);
+    await page.locator("#result-analysis-btn").click();
+    await focusIs("result-analysis-reset-btn");
+    // The search for the next own-game position, held open.
+    await page.evaluate(() => {
+      STATE.analysisContext = {};
+      STATE.targetPositions = 5;
+      window.findNextMistake = () => new Promise((resolve) => { window.__endSearch = resolve; });
+    });
+    await page.locator("#next-btn").click();
+    await focusIs("position-search-cancel-btn");
+    assert.strictEqual(await page.locator("#round-turn").textContent(), "Searching for the next position…");
+    assert.match(await page.locator("#coach-thinking").innerText(), /Searching for the next position/);
+    await page.evaluate(() => window.__endSearch({ status: "cancelled" }));
+    await waitResult(page);
+    await page.evaluate(() => Ludus.game.abort());
+
+    let release = null;
+    await context.route("https://lichess.org/**", (route) => { release = () => route.abort(); });
+    await page.evaluate(() => Ludus.game.openOwnGamesSetup({ mode: "solo" }));
+    await page.locator("#online-user-input").fill("TestUser");
+    await page.locator("#wizard-next-btn").click();
+    await page.locator("#analyze-btn").click();
+    await page.locator("#consent-overlay-username-input").fill("TestUser");
+    await page.locator("#consent-overlay-accept").click();
+    await focusIs("analysis-cancel-btn");
+    if (release) release();
+  } finally {
+    await context.close();
+  }
+}
+
 const SCENARIOS = [
+  ["focus-kept", focusKeptScenario],
   ["regimes", regimesScenario],
   ["classic", classicScenario],
   ["duel", duelScenario],

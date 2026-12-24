@@ -222,6 +222,8 @@
       "ld.footer.license": "Licencia GPL-3.0-or-later",
       "ld.footer.engine": "Motor de ajedrez: Stockfish (GPL-3.0)",
       "ld.footer.notices": "Avisos de terceros",
+      "ld.footer.privacy": "Privacidad",
+      "ld.footer.independent": "Proyecto independiente, sin afiliación con Chess.com ni Lichess",
       "ld.footer.newTab": "(se abre en otra pestaña)",
       "ld.footer.language": "Idioma",
       "ld.footer.top": "Volver arriba",
@@ -363,6 +365,8 @@
       "ld.footer.license": "License GPL-3.0-or-later",
       "ld.footer.engine": "Chess engine: Stockfish (GPL-3.0)",
       "ld.footer.notices": "Third-party notices",
+      "ld.footer.privacy": "Privacy",
+      "ld.footer.independent": "Independent project, not affiliated with Chess.com or Lichess",
       "ld.footer.newTab": "(opens in a new tab)",
       "ld.footer.language": "Language",
       "ld.footer.top": "Back to top",
@@ -764,7 +768,9 @@
           h("li", null, t("ld.footer.version", { version })),
           h("li", null, t("ld.footer.license")),
           h("li", null, t("ld.footer.engine")),
-          h("li", null, h("a", { href: `${(L().config && L().config.publicUrl) || ""}THIRD_PARTY_NOTICES.md`, target: "_blank", rel: "noopener" }, t("ld.footer.notices"), h("span", { class: "sr-only" }, ` ${t("ld.footer.newTab")}`)))),
+          h("li", null, t("ld.footer.independent")),
+          [["privacy.html", "ld.footer.privacy"], ["THIRD_PARTY_NOTICES.md", "ld.footer.notices"]].map(([file, key]) => h("li", null,
+            h("a", { href: `${(L().config && L().config.publicUrl) || ""}${file}`, target: "_blank", rel: "noopener" }, t(key), h("span", { class: "sr-only" }, ` ${t("ld.footer.newTab")}`))))),
         h("div", { class: "ld-footer-lang" }, h("span", { class: "ld-footer-lang-label" }, t("ld.footer.language")), footerLanguageSwitch())));
 
     [steps, sources, privacy, finalCta, footer].forEach((node) => body.appendChild(node));

@@ -20,7 +20,7 @@ README.md covers features and layout; this file only holds what the code does no
   `scripts/tests/openings.test.js` fails when the generated file is stale.
 
 - Design and contracts: `docs/ARCHITECTURE.md`; scoring: `docs/SCORING.md`; classic games data:
-  `docs/CLASSICS_DATA.md`; Google sign-in setup: `docs/GOOGLE_SIGNIN.md`; iPhone app: `docs/IOS_APP.md`.
+  `docs/CLASSICS_DATA.md`; Google sign-in setup: `docs/GOOGLE_SIGNIN.md`; iPhone app: `docs/IOS_APP.md`; App Store text: `docs/APP_STORE.md`; privacy policy: `privacy.html`.
 - Open work: `PENDING.md`. Known unfixed findings: `docs/KNOWN_ISSUES.md`. Old audit reports: `docs/reports/`.
 
 ## Rules
@@ -29,5 +29,7 @@ README.md covers features and layout; this file only holds what the code does no
   caches, the `app` field of progress files, the repository): renaming them would lose people's progress.
 - Solo project: commit straight to `main`. Pushing `main` deploys to GitHub Pages, so push only verified work.
 - UI copy is bilingual (es/en): change both languages together.
+- A text that mentions the browser, a tab, the page or Google needs its iPhone wording in `ios/texts.js` (a test checks it).
+- In browser checks, wait for the focus or the scroll to arrive (`waitForFunction`); never read it right after the key press.
 - Learning from errors: when you find a bug, note it only in `PENDING.md`; then turn it into a test, a code
   validation, or a one-line rule in this file, and delete the note.

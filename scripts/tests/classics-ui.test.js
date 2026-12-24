@@ -881,6 +881,9 @@ test("game page: opening a card shows the replay, mirrors the hash and moves foc
   assert.strictEqual(findAll(el, (n) => n.classList.contains("classics-move") && n.classList.contains("is-training")).length, 6);
   assert.ok(text(q(el, ".classics-train-how")).startsWith("Jugás con las blancas: en cada posición elegís tu jugada"));
   assert.ok(text(q(el, ".classics-about")).includes("Fuentes y verificación"));
+  const shown = text(q(el, ".classics-sources"));
+  assert.ok(shown.includes("PGN Mentor") && shown.includes("Las jugadas") && shown.includes("La historia"));
+  assert.ok(!/\.pgn|mirror|web search|not used|Fact-check/i.test(shown), "short citations, not the working notes");
   const links = findAll(q(el, ".classics-sources"), (n) => n.tagName === "A");
   assert.ok(links.length >= 1 && links.every((a) => a.getAttribute("href").startsWith("https://") && a.getAttribute("rel") === "noopener noreferrer" && a.getAttribute("target") === "_blank"));
 });

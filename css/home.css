@@ -470,5 +470,6 @@ button.home-mode:hover .home-mode-title, button.home-tile:hover .home-tile-title
 }
 .duel-count:has(.duel-count-input:focus-visible) { outline: var(--focus-ring); outline-offset: -3px; }
 @media (max-width: 479px) {
-  .duel-count { padding: 0 var(--space-1); font-size: var(--text-sm); }
+  /* .duel-counts > *: .segmented > * keeps its labels on one line; with large text three of them do not fit in 320px */
+  .duel-counts > .duel-count { min-width: 0; padding: var(--space-1); font-size: var(--text-sm); text-align: center; white-space: normal; }
 }

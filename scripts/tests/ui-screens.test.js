@@ -566,8 +566,8 @@ test("landing: hero is localised, sections render, the start button is untouched
   assert.ok(text(findAll(root, byClass("ld-private"))[0]).includes("Sin cuenta"));
   const footer = findAll(root, byClass("ld-footer"))[0];
   assert.ok(text(footer).includes("GPL-3.0-or-later") && text(footer).includes("Stockfish") && text(footer).includes(`Versión ${Ludus.version}`));
-  const notices = findAll(footer, (el) => el.tagName === "A")[0];
-  assert.strictEqual(notices.getAttribute("href"), "THIRD_PARTY_NOTICES.md");
+  assert.deepStrictEqual(findAll(footer, (el) => el.tagName === "A").map((el) => el.getAttribute("href")), ["privacy.html", "THIRD_PARTY_NOTICES.md"]);
+  assert.ok(text(footer).includes("sin afiliación con Chess.com"), "Chess.com asks apps that use its games to say so");
   // The closing button forwards to the one app.js binds.
   findAll(root, byClass("ld-final"))[0].querySelector("button").click();
   assert.deepStrictEqual(clicks, ["start"]);

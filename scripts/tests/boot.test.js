@@ -108,14 +108,23 @@ function run(options = {}) {
   assert.ok(!blocked.root.hasAttribute("data-returning"));
 }
 
+// The static landing is in Spanish: an English visitor never reads it, and gets it back if the app never starts.
+{
+  assert.ok(!run({ languages: ["es-AR"] }).root.hasAttribute("data-translating"), "Spanish needs no wait");
+  const english = run({ languages: ["en-US"] });
+  assert.ok(english.root.hasAttribute("data-translating"));
+  english.timers[0].fn();
+  assert.ok(!english.root.hasAttribute("data-translating"), "the text comes back when the app does not start");
+}
+
 // A returning visitor must not stare at a skeleton for ever when the app never starts.
 {
-  const late = run({ stored: { "ludus.seen.v1": "1" } });
+  const late = run({ stored: { "ludus.seen.v1": "1" }, languages: ["es-AR"] });
   assert.strictEqual(late.timers.length, 1, "one safety timer");
   assert.ok(late.timers[0].ms >= 8000, "long enough for a slow connection");
   late.timers[0].fn(); // no body[data-screen]: the app never showed a screen
   assert.ok(!late.root.hasAttribute("data-returning"), "the flag is withdrawn: the static landing comes back");
-  const started = run({ stored: { "ludus.seen.v1": "1" } });
+  const started = run({ stored: { "ludus.seen.v1": "1" }, languages: ["es-AR"] });
   started.body.attributes["data-screen"] = "home";
   started.timers[0].fn();
   assert.ok(started.root.hasAttribute("data-returning"), "an app that started is left alone");

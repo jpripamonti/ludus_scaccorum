@@ -265,6 +265,8 @@
       "account.about.source": "Código fuente en GitHub",
       "account.about.newTab": "(se abre en otra pestaña)",
       "account.privacy.title": "Privacidad",
+      "account.privacy.full": "Política de privacidad completa",
+      "account.about.independent": "Proyecto independiente, sin afiliación con Chess.com ni Lichess.",
       "account.privacy.1": "Tu progreso y tus ajustes se guardan solo en este navegador.",
       "account.privacy.2": "Las partidas de Lichess o Chess.com se descargan directo a tu navegador, y solo después de que lo confirmes.",
       "account.privacy.3": "Google se carga únicamente si tocás «Iniciar sesión con Google».",
@@ -471,6 +473,8 @@
       "account.about.source": "Source code on GitHub",
       "account.about.newTab": "(opens in a new tab)",
       "account.privacy.title": "Privacy",
+      "account.privacy.full": "Full privacy policy",
+      "account.about.independent": "Independent project, not affiliated with Chess.com or Lichess.",
       "account.privacy.1": "Your progress and settings are stored only in this browser.",
       "account.privacy.2": "Games from Lichess or Chess.com are downloaded straight to your browser, and only after you confirm.",
       "account.privacy.3": "Google is loaded only if you press “Sign in with Google”.",
@@ -2071,7 +2075,8 @@
       h("h3", { class: "account-h3" }, t("account.about.credits")),
       h("ul", { class: "account-list" },
         h("li", null, t("account.about.credits.pieces")),
-        h("li", null, t("account.about.credits.fonts"))));
+        h("li", null, t("account.about.credits.fonts")),
+        h("li", null, t("account.about.independent"))));
     const links = h("div", { class: "account-block" },
       h("h3", { class: "account-h3" }, t("account.about.links")),
       h("ul", { class: "account-links" },
@@ -2080,7 +2085,8 @@
         h("li", null, externalLink(`${REPO_BLOB}/LICENSE`, t("account.about.licenceText")))));
     const privacy = h("div", { class: "account-block" },
       h("h3", { class: "account-h3" }, t("account.privacy.title")),
-      h("ul", { class: "account-list account-privacy" }, [1, 2, 3, 4].map((n) => h("li", null, icon("shield", { size: 16 }), h("span", null, t(`account.privacy.${n}`))))));
+      h("ul", { class: "account-list account-privacy" }, [1, 2, 3, 4].map((n) => h("li", null, icon("shield", { size: 16 }), h("span", null, t(`account.privacy.${n}`))))),
+      h("p", null, externalLink(`${(L().config && L().config.publicUrl) || ""}privacy.html`, t("account.privacy.full"))));
     const keys = h("div", { class: "account-block account-keys" },
       h("h3", { class: "account-h3" }, t("account.keys.title")),
       h("div", { class: "account-key-groups" }, SHORTCUTS.map((group) => h("div", { class: "account-key-group" },

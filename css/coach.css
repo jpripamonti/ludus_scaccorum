@@ -904,6 +904,9 @@ body.playing-mode #landing-screen { display: none !important; }
 }
 .co-handoff-sub { color: var(--color-text-muted); font-size: var(--text-base); line-height: var(--lh-normal); text-wrap: balance; }
 .co-handoff-cta {
+  /* Text at 130% on a small phone is taller than the board: it scrolls behind the button, which stays in sight. */
+  position: sticky;
+  bottom: 0;
   margin-top: var(--space-3);
   padding: 12px var(--space-6);
   border: 1px solid var(--color-accent);
