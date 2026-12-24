@@ -504,13 +504,127 @@ assert.deepStrictEqual(positionFeatures("4k3/8/8/8/8/8/8/R3K3 w - - 0 1").materi
   assert.deepStrictEqual(solid.messages.map((entry) => entry.key), ["insight.solid", "insight.good.capture.free"]);
   assert.deepStrictEqual(solid.tags, ["solid"]);
 
+  // Quieter reasons. Each one next to a twin position where its fact is false and it has to stay silent.
+  const has = (key, fen, pv, score) => keys(praise(fen, pv, score === undefined ? 20 : score)).includes(key);
+  const says = (key, fen, pv) => {
+    const result = praise(fen, pv, 20);
+    const found = result.messages.find((entry) => entry.key === `insight.good.${key}`);
+    assert.ok(found, `${key} is said of ${pv[0]} in ${fen}: ${keys(result)}`);
+    return [renderMessage(found, "es"), renderMessage(found, "en")];
+  };
+
+  // Trades, told by the recapture of the line.
+  assert.deepStrictEqual(says("trade.defender", "r2q1rk1/pp2ppbp/2p2np1/6B1/n2PP1b1/Q1N2N2/PP3PPP/3RKB1R b K - 8 12", ["a4c3", "b2c3", "f6e4", "g5e7"]), [
+    "Cxc3 captura el caballo de c3, que defendía el peón de e4: el motor sigue con Cxe4.",
+    "Nxc3 captures the knight on c3, which defended the pawn on e4: the engine continues Nxe4.",
+  ]);
+  const MARSHALL = "5k2/p1p4R/1pr3p1/3p1nP1/P2P1P2/2PB1K2/8/8 w - - 3 34";
+  assert.deepStrictEqual(says("trade.passed", MARSHALL, ["d3f5", "g6f5", "f3g3"]), [
+    "Si el rival recaptura con gxf5, te queda un peón pasado en g5.", "If your opponent recaptures with gxf5, you get a passed pawn on g5.",
+  ]);
+  assert.ok(!has("trade.passed", MARSHALL, ["d3f5"]), "no recapture in the line, no claim about it");
+  assert.ok(!has("trade.passed", MARSHALL.replace("5k2/p1p4R", "5k2/p1p3pR"), ["d3f5", "g6f5", "f3g3"]), "a pawn on g7 still stops the g-pawn");
+  const PINS = "r3k2r/ppp1bppp/2n5/3q2B1/3P4/5N2/PP3PPP/R2Q1RK1 w kq - 0 13";
+  assert.ok(/Te1 clava el caballo de e7 contra el rey/.test(says("trade.pin", PINS, ["g5e7", "c6e7", "f1e1", "f7f6"])[0]));
+  assert.ok(!has("trade.pin", PINS, ["g5e7", "c6e7", "a1c1", "f7f6"]), "a rook on c1 pins nothing");
+  const TEMPO = "rnbqkb1r/ppp2ppp/3p1n2/4p3/2PPP3/2N5/PP3PPP/R1BQKBNR b KQkq e3 0 4";
+  assert.ok(has("trade.tempo", TEMPO, ["e5d4", "d1d4", "b8c6", "d4d1"]));
+  assert.ok(!has("trade.tempo", TEMPO, ["e5d4", "d1d4", "f8e7", "g1f3"]), "the bishop on e7 does not attack the queen");
+  assert.ok(has("trade.rim", "rn1q1rk1/p4ppp/bp3n2/2pp4/3P4/P1PBP3/4NPPP/R1BQ1RK1 w - - 2 11", ["d3a6", "b8a6", "d1d3"]));
+  const TWO_ROOKS = "2rr4/5pkp/4pp2/pp6/3bq3/PP1N2P1/2QRPP1P/2R3K1 w - - 4 26";
+  assert.deepStrictEqual(says("trade.queen", TWO_ROOKS, ["c2c8", "d8c8", "c1c8"])[1], "Qxc8 trades the queen for both rooks: Rxc8 and Rxc8.");
+  assert.ok(!has("trade.queen", TWO_ROOKS, ["c2c8", "d8c8", "g1f1"]), "one rook is not both");
+  // An even trade is not an offer: the cheaper capture the engine passes over is.
+  assert.ok(!has("offer.taken", "5rk1/pp4pp/4p3/2R3Q1/3n4/2q4r/P1P2PPP/5RK1 b - - 1 23", ["c3e3", "g5e3", "h3e3", "c5c7"], 459));
+
+  // Pawns that could be won or lost.
+  assert.deepStrictEqual(says("threat", "4k3/8/8/8/4p3/8/4P3/3RK3 w - - 0 1", ["d1d4", "e8e7"]), ["Td4 amenaza el peón de e4.", "Rd4 threatens the pawn on e4."]);
+  assert.ok(!has("threat", "4k3/8/8/3p4/4p3/8/4P3/3RK3 w - - 0 1", ["d1d4", "e8e7"]), "a defended pawn is not threatened by a rook");
+  assert.deepStrictEqual(says("threat.several", "rn1qkb1r/ppp2ppp/5n2/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R w KQkq - 2 7", ["f3b3", "f8c5"]), [
+    "Db3 amenaza a la vez el peón en b7 y el peón en f7.", "Qb3 threatens the pawn on b7 and the pawn on f7 at once.",
+  ]);
+  const EPAWN = "4k3/8/8/4r3/4P3/8/8/3BK3 w - - 0 1";
+  assert.ok(has("defense", EPAWN, ["d1c2", "e8e7"]), "Bc2 defends the pawn on e4");
+  assert.ok(!has("defense", EPAWN, ["d1g4", "e8e7"]), "Bg4 does not");
+  assert.ok(!has("defense", "4k3/8/3r4/8/4P3/8/8/3BK3 w - - 0 1", ["d1c2", "e8e7"]), "nobody attacked it");
+  assert.ok(has("defense.capture", "rnbqkbnr/ppp2ppp/8/3p4/4Pp2/5N2/PPPP2PP/RNBQKB1R w KQkq d6 0 4", ["e4d5", "f8e7"]));
+  assert.ok(has("defense.attacker", "r1bq1rk1/1pp1ppbp/1n4p1/p3P3/P2n4/1B3N1P/1PP1QPP1/RNB2RK1 w - - 0 12", ["f3d4", "d8d4", "f1e1"]));
+
+  // Passed pawns.
+  const PASSER = "4rrk1/5ppp/R7/1P1B4/1b4P1/2N2Q2/2KB2P1/6q1 w - - 1 33";
+  assert.deepStrictEqual(says("passed", PASSER, ["b5b6", "g8h8"])[0], "b6 avanza el peón pasado: queda a 2 pasos de coronar.");
+  assert.ok(!has("passed", PASSER.replace("5ppp", "p4ppp"), ["b5b6", "g8h8"]), "a pawn on a7 can stop it");
+  assert.ok(has("passed.last", "4rrk1/5pp1/RP5p/3B4/6P1/2B2Q2/2K3P1/6q1 w - - 0 35", ["b6b7", "g1e3"]));
+  const BLOCK = "r2qr1k1/5ppp/p4n2/1pbP1bB1/1n6/N1N2B2/PP1Q1PPP/3R1RK1 b - - 1 16";
+  assert.ok(/peón pasado de d5/.test(says("blockade", BLOCK, ["d8d6", "g5f4"])[0]));
+  assert.ok(!has("blockade", BLOCK.replace("5ppp", "4pppp"), ["d8d6", "g5f4"]), "with a black pawn on e7 the d-pawn is not passed");
+  const MARCH = "5k2/p1p4R/1pr5/3p1pP1/P2P1P2/2P2K2/8/8 w - - 0 35";
+  assert.ok(/llega a g6/.test(says("king.passed", MARCH, ["f3g3", "c6c3", "g3h4", "a7a6", "h4h5", "b6b5", "h5g6"])[0]));
+  assert.ok(!has("king.passed", MARCH, ["f3g3", "c6c3", "g3f2", "a7a6"]), "the line does not take the king there");
+
+  // Files, rooks and the plan of the line.
+  const FILE = "r1b2rk1/1p2qppp/p1nbpn2/3p4/1PP5/P1NBPN2/1B1Q1PPP/R3K2R b KQ - 6 11";
+  assert.deepStrictEqual(says("file.next", FILE, ["d5c4", "d3c4", "f8d8"])[1], "dxc4 opens the d-file, and the engine's line occupies it with Rd8.");
+  assert.ok(has("rooks.seventh", "1k3r2/p2R2p1/1pR5/2p2P2/2P5/4K3/PP3P1r/8 w - - 6 39", ["c6c7", "f8f5"]));
+  const CONNECT = "r2q1rk1/4bppp/p1b1pn2/1p1p4/3P1B2/1QN3PP/PP2PPB1/2R2RK1 b - - 0 14";
+  assert.ok(has("rooks.connected", CONNECT, ["d8d7", "c3b1"]));
+  assert.ok(!has("rooks.connected", CONNECT.replace("r2q1rk1", "rn1q1rk1"), ["d8d7", "c3b1"]), "a knight on b8 is still between them");
+  const BREAK = "4rrk1/2p2ppp/p7/1p6/3P2P1/1BP4Q/PPKB1bP1/RN3q2 w - - 8 25";
+  assert.ok(/prepara axb5, que deja la columna a sin peones propios para tu torre de a1/.test(says("break.file", BREAK, ["a2a4", "c7c5", "d4c5", "f2c5", "a4b5"])[0]));
+  assert.ok(!has("break.file", BREAK, ["a2a4", "c7c5", "d4c5", "f2c5", "b3d5"]), "the line never plays the capture");
+  const CLEAR = "r3k2r/pp1qn1pp/2p2p2/8/3P4/5N2/PP2QPPP/2R1R1K1 w kq - 0 17";
+  assert.deepStrictEqual(says("clears", CLEAR, ["d4d5", "c6d5", "f3d4"]), [
+    "d5 deja libre la casilla d4 para el caballo: la línea del motor sigue con Cd4.", "d5 frees the d4 square for the knight: the engine's line continues Nd4.",
+  ]);
+  assert.ok(!has("clears", CLEAR, ["d4d5", "c6d5", "f3h4"]), "the knight goes somewhere else");
+  assert.ok(!has("clears", CLEAR, ["d4d5"]), "no line, no plan");
+  const OPENS = "2kr3r/ppp1qppp/2p2n2/2b2b2/2P1pP2/1P2P3/PBQPB1PP/RN2K2R b KQ f3 0 10";
+  assert.ok(/dama de e7: la línea del motor sigue con Dh4\+/.test(says("opens", OPENS, ["f6g4", "e2g4", "e7h4", "e1f1"])[0]));
+  assert.ok(!has("opens", OPENS, ["f6g4", "e2g4", "f5g4", "b1c3"]), "the recapture on g4 was not prepared by leaving f6");
+  const PUSH = "r3r1k1/p2q1ppp/1p3n2/n2p4/P1pP4/2P1P1N1/1BQ2PPP/4RRK1 w - - 6 18";
+  assert.ok(has("support", PUSH, ["f2f3", "a5b3", "e3e4"]));
+  assert.ok(!has("support", PUSH, ["f2f3", "a5b3", "h2h4"]), "h4 has nothing to do with f3");
+  const KNIGHT = "r4rk1/1b2bppp/ppq1pn2/2ppB3/5P2/1P1BP1N1/P1PPQ1PP/R4RK1 w - - 0 14";
+  assert.ok(has("prepares", KNIGHT, ["g3h5", "f8d8", "h5f6"]));
+  assert.ok(!has("prepares", KNIGHT, ["g3h5", "f6h5", "e2h5"]), "a recapture is not a plan");
+  assert.ok(has("march", "rqb2rk1/pp2bppp/2nppn2/1N6/4PP2/2N1BQ2/PPP3PP/2KR1B1R w - - 7 11", ["g2g4", "a7a6", "b5d4", "c6d4", "e3d4", "b7b5", "g4g5"]));
+
+  // The king, squares and pins.
+  const SHIELD = "r3r1k1/p6p/1p3np1/3p4/q1pP1P2/1nP3N1/1B3QPP/4RRK1 w - - 0 24";
+  assert.ok(has("shield", SHIELD, ["f4f5", "e8e1"]));
+  assert.ok(!has("shield", SHIELD.replace("r3r1k1", "rk2r3"), ["f4f5", "e8e1"]), "a king on b8 is not behind the g-pawn");
+  assert.ok(has("kingside.bishop", "r1b1r1k1/2p2pbp/1pq1p1p1/p3P3/P1P4Q/4BN1P/2P2PP1/R2R2K1 w - - 2 23", ["e3h6", "g7h8", "d1d8"]));
+  const B4 = "rnbqkb1r/pppp2pp/4pn2/5p2/3P4/2N2N2/PPP1PPPP/R1BQKB1R w KQkq - 2 4";
+  assert.deepStrictEqual(says("prevent.pin", B4, ["a2a3", "f8e7"])[1], "a3 takes the b4 square away from the enemy bishop, which could have pinned your knight on c3 from there.");
+  assert.ok(!has("prevent.pin", B4, ["h2h3", "f8e7"]), "h3 does not cover b4");
+  assert.ok(!has("prevent.pin", B4.replace("rnbqkb1r/pppp2pp", "rnbqkb1r/ppppp1pp"), ["a2a3", "g7g6"]), "with the bishop shut in there is no pin to prevent");
+  assert.ok(has("prevent.check", "2rq1Nk1/pb3pp1/4p3/1p6/3b1Pn1/P1N5/1PQ3PP/R1B2R1K b - - 0 19", ["f7f5", "f8g6"]));
+  const PINNED = "k3r3/7p/8/8/8/4N3/5P1P/4K3 w - - 0 1";
+  assert.ok(has("unpin", PINNED, ["e1f1", "a8b8"]));
+  assert.ok(!has("unpin", PINNED, ["h2h3", "a8b8"]), "the king is still behind the knight");
+  assert.ok(!has("unpin", "k3r3/8/8/8/8/4P3/7P/4K3 w - - 0 1", ["e1f1", "a8b8"]), "a pawn pinned along its file could move");
+  const POST = "3Q1bk1/1p3p1p/2p3p1/8/2b5/7P/r4nPK/4N3 b - - 0 30";
+  assert.ok(has("outpost", POST, ["c4d5", "h2g1"]));
+  assert.ok(!has("outpost", POST.replace("r4nPK", "r1P2nPK"), ["c4d5", "h2g1"]), "a white pawn on c2 can still come to c4");
+  const CENTER = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  assert.deepStrictEqual(keys(praise(CENTER, ["e2e4", "e7e5"], 30)), ["center"]);
+  assert.deepStrictEqual(praise(CENTER, ["h2h4", "e7e5"], 30).messages, []);
+  assert.ok(has("center.pair", CENTER.replace("8/8/8/8/PPPPPPPP", "8/8/4P3/8/PPPP1PPP"), ["d2d4", "d7d5"]));
+  assert.ok(has("center.attack", "rnbqk2r/pppp2pp/4pb2/5p2/3P4/2N2N2/PPP1PPPP/R2QKB1R w KQkq - 0 6", ["e2e4", "f5e4", "c3e4"]));
+  assert.ok(has("undouble", "4k3/p2p3p/4p3/3p4/2P5/2P5/7P/4K3 w - - 0 1", ["c4d5", "e6d5"]));
+  assert.ok(!has("undouble", "4k3/p2p3p/4p3/3p4/2PP4/2P5/7P/4K3 w - - 0 1", ["c4d5", "e6d5"]), "the pawns are doubled again, on the d-file");
+  assert.ok(has("mobility", "r3k2r/pp1qn1pp/2p2p2/8/3P4/5N2/PP2QPPP/2R1R1K1 w kq - 0 17", ["f3d2", "e8f7"]));
+  assert.ok(!has("mobility", "4k3/8/8/8/8/8/7P/4KN2 w - - 0 1", ["f1g3"]), "from 4 squares to 6 is not worth saying");
+  // Being mated: nothing to praise.
+  assert.deepStrictEqual(praise(CENTER, ["e2e4", "e7e5"], -97000).messages, []);
+
   // Every classic position: never an error, and most best moves get a reason.
   const positions = globalThis.Ludus.ClassicsData.games.flatMap((game) => game.positions);
   const explained = positions.filter((position) => {
     const best = position.lines[0];
     return praise(position.fen, best.pv, best.score).messages.length > 0;
   }).length;
-  assert.ok(explained >= positions.length * 0.65, `${explained} of ${positions.length} best moves get a reason`);
+  assert.ok(explained >= 239, `${explained} of ${positions.length} best moves get a reason`);
   console.log(`  (a reason for ${explained} of the ${positions.length} best moves of the classics)`);
 }
 

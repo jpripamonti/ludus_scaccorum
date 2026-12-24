@@ -15,8 +15,8 @@ actually erred), (b) a library of **classic games**, (c) their **mistake
 notebook** (spaced repetition of positions they got wrong), (d) a **daily
 challenge**. One person can train alone, or two people can play a **duel** on
 one device. Progress, streaks, levels and insights are stored locally; an
-optional Google sign-in syncs progress across devices through the user's own
-Google Drive (no server of ours).
+optional sync keeps a copy of the progress in the user's own Google Drive or, in
+the iPhone app, iCloud (no server of ours).
 
 There is **no backend**. Everything is static files on GitHub Pages. Stockfish
 runs in the browser (WASM in a Worker).
@@ -89,7 +89,7 @@ js/profile.js            profiles, records, notebook, SRS,
 js/facts.js              history facts + timeline data      -> Ludus.Facts
 js/reader.js             reading-time + fact carousel       -> Ludus.Reader
 js/audio.js              synthesized sounds + haptics       -> Ludus.Audio
-js/auth.js               optional Google sign-in + Drive sync -> Ludus.Auth
+js/auth.js               optional sync with Google Drive or iCloud -> Ludus.Auth
 js/data/classics.data.js generated (lazy) classic games + reference analysis
 js/classics.js           loader/selector over the data      -> Ludus.Classics
 js/ui/*.js               screens: home, classics, notebook, progress,
@@ -467,7 +467,21 @@ linked by an earlier version or session keeps syncing right after the sign-in wi
 Sync itself only imports entries of the downloaded document whose `googleSub` is the signed-in account (other or missing `googleSub` are dropped, and dropped
 from the file when it is rewritten), and refuses a document with more than `Auth.constants.MAX_REMOTE_PROFILES` (16) entries as `bad-remote` (size was
 already capped by `Profile.constants.MAX_IMPORT_CHARS`). Error texts added: `auth.error.link-required|linked-elsewhere|already-linked|link-failed|profile-not-found`.
-With no `googleClientId` the module removes a stale `ludus.auth.v1` hint the first time it is asked anything.
+With no cloud available the module removes a stale `ludus.auth.v1` hint the first time it is asked anything.
+
+**One path, two clouds.** `Auth.clouds()` lists what this device can use (`icloud`, `google`; one in use at a time, `state().cloud`). The sync above is the same
+for both; only the store changes: `driveStore` or `icloudStore`, each with `read`, `write` and `remove`. iCloud's side is `LudusNative.icloud` (`ios/native.js`
+-> `ICloudFile.swift`) and its profiles are linked with the constant id `"icloud"` in place of a Google `sub`. `write` carries the id of the content it read: if
+the file changed in between it answers `changed` and the sync starts again; the versions iCloud left in conflict are merged and only then dropped.
+
+- `Auth.start()` (called once by `app.js`) does something only in the app: it goes on with the cloud in use, or, on a phone where nobody chose yet, looks for an
+  iCloud copy and emits `auth:restore` on the bus if there is one; the account screen asks. The app also syncs on returning to the foreground, on `online`, when
+  iCloud reports a change, within about 5 s of a change of the profile (45 s with Drive), and at once on going to the background.
+- `Auth.useICloud()` turns iCloud on (the only profile, or the copy on an empty phone, is linked without asking; otherwise `linkRequired`).
+  `Auth.turnOff({ removeCopy })` goes back to this device only; `Auth.removeICloudCopy()` deletes the copy after moving to Google.
+- Changing cloud drops the old link only once the new one works. The hint `{ v: 1, signedIn: false }` means "chose this device": the copy is not offered again.
+- `state().uploadPending`: iCloud has the file on the phone and has not sent it yet. Error codes: `icloud-off|icloud-changed|icloud-waiting|icloud-quota|icloud-error`.
+- Tests: `scripts/tests/cloud.test.js` (several phones, iCloud and Drive faked).
 
 ## 14. Classics (`js/classics.js` + `js/data/classics.data.js`)
 
@@ -730,6 +744,8 @@ was opened) is adopted by the first screen. `register(id, opts)` accepts, beside
 `canEnter(entry) -> boolean` (false: Back skips the entry, Forward bounces off it: a finished game), `canLeave({ to }) -> boolean | Promise<boolean>`
 (asked before a popstate leaves the screen; "no" puts the popped entry back, the confirmation is the same one "Volver al inicio" shows) and
 `onSub(sub)`. New methods: `pushSub(sub)`, `replaceSub(sub)`, `popSub()` (a screen's sub-states: a wizard step or a classics game) and `subDepth()`.
+`openOverlay(close) -> release` gives a dialog its own entry (every `Ludus.ui` dialog uses it): Back calls `close()`, and `release()` steps back over the entry
+when the dialog was closed any other way; a screen opened from the dialog takes the entry over.
 Without `window.history` (Node, old webviews) nothing is written and the router is what it was. `app.js` uses it for `setup` (wizard steps,
 `canEnter: wizardOpenedInThisPage`) and `game` (`transient`, `canLeave: confirmRestartToSetup`, `canEnter: isSessionActive`).
 `Ludus.util.loadScript(path, { timeoutMs = 20000 })` rejects with "loadScript: timed out loading ..." and forgets the attempt, so a later call retries.
@@ -1010,7 +1026,7 @@ content from the components above. Every string goes through `Ludus.i18n.registe
 ### `Ludus.ui` (`js/ui/kit.js`), every node built with `Ludus.util.h`; builders return `null` without a DOM
 
 `icon(name, {size, title, className})` (42 stroke icons, `iconNames()`), `toast(message, {kind: info|success|warn|error|achievement|levelup, duration,
-action:{label,onClick}})` -> `{id, el, dismiss()}` (queue of 3, hover/focus pauses, errors in an assertive region, the rest polite),
+action:{label,onClick}})` -> `{id, el, dismiss()}` (one at a time, the rest wait; hover/focus pauses, errors in an assertive region, the rest polite),
 `clearToasts()`, `modal({title, body, actions:[{label, kind, value, onClick(handle) -> false keeps open, autofocus, icon}], onClose,
 dismissible, size: sm|md|lg, variant, initialFocus, role, describedBy, ariaLabel})` -> `{el, close(result), closed: Promise}`
 (focus trap, Escape, focus restore, `aria-modal`, scroll lock, the rest of the page `inert`), `confirm({title, body, confirmLabel,
@@ -1091,8 +1107,8 @@ go through `Classics.localizeQuotedMoves` like the museum's.
   with high contrast); coordinates are drawn above the pieces with a halo and never under 10.5px; the four arrow kinds differ by width and dash as well as
   by hue.
 * **Touch targets**: on `(pointer: coarse)` `.btn-sm` and button/link chips are 44px boxes; the language switch, brand, profile chip, toast buttons and
-  the wizard's controls are 44px everywhere. **Tab bar**: the labels are one size under `--text-xs` and the bar is a container (`tabs`, in rem): under 19rem
-  of content width (a 390px phone at 130% text) only the icons show, the words stay in the accessible name.
+  the wizard's controls are 44px everywhere. **Tab bar**: the labels are one size under `--text-xs` and the bar is a container (`tabs`): the labels grow with the
+  text size only up to 3.6% of the bar's width (`cqi`), so the five words always show and are never cut.
 * **Skip link**: `href` is `#landing-screen` on the landing (the landing is a sibling of `#app-main`) and `#app-main` on every routed screen
   (`paintSkipTarget` in `js/ui/shell.js`). `#/daily` does not start a round when today's challenge is done (a message says so) and a first-time visitor who
   follows it stays on the landing. The first-run Home (no rounds yet) is a greeting and one primary action, "Play today's position".
@@ -1233,8 +1249,10 @@ leaves a fresh empty one through `Profile.ensureActive()`), "Your data" (export 
 `black-pawn-<name|all-profiles>-YYYY-MM-DD.json`; import through a real file input that is also the drop area: `Profile.importJSON(text, { dryRun: true })`
 shows what is in the file, then `merge` (default) or `replace`; errors through `Profile.errorKey`; a 5 MB guard before reading; delete all with a typed word
 (`BORRAR` / `DELETE`) that clears the profiles, the settings, every other `ludus.*` key except the language, the IndexedDB cache of downloaded games and
-the local Google hint; the storage indicator counts the app's own `localStorage` keys), the Google sync card, "Install" and "About".
-The **Google card** exists only when `Auth.isConfigured()`; otherwise a quiet informational card (no button) points the site owner to `docs/GOOGLE_SIGNIN.md`.
+the local Google hint; the storage indicator counts the app's own `localStorage` keys), the card "Where your progress is kept", "Install" and "About".
+That card is one choice: only this device, plus iCloud, plus Google Drive (only what `Auth.clouds()` offers), and a row that leads to the progress file. Picking an
+option only shows its details; a button turns it on. Leaving iCloud asks whether to keep or delete the copy. What follows is the Google option.
+The **Google option** exists only when `Auth.clouds()` includes it; with no cloud at all the card says so (no radios) and points the site owner to `docs/GOOGLE_SIGNIN.md`.
 It is drawn from `helpers.syncModel(Auth.state())` and repaints from `Auth.onChange` (subscribed only while the screen is visible): signed out (one button,
 `Auth.preload()` on pointer / focus), connecting, signed in (name as text, picture only if `helpers.safePictureUrl` accepts a googleusercontent.com https
 URL, last sync, Sync now / Sign out / Sign out and revoke), syncing, error (`Auth.errorMessage(code)` in a `role="alert"`, Try again), expired or remembered after

@@ -227,7 +227,7 @@
 .account-storage { display: grid; gap: var(--space-2); padding-top: var(--space-5); border-top: 1px solid var(--color-hairline); }
 .account-danger { border-top-color: var(--color-blunder-bd); }
 
-/* ── Google sync ── */
+/* ── Where the progress is kept ── */
 .account-sync-status { display: flex; }
 .account-status-badge { min-height: 26px; padding: 0 var(--space-3); font-size: var(--text-sm); }
 .account-user { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
@@ -235,13 +235,27 @@
 .account-user-text { min-width: 0; }
 .account-user-name { margin: 0; color: var(--color-text); font-size: var(--text-md); font-weight: 650; overflow-wrap: anywhere; }
 .account-user-email { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
-.account-sync-off { --card-pad: clamp(16px, 2.4vw, 24px); display: grid; gap: var(--space-4); border-style: dashed; }
+/* The choice "where your progress is kept": ruled rows, the chosen one marked by its dot. */
+.account-where-row { position: relative; display: flex; align-items: center; gap: var(--space-3); min-height: var(--hit); padding: var(--space-3) 0; border-top: 1px solid var(--color-hairline); }
+label.account-where-row { cursor: pointer; }
+.account-where-row .account-link-text { flex: 1 1 auto; }
+.account-where-row .account-link-name { margin: 0; font-family: var(--font-ui); font-size: var(--text-base); line-height: 1.4; }
+.account-where-row .account-link-meta { margin: 0; line-height: 1.45; text-wrap: pretty; }
+.account-where-row:has(.account-link-radio:focus-visible) { outline: var(--focus-ring); outline-offset: 2px; }
+.account-where-now { flex: none; color: var(--color-accent); font-size: var(--text-sm); font-weight: 650; }
+.account-where-details { padding: var(--space-4) 0; border-top: 1px solid var(--color-hairline); }
+.account-where-details > .account-link[data-link]:first-child { padding-top: 0; border-top: 0; }
+.account-where .account-msg-host:not(:empty) { padding-bottom: var(--space-4); }
+.account-where-file .btn { flex: none; margin-right: calc(var(--space-3) * -1); }
+.account-error .ui-icon { flex: none; }
+.account-icloud-status { margin: 0; }
 .account-ios { display: flex; gap: var(--space-2); align-items: flex-start; }
 .account-ios .ui-icon { flex: none; margin-top: 2px; color: var(--color-accent); }
 
 /* ── About ── */
 .account-details { border-top: 1px solid var(--color-hairline); }
 .account-details-summary { display: flex; align-items: center; gap: var(--space-2); min-height: 56px; color: var(--color-text); font-size: var(--text-md); font-weight: 650; cursor: pointer; list-style: none; }
+.account-details-summary:hover { color: var(--color-accent); }
 .account-details-summary::-webkit-details-marker { display: none; }
 .account-details-summary .ui-icon { flex: none; color: var(--color-text-muted); transition: transform var(--dur-2) var(--ease-out); }
 .account-details[open] .account-details-summary .ui-icon { transform: rotate(180deg); }
@@ -270,32 +284,28 @@ html[data-motion="reduce"] .account-details-summary .ui-icon,
 html[data-motion="reduce"] .account-swatch-face .ui-icon { transition: none; }
 
 /* ── Which profile goes to the Drive (first sign-in, QA SEC-005) ── */
-.account-link[data-link] { display: grid; gap: var(--space-3); padding-block: var(--space-4); border-block: 1px solid var(--color-hairline); }
+.account-link[data-link] { color: var(--color-text); font-weight: 400; display: grid; gap: var(--space-3); padding-block: var(--space-4); border-block: 1px solid var(--color-hairline); }
 .account-link[data-link="done"] { justify-items: start; }
 .account-link-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.account-link-options { display: grid; gap: var(--space-2); }
+.account-link-options { display: grid; }
 .account-link-option {
   position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
   min-height: var(--hit);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-2);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-hairline);
   cursor: pointer;
 }
-.account-link-option:hover { background: var(--color-surface-3); }
 /* The real radio covers the whole option (a 44px target; arrow keys and the group come with it); the dot is only its picture. */
 .account-link-radio { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; appearance: none; -webkit-appearance: none; }
 .account-link-dot { flex: none; width: 18px; height: 18px; border: 2px solid var(--color-border-mid); border-radius: 50%; background: transparent; }
 .account-link-radio:checked + .account-link-dot { border-color: var(--color-accent); background: radial-gradient(circle, var(--color-accent) 0 4px, transparent 5px); }
-.account-link-option:has(.account-link-radio:checked) { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent-mid); }
 .account-link-option:has(.account-link-radio:focus-visible) { outline: var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .account-link-text { display: grid; gap: 2px; min-width: 0; }
 .account-link-name { color: var(--color-text); font-weight: 650; overflow-wrap: anywhere; }
-.account-link-meta { color: var(--color-text-muted); font-size: var(--text-sm); }
+.account-link-meta { font-weight: 400; color: var(--color-text-muted); font-size: var(--text-sm); }
 .account-link-synced { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--color-text); }
 .account-link-synced .ui-icon { flex: none; margin-top: 3px; color: var(--color-perfect); }
 .account-profiles-private { display: flex; align-items: flex-start; gap: var(--space-2); }

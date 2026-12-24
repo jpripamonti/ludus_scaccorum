@@ -33,13 +33,22 @@
 // Merge is a union (see Profile.merge), so it is last-write-merge and best
 // effort: a deletion made on one device does not propagate.
 //
+// The iPhone app has two clouds to choose from, one at a time (ios/native.js, LudusNative):
+//   * iCloud: one file in the app's own iCloud container. The account is always the
+//     phone's, so its "sub" is the constant "icloud" and a profile is linked to it like
+//     to a Google account. Same sync; only reading and writing the file changes (store()).
+//   * Google Drive: the same Drive file as the website. Only the way to get a token
+//     changes (acquireToken): the system's sign-in sheet, with the refresh token in the Keychain.
+// There the session survives a restart, so start() syncs on opening, on coming back and
+// when another device changes the iCloud file. The website never calls Google by itself.
+//
 // Status machine: signed_out | signing_in | signed_in | syncing | error. The
 // account is "remembered" (user() answers, needsReconnect() is true) while the
 // status is signed_out and only the hint exists.
 //
 // Everything is injectable for Node tests through Auth.createInstance(env):
 // { config, fetch, getGoogle, document, storage, bus, profile, now, setTimeout,
-//   clearTimeout, i18n, AbortController }.
+//   clearTimeout, i18n, AbortController, native, addEventListener }.
 (function (root, factory) {
   const api = factory(root);
   root.Ludus = root.Ludus || {};
@@ -52,6 +61,7 @@
 
   const STORAGE_KEY = "ludus.auth.v1";
   const HINT_VERSION = 1;
+  const ICLOUD = "icloud"; // the "account id" of the phone's iCloud (Google's are numbers)
   const GIS_URL = "https://accounts.google.com/gsi/client";
   const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
   const SIGN_IN_SCOPE = `openid email profile ${DRIVE_SCOPE}`;
@@ -64,6 +74,9 @@
 
   const AUTO_DEBOUNCE_MS = 4000;
   const MIN_AUTO_INTERVAL_MS = 45000;
+  const ICLOUD_DEBOUNCE_MS = 1500; // a local file: no quota of requests to look after
+  const ICLOUD_MIN_INTERVAL_MS = 5000;
+  const MAX_WRITE_RACES = 3;
   const MAX_BACKOFF_MS = 10 * 60 * 1000;
   const REQUEST_TIMEOUT_MS = 30000;
   const GIS_LOAD_TIMEOUT_MS = 15000;
@@ -97,6 +110,7 @@
     "bad-remote", "remote-newer", "too-large", "import-failed", "profile-unavailable",
     "link-required", "linked-elsewhere", "already-linked", "link-failed", "profile-not-found",
     "signed-out", "unknown",
+    "icloud-off", "icloud-changed", "icloud-waiting", "icloud-quota", "icloud-error",
   ];
 
   // Statuses that keep a session alive.
@@ -322,18 +336,23 @@
       "auth.error.not-found": "El archivo de progreso no está en Drive. Se vuelve a crear en la próxima sincronización.",
       "auth.error.bad-request": "Google no entendió el pedido de sincronización.",
       "auth.error.http-error": "Google respondió con un error inesperado.",
-      "auth.error.bad-remote": "El archivo de progreso en Drive no tiene un formato válido. No lo tocamos.",
-      "auth.error.remote-newer": "El progreso en Drive viene de una versión más nueva de la app. Recargá la página para actualizar.",
+      "auth.error.bad-remote": "El archivo de progreso en la nube no tiene un formato válido. No lo tocamos.",
+      "auth.error.remote-newer": "El progreso en la nube viene de una versión más nueva de la app. Recargá la página para actualizar.",
       "auth.error.too-large": "El progreso es demasiado grande para sincronizarlo.",
       "auth.error.import-failed": "No pudimos guardar en este dispositivo el progreso descargado.",
       "auth.error.profile-unavailable": "Los perfiles todavía no están disponibles.",
-      "auth.error.link-required": "Elegí qué perfil guardar en tu Drive antes de sincronizar.",
+      "auth.error.link-required": "Elegí qué perfil guardar en la nube antes de sincronizar.",
       "auth.error.linked-elsewhere": "Ese perfil ya está vinculado a otra cuenta de Google. Desvinculalo primero si querés usarlo con esta.",
       "auth.error.already-linked": "Ya hay otro perfil vinculado a esta cuenta. Desvinculalo primero para elegir uno distinto.",
       "auth.error.link-failed": "No pudimos vincular el perfil en este dispositivo. Puede que el navegador no deje guardar datos.",
       "auth.error.profile-not-found": "Ese perfil ya no existe en este dispositivo.",
       "auth.error.signed-out": "Se cerró la sesión mientras se sincronizaba.",
       "auth.error.unknown": "Algo salió mal al sincronizar.",
+      "auth.error.icloud-off": "iCloud está apagado en este iPhone. Abrí Ajustes, tocá tu nombre y entrá en iCloud: activá iCloud Drive y, en la lista de apps, Black Pawn. Después volvé acá.",
+      "auth.error.icloud-changed": "Este iPhone ahora usa otra cuenta de iCloud. No guardamos nada en ella hasta que lo confirmes.",
+      "auth.error.icloud-waiting": "Tu progreso todavía se está bajando de iCloud. Se completa solo cuando haya conexión.",
+      "auth.error.icloud-quota": "No hay lugar en tu iCloud. Tu progreso sigue guardado en este iPhone; liberá espacio y probá de nuevo.",
+      "auth.error.icloud-error": "No pudimos usar iCloud. Tu progreso sigue guardado en este iPhone.",
     },
     en: {
       "auth.status.signed_out": "Signed out",
@@ -361,18 +380,23 @@
       "auth.error.not-found": "The progress file is not in Drive. It will be created again on the next sync.",
       "auth.error.bad-request": "Google did not understand the sync request.",
       "auth.error.http-error": "Google answered with an unexpected error.",
-      "auth.error.bad-remote": "The progress file in Drive has an invalid format. We leave it untouched.",
-      "auth.error.remote-newer": "The progress in Drive comes from a newer version of the app. Reload the page to update.",
+      "auth.error.bad-remote": "The progress file in the cloud has an invalid format. We leave it untouched.",
+      "auth.error.remote-newer": "The progress in the cloud comes from a newer version of the app. Reload the page to update.",
       "auth.error.too-large": "The progress is too large to sync.",
       "auth.error.import-failed": "Could not save the downloaded progress on this device.",
       "auth.error.profile-unavailable": "Profiles are not available yet.",
-      "auth.error.link-required": "Choose which profile to save to your Drive before syncing.",
+      "auth.error.link-required": "Choose which profile to save to the cloud before syncing.",
       "auth.error.linked-elsewhere": "That profile is already linked to another Google account. Unlink it first if you want to use it with this one.",
       "auth.error.already-linked": "Another profile is already linked to this account. Unlink it first to choose a different one.",
       "auth.error.link-failed": "Could not link the profile on this device. The browser may not be letting us store data.",
       "auth.error.profile-not-found": "That profile no longer exists on this device.",
       "auth.error.signed-out": "You were signed out while syncing.",
       "auth.error.unknown": "Something went wrong while syncing.",
+      "auth.error.icloud-off": "iCloud is off on this iPhone. Open Settings, tap your name and go to iCloud: turn on iCloud Drive and, in the list of apps, Black Pawn. Then come back here.",
+      "auth.error.icloud-changed": "This iPhone now uses a different iCloud account. Nothing is saved there until you confirm.",
+      "auth.error.icloud-waiting": "Your progress is still coming down from iCloud. It finishes by itself once you are online.",
+      "auth.error.icloud-quota": "Your iCloud is full. Your progress is still saved on this iPhone; free up some space and try again.",
+      "auth.error.icloud-error": "We could not use iCloud. Your progress is still saved on this iPhone.",
     },
   };
 
@@ -402,6 +426,7 @@
     const getStorage = () => options.storage || getLudus().storage || null;
     const getProfile = () => options.profile || getLudus().Profile || null;
     const getDocument = () => options.document || root.document || null;
+    const getNative = () => options.native || root.LudusNative || null; // only in the iPhone app
     const getGoogle = () => {
       try {
         return typeof options.getGoogle === "function" ? options.getGoogle() : root.google;
@@ -457,10 +482,18 @@
       }
     }
 
-    const isConfigured = () => {
+    const googleConfigured = () => {
       const id = getConfig().googleClientId;
       return typeof id === "string" && CLIENT_ID_RE.test(id.trim());
     };
+    const icloudAvailable = () => {
+      const native = getNative();
+      return Boolean(native && native.icloud);
+    };
+    // The clouds this copy of the app can use: [] | ["icloud"] | ["google"] | both.
+    const clouds = () => [icloudAvailable() && ICLOUD, googleConfigured() && "google"].filter(Boolean);
+    const isConfigured = () => clouds().length > 0;
+    const cloudOf = (sub) => (sub === ICLOUD ? ICLOUD : "google");
     const clientId = () => String(getConfig().googleClientId || "").trim();
 
     // ----- state -----
@@ -484,6 +517,10 @@
     let offBus = null;
     let lastPublished = "";
     let boundaryCounter = 0;
+    let started = false;
+    let firstPending = false;   // iCloud was just chosen and what it holds has not been seen yet
+    let firstRun = null;
+    let upload = "done";        // what iOS says of the iCloud file: "done" | "pending" | "quota"
     const listeners = [];
 
     let gisPromise = null;
@@ -494,21 +531,26 @@
     function ensureLoaded() {
       if (loaded) return;
       loaded = true;
+      const stored = safeGet(STORAGE_KEY);
+      const hint = sanitizeHint(stored);
       if (!isConfigured()) {
         // A hint left by an earlier configuration is not kept around: with no
         // client id there is no sign-out that would ever remove it (SEC-016).
         safeRemove(STORAGE_KEY);
         return;
       }
-      const hint = sanitizeHint(safeGet(STORAGE_KEY));
-      if (hint) {
+      if (hint && clouds().includes(cloudOf(hint.sub))) {
+        firstPending = stored.first === true;
         user = { sub: hint.sub, name: hint.name, email: "", picture: hint.picture };
         lastSyncAt = hint.lastSyncAt;
       }
     }
 
     const publicUser = () => (user ? { name: user.name, email: user.email, picture: user.picture, sub: user.sub } : null);
-    const needsReconnectNow = () => Boolean(user) && !token;
+    const onICloud = () => Boolean(user) && user.sub === ICLOUD;
+    // The website needs a token in memory; the iPhone app can get one by itself.
+    const hasSession = () => Boolean(token) || (Boolean(user) && Boolean(getNative()) && !silentRefreshFailed);
+    const needsReconnectNow = () => Boolean(user) && !hasSession();
 
     // The local profiles linked to the signed-in account: [{ id, name }]. Normally
     // zero or one (an account has one cloud profile).
@@ -535,6 +577,8 @@
         lastSyncAt,
         linkedProfiles: linked,
         linkRequired: Boolean(user) && linked.length === 0,
+        cloud: user ? cloudOf(user.sub) : "",
+        uploadPending: onICloud() && upload === "pending",
       };
     }
 
@@ -569,14 +613,9 @@
 
     function persistHint() {
       if (!user) return;
-      safeSet(STORAGE_KEY, {
-        v: HINT_VERSION,
-        signedIn: true,
-        sub: user.sub,
-        name: user.name,
-        picture: user.picture,
-        lastSyncAt,
-      });
+      const hint = { v: HINT_VERSION, signedIn: true, sub: user.sub, name: user.name, picture: user.picture, lastSyncAt };
+      if (firstPending) hint.first = true;
+      safeSet(STORAGE_KEY, hint);
     }
 
     const failure = (code, extra) => Object.assign({ ok: false, error: code }, extra);
@@ -648,33 +687,34 @@
       else waiter.resolve(grant);
     }
 
+    // Google's token answer (the browser popup's or the app's) -> { value, expiresAt }; throws an AuthError.
+    function readGrant(response) {
+      if (!isObject(response)) throw new AuthError("auth-failed");
+      if (response.error) {
+        const reason = String(response.error);
+        throw new AuthError(reason === "access_denied" ? "cancelled" : "auth-failed", { reason });
+      }
+      const value = typeof response.access_token === "string" ? response.access_token : "";
+      if (!value || value.length > 4096 || /\s/.test(value)) throw new AuthError("auth-failed");
+      // Granular consent lets the user untick the Drive box: without that scope
+      // there is nothing to sync, so say so instead of failing later with a 403.
+      if (typeof response.scope === "string" && !response.scope.split(/\s+/).includes(DRIVE_SCOPE)) throw new AuthError("scope-denied");
+      const seconds = Number(response.expires_in);
+      const lifetime = Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 24 * 3600) : DEFAULT_TOKEN_LIFETIME_S;
+      return { value, expiresAt: nowMs() + lifetime * 1000 };
+    }
+
     function onTokenResponse(response) {
       const waiter = tokenWaiter;
       if (!waiter) return;
-      if (!isObject(response)) {
-        settleToken(waiter, null, new AuthError("auth-failed"));
+      let grant;
+      try {
+        grant = readGrant(response);
+      } catch (error) {
+        settleToken(waiter, null, error);
         return;
       }
-      if (response.error) {
-        const reason = String(response.error);
-        const code = reason === "access_denied" ? "cancelled" : "auth-failed";
-        settleToken(waiter, null, new AuthError(code, { reason }));
-        return;
-      }
-      const value = typeof response.access_token === "string" ? response.access_token : "";
-      if (!value || value.length > 4096 || /\s/.test(value)) {
-        settleToken(waiter, null, new AuthError("auth-failed"));
-        return;
-      }
-      // Granular consent lets the user untick the Drive box: without that scope
-      // there is nothing to sync, so say so instead of failing later with a 403.
-      if (typeof response.scope === "string" && !response.scope.split(/\s+/).includes(DRIVE_SCOPE)) {
-        settleToken(waiter, null, new AuthError("scope-denied"));
-        return;
-      }
-      const seconds = Number(response.expires_in);
-      const lifetime = Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 24 * 3600) : DEFAULT_TOKEN_LIFETIME_S;
-      settleToken(waiter, { value, expiresAt: nowMs() + lifetime * 1000 }, null);
+      settleToken(waiter, grant, null);
     }
 
     function onTokenError(error) {
@@ -721,6 +761,14 @@
     // runs synchronously inside the caller (the click handler), which is what
     // keeps the popup from being blocked.
     function acquireToken(prompt, hint) {
+      const native = getNative();
+      if (native && native.google) {
+        const ask = prompt === "none" ? native.google.refresh(clientId()) : native.google.signIn(clientId(), hint);
+        return Promise.resolve(ask).then((reply) => {
+          if (isObject(reply) && ERROR_CODES.includes(reply.error)) throw new AuthError(reply.error);
+          return readGrant(reply);
+        });
+      }
       try {
         const oauth2 = getOauth2();
         if (oauth2) return requestToken(oauth2, prompt, hint);
@@ -742,6 +790,7 @@
     // silently ("prompt: none") at most once per session: when Google cannot do it
     // without the user, the account has to be reconnected with a click.
     async function ensureToken() {
+      if (onICloud()) return ICLOUD; // no token: iOS knows whose iCloud it is
       if (tokenIsFresh()) return token.value;
       if (!user || silentRefreshFailed) throw new AuthError("reconnect-required");
       const runId = session;
@@ -749,6 +798,8 @@
       try {
         grant = await acquireToken("none", user.sub);
       } catch (error) {
+        // Without connection the app's saved session is still good: try again later.
+        if (getNative() && ["network", "timeout", "server"].includes(error && error.code)) throw error;
         silentRefreshFailed = true;
         throw new AuthError("reconnect-required");
       }
@@ -955,11 +1006,83 @@
       return { created: true };
     }
 
+    async function deleteRemoteFile(ctx, id) {
+      await driveRequest(ctx, "DELETE", `${DRIVE_FILES}/${encodeURIComponent(id)}`);
+    }
+
+    // ----- iCloud file (the same three operations, done by the iPhone) -----
+
+    // One request to the native side. It answers { ok: true, ... } or { ok: false, error }.
+    function icloudCall(method, ...args) {
+      return new Promise((resolve, reject) => {
+        const timer = setT(() => reject(new AuthError("icloud-error")), REQUEST_TIMEOUT_MS);
+        Promise.resolve().then(() => getNative().icloud[method](...args)).then((reply) => {
+          clearT(timer);
+          if (isObject(reply) && reply.ok === true) resolve(reply);
+          else reject(new AuthError(isObject(reply) && (reply.error === "changed" || ERROR_CODES.includes(reply.error)) ? reply.error : "icloud-error"));
+        }, () => {
+          clearT(timer);
+          reject(new AuthError("icloud-error"));
+        });
+      });
+    }
+
+    const readUpload = (value) => (["pending", "quota"].includes(value) ? value : "done");
+
+    // extras: older versions that iCloud kept when two devices wrote at once, and duplicate files.
+    async function fetchICloud(ctx) {
+      const reply = await icloudCall("read");
+      ctx.check();
+      upload = readUpload(reply.upload);
+      const parse = (item) => {
+        const text = String(item.text || "");
+        return text.length > maxDocChars() ? { error: "too-large" } : parseDocumentText(text);
+      };
+      const remote = { primaryId: "", primaryDoc: null, extraDocs: [], extraIds: [] };
+      if (isObject(reply.primary)) {
+        const parsed = parse(reply.primary);
+        if (parsed.error) throw new AuthError(parsed.error); // never overwrite what we cannot read
+        remote.primaryId = String(reply.primary.id || "");
+        remote.primaryDoc = parsed.doc || null;
+      }
+      (Array.isArray(reply.extras) ? reply.extras : []).filter(isObject).forEach((item) => {
+        const parsed = parse(item);
+        if (parsed.error) return; // left alone
+        remote.extraIds.push(String(item.id || ""));
+        if (parsed.doc) remote.extraDocs.push(parsed.doc);
+      });
+      return remote;
+    }
+
+    // `primaryId` names the content that was read: iOS answers "changed" when the file is no longer that one.
+    async function writeICloud(ctx, primaryId, text) {
+      await icloudCall("write", text, primaryId);
+      upload = "pending";
+      ctx.check();
+      return { created: !primaryId };
+    }
+
+    const driveStore = { read: fetchRemote, write: uploadDocument, remove: deleteRemoteFile };
+    const icloudStore = { read: fetchICloud, write: writeICloud, remove: (ctx, id) => icloudCall("resolve", id) };
+    const store = () => (onICloud() ? icloudStore : driveStore);
+
     // ----- Sync -----
+
+    // Another device can write between our read and our write: read and merge again.
+    async function performSync(runId, mode) {
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          return await syncOnce(runId, mode);
+        } catch (error) {
+          if (!(error instanceof AuthError) || error.code !== "changed") throw error;
+          if (attempt >= MAX_WRITE_RACES) throw new AuthError("icloud-error");
+        }
+      }
+    }
 
     // mode "import": the explicit "bring my Drive progress to this device" choice;
     // it downloads and imports but never uploads (the next sync does).
-    async function performSync(runId, mode) {
+    async function syncOnce(runId, mode) {
       const profile = getProfile();
       if (!profile || typeof profile.exportJSON !== "function" || typeof profile.importJSON !== "function" || typeof profile.merge !== "function") {
         throw new AuthError("profile-unavailable");
@@ -970,21 +1093,30 @@
         },
       };
       const sub = user.sub;
+      const files = store();
       await ensureToken();
       ctx.check();
 
       const importOnly = mode === "import";
       const localDoc = readLocalDoc(profile, sub);
+      const linkedIds = () => linkedProfiles().map((entry) => entry.id).join();
+      const linkedBefore = linkedIds();
       // Nothing is linked: there is nothing to sync until the person chooses.
       if (!importOnly && !linkedProfiles().length) throw new AuthError("link-required");
-      const remote = await fetchRemote(ctx);
+      const remote = await files.read(ctx);
+      // The profile was unlinked, deleted or changed for another one meanwhile: what was read is not for it. Start again.
+      if (linkedIds() !== linkedBefore) throw new AuthError("changed");
       // Only this account's entries are ever imported (SEC-006).
       remote.primaryDoc = restrictToAccount(remote.primaryDoc, sub);
       remote.extraDocs = remote.extraDocs.map((doc) => restrictToAccount(doc, sub)).filter(Boolean);
 
       // One shared id per account, then let Profile.merge (which sanitizes) do the folding.
       const remoteDocs = [remote.primaryDoc].concat(remote.extraDocs).filter(Boolean);
-      const canonicalId = firstLinkedId(remote.primaryDoc || remoteDocs[0], sub) || firstLinkedId(localDoc, sub);
+      // The file keeps its id, unless on this device that id is another profile's: importing would mix the two.
+      const localId = firstLinkedId(localDoc, sub);
+      const remoteId = firstLinkedId(remote.primaryDoc || remoteDocs[0], sub);
+      const isOther = Boolean(localId) && remoteId !== localId && typeof profile.list === "function" && profile.list().some((entry) => entry.id === remoteId);
+      const canonicalId = remoteId && !isOther ? remoteId : localId;
       remoteDocs.forEach((doc) => normalizeLinkedIds(doc, sub, canonicalId));
       normalizeLinkedIds(localDoc, sub, canonicalId);
 
@@ -1025,17 +1157,18 @@
 
       let created = false;
       if (uploadNeeded) {
-        created = (await uploadDocument(ctx, remote.primaryId, mergedText)).created;
+        created = (await files.write(ctx, remote.primaryId, mergedText)).created;
       }
       // Two devices that first-synced at the same moment leave duplicate files. The
       // oldest one now holds everything, so the extra copies can go (best effort).
       for (const id of importOnly ? [] : remote.extraIds) {
         try {
-          await driveRequest(ctx, "DELETE", `${DRIVE_FILES}/${encodeURIComponent(id)}`);
+          await files.remove(ctx, id);
         } catch (error) {
           if (error instanceof AuthError && error.code === "signed-out") throw error;
         }
       }
+      if (files === icloudStore && upload === "quota") throw new AuthError("icloud-quota");
       return { ok: true, imported: importNeeded, uploaded: uploadNeeded, created };
     }
 
@@ -1050,14 +1183,19 @@
       const err = toAuthError(error, "unknown");
       const code = err.code;
       if (code === "signed-out") return failure(code);
-      if (code === "reconnect-required" || code === "unauthorized") {
+      if (["reconnect-required", "unauthorized", "icloud-changed"].includes(code)) {
         markNeedsReconnect(code);
+        return failure(code);
+      }
+      if (code === "link-required") { // nothing broke: the person has to choose
+        setStatus("signed_in");
         return failure(code);
       }
       failures += 1;
       const wait = Math.min(MIN_AUTO_INTERVAL_MS * Math.pow(2, failures - 1), MAX_BACKOFF_MS);
       backoffUntil = nowMs() + Math.max(wait, err.retryAfterMs || 0);
       setStatus("error", code);
+      if (getNative()) scheduleAuto();
       const extra = {};
       if (err.status) extra.status = err.status;
       if (err.detail) extra.detail = err.detail;
@@ -1079,9 +1217,13 @@
       ensureLoaded();
       if (inflightSync) return inflightSync;
       if (!user) return Promise.resolve(failure("not-signed-in"));
-      if (!token) return Promise.resolve(failure(status === "signing_in" ? "busy" : "reconnect-required"));
+      if (!hasSession()) return Promise.resolve(failure(status === "signing_in" ? "busy" : "reconnect-required"));
+      if (onICloud() && firstPending) return firstLink();
       const profileApi = getProfile();
-      if (profileApi && typeof profileApi.list === "function" && !linkedProfiles().length) return Promise.resolve(failure("link-required"));
+      if (profileApi && typeof profileApi.list === "function" && !linkedProfiles().length) {
+        if (status === "error") setStatus("signed_in"); // trying again after a failed import: back to the choice
+        return Promise.resolve(failure("link-required"));
+      }
 
       const runId = session;
       lastSyncStartedAt = nowMs();
@@ -1104,7 +1246,7 @@
 
     // ----- Automatic sync -----
 
-    const canSyncAuto = () => Boolean(user) && Boolean(token) && SESSION_STATUSES.includes(status) && linkedProfiles().length > 0;
+    const canSyncAuto = () => Boolean(user) && hasSession() && SESSION_STATUSES.includes(status) && linkedProfiles().length > 0;
 
     function clearAutoTimer() {
       if (autoTimer !== null) {
@@ -1118,10 +1260,13 @@
     function scheduleAuto() {
       clearAutoTimer();
       const now = nowMs();
-      const earliest = Math.max(now + AUTO_DEBOUNCE_MS, lastSyncStartedAt + MIN_AUTO_INTERVAL_MS, backoffUntil);
+      const debounce = onICloud() ? ICLOUD_DEBOUNCE_MS : AUTO_DEBOUNCE_MS;
+      const interval = onICloud() ? ICLOUD_MIN_INTERVAL_MS : MIN_AUTO_INTERVAL_MS;
+      const earliest = Math.max(now + debounce, lastSyncStartedAt + interval, backoffUntil);
       autoTimer = setT(() => {
         autoTimer = null;
         if (canSyncAuto() && !inflightSync) syncNow();
+        else if (firstPending) resume();
         else if (inflightSync) dirty = true;
       }, Math.max(0, earliest - now));
     }
@@ -1161,16 +1306,7 @@
     async function completeSignIn(grant, runId) {
       const identity = await fetchIdentity(grant.value);
       if (runId !== session) throw new AuthError("cancelled");
-      const sameAccount = Boolean(user) && user.sub === identity.sub;
-      user = identity;
-      token = grant;
-      silentRefreshFailed = false;
-      failures = 0;
-      backoffUntil = 0;
-      lastSyncAt = sameAccount ? lastSyncAt : 0;
-      persistHint();
-      attachAutoSync();
-      setStatus("signed_in");
+      enter(identity, grant);
       // Signing in never links or uploads anything by itself: a first sign-in
       // waits for linkProfile() / importFromDrive(). A profile that is already
       // linked to this account (an earlier session, another sign-in) syncs now.
@@ -1179,20 +1315,70 @@
       return { ok: true, user: publicUser(), linkRequired: !linked };
     }
 
+    // Makes this account the one in use. One cloud at a time: moving from iCloud to Google or back stops the other one's
+    // sync and unlinks its profile (the progress on the phone and the copy in the other cloud stay as they are).
+    function enter(identity, grant) {
+      const sameAccount = Boolean(user) && user.sub === identity.sub;
+      if (user && cloudOf(user.sub) !== cloudOf(identity.sub)) {
+        session += 1;
+        inflightSync = null;
+        firstRun = null;
+        detachAutoSync();
+        const native = getNative();
+        if (native && native.google && !onICloud()) Promise.resolve(native.google.signOut(false)).catch(noop);
+      }
+      if (identity.sub !== ICLOUD) firstPending = false;
+      if (getNative()) unlinkWhere((sub) => cloudOf(sub) !== cloudOf(identity.sub));
+      user = identity;
+      token = grant;
+      silentRefreshFailed = false;
+      failures = 0;
+      backoffUntil = 0;
+      lastSyncAt = sameAccount ? lastSyncAt : 0;
+      persistHint();
+      attachAutoSync();
+      if (!firstPending) setStatus("signed_in"); // else firstLink() goes on
+    }
+
+    function unlinkWhere(test) {
+      const profile = getProfile();
+      if (!profile || typeof profile.list !== "function" || typeof profile.setGoogleSub !== "function") return;
+      applying = true;
+      try {
+        (profile.list() || []).filter((entry) => entry.googleSub && test(entry.googleSub)).forEach((entry) => profile.setGoogleSub(entry.id, ""));
+      } catch (error) {
+        logError("[Ludus.Auth] unlinking failed", error);
+      } finally {
+        applying = false;
+      }
+    }
+
+    // Choosing another cloud did not work out: the one in use goes on. True when there is one.
+    function keepCurrentCloud(wanted) {
+      if (!user || cloudOf(user.sub) === wanted || !hasSession()) return false;
+      setStatus("signed_in");
+      if (dirty) scheduleAuto();
+      return true;
+    }
+
     function signIn() {
       if (!isConfigured()) return Promise.resolve(failure("not-configured"));
       ensureLoaded();
+      if (!googleConfigured()) return Promise.resolve(failure("not-configured"));
       if (inflightSignIn) return inflightSignIn;
-      if (user && token && SESSION_STATUSES.includes(status)) {
+      if (user && !onICloud() && token && SESSION_STATUSES.includes(status)) {
         return Promise.resolve({ ok: true, already: true, user: publicUser(), linkRequired: linkedProfiles().length === 0 });
       }
       const runId = session;
       setStatus("signing_in");
-      const run = acquireToken("", user ? user.sub : "")
+      const run = acquireToken("", user && !onICloud() ? user.sub : "")
         .then((grant) => completeSignIn(grant, runId))
         .catch((error) => {
           const err = toAuthError(error, "auth-failed");
+          const native = getNative(); // the app may have saved a session that nobody is going to use
+          if (native && native.google && (!user || onICloud()) && (err.code !== "cancelled" || runId !== session)) Promise.resolve(native.google.signOut(false)).catch(noop);
           if (runId !== session) return failure("cancelled");
+          if (keepCurrentCloud("google")) return failure(err.code);
           token = null;
           if (err.code === "cancelled") {
             setStatus("signed_out");
@@ -1210,6 +1396,8 @@
     }
 
     function revokeToken(value) {
+      const native = getNative();
+      if (native && native.google) return Promise.resolve(native.google.signOut(true)).then((reply) => Boolean(reply && reply.ok), () => false);
       return new Promise((resolve) => {
         const timer = setT(() => resolve(false), REVOKE_TIMEOUT_MS);
         try {
@@ -1237,6 +1425,8 @@
     function signOut(opts) {
       const revoke = Boolean(opts && opts.revoke === true);
       const previousToken = token ? token.value : "";
+      const native = getNative();
+      const nativeGoogle = Boolean(native && native.google && user && !onICloud());
       session += 1;
       settleToken(tokenWaiter, null, new AuthError("cancelled"));
       detachAutoSync();
@@ -1248,10 +1438,173 @@
       backoffUntil = 0;
       inflightSync = null;
       inflightSignIn = null;
+      firstRun = null;
+      firstPending = false;
       loaded = true;
-      safeRemove(STORAGE_KEY);
+      // In the app "only on this iPhone" is a choice too: with it made, a copy in iCloud is not offered again.
+      if (native) safeSet(STORAGE_KEY, { v: HINT_VERSION, signedIn: false });
+      else safeRemove(STORAGE_KEY);
       setStatus("signed_out");
+      // The app's saved Google session goes away with the sign-out.
+      if (nativeGoogle && !revoke) Promise.resolve(native.google.signOut(false)).catch(noop);
       return revoke ? revokeToken(previousToken).then((revoked) => ({ ok: true, revoked })) : Promise.resolve({ ok: true });
+    }
+
+    // ----- iCloud (iPhone app only) -----
+
+    // The person's choice "iPhone + iCloud". Resolves like syncNow(), or { ok, linkRequired: true } when there is something
+    // to ask: which profile, or whether the progress already in iCloud is the same person's.
+    function useICloud() {
+      if (!icloudAvailable()) return Promise.resolve(failure("not-configured"));
+      ensureLoaded();
+      if (inflightSignIn) return inflightSignIn;
+      const runId = session;
+      const fresh = !onICloud() || lastError === "icloud-changed"; // another account may hold somebody else's copy
+      setStatus("signing_in");
+      const run = icloudCall("connect").then(() => {
+        if (runId !== session) return failure("cancelled");
+        if (fresh) firstPending = true;
+        enter({ sub: ICLOUD, name: "", email: "", picture: "" }, { value: ICLOUD, expiresAt: Infinity });
+        return firstLink();
+      }, (error) => {
+        if (runId !== session) return failure("cancelled");
+        if (!keepCurrentCloud(ICLOUD)) setStatus(user ? "signed_out" : "error", error.code);
+        return failure(error.code);
+      }).then((result) => {
+        if (inflightSignIn === run) inflightSignIn = null;
+        return result;
+      });
+      inflightSignIn = run;
+      return run;
+    }
+
+    // Right after choosing iCloud: links and syncs when there is nothing to ask.
+    function firstLink() {
+      if (firstRun) return firstRun;
+      const run = (async () => {
+        if (!firstPending) return linkedProfiles().length ? syncNow() : { ok: true, linkRequired: true };
+        const runId = session;
+        setStatus("syncing");
+        const summary = await remoteSummary();
+        if (runId !== session) return failure("signed-out");
+        if (!summary.ok) return needsReconnectNow() ? summary : onSyncFailure(new AuthError(summary.error));
+        firstPending = false;
+        persistHint();
+        const copy = summary.profiles[0];
+        const linked = linkedProfiles();
+        if (linked.length) {
+          if (!copy || linked.some((entry) => entry.id === copy.id)) return syncNow();
+          unlinkWhere((sub) => sub === ICLOUD); // the link was with the previous account: ask before joining two histories
+        }
+        const all = getProfile().list() || [];
+        const same = copy ? all.find((entry) => entry.id === copy.id) : all.length === 1 && all[0];
+        if (same) return linkProfile(same.id);
+        if (copy && onlyBlankProfile() !== null) {
+          const result = await importFromDrive();
+          if (!result.ok && runId === session) { // still to be brought: the next try starts here again
+            firstPending = true;
+            persistHint();
+          }
+          return result;
+        }
+        setStatus("signed_in");
+        return { ok: true, linkRequired: true };
+      })().then((result) => {
+        if (firstRun === run) firstRun = null;
+        return result;
+      });
+      firstRun = run;
+      return run;
+    }
+
+    // The id of this device's only profile when nobody has played with it ("" when there is no profile at all), else null.
+    function onlyBlankProfile() {
+      const profile = getProfile();
+      try {
+        const all = profile.list() || [];
+        if (!all.length) return "";
+        return all.length === 1 && isBlank(all[0].id) ? all[0].id : null;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function isBlank(id) {
+      const data = JSON.parse(getProfile().exportJSON(id)).profiles[0].data;
+      return !(data.rounds.length || data.sessions.length || data.notebook.length || data.xp);
+    }
+
+    // Back to "only on this device". The progress stays here; `removeCopy` also deletes the file in iCloud.
+    async function turnOff(opts) {
+      ensureLoaded();
+      const wasICloud = onICloud();
+      if (wasICloud) unlinkWhere((sub) => sub === ICLOUD);
+      await signOut();
+      return wasICloud && opts && opts.removeCopy === true ? removeICloudCopy() : { ok: true };
+    }
+
+    function removeICloudCopy() {
+      if (!icloudAvailable()) return Promise.resolve(failure("not-configured"));
+      return icloudCall("remove").then(() => ({ ok: true }), (error) => failure(error.code));
+    }
+
+    // A new phone or a reinstall: nothing chosen yet, nothing played here, and iCloud has a copy. The UI asks (auth:restore).
+    async function lookForCopy() {
+      const unchosen = () => !user && safeGet(STORAGE_KEY) === null && onlyBlankProfile() !== null;
+      if (!icloudAvailable() || !unchosen()) return false;
+      const reply = await icloudCall("status").catch(() => null);
+      if (!reply || reply.exists !== true || !unchosen()) return false;
+      const bus = getBus();
+      if (bus && typeof bus.emit === "function") bus.emit("auth:restore", {});
+      return true;
+    }
+
+    // ----- Keeping up without being asked (iPhone app only) -----
+
+    function resume() {
+      if (!user || !hasSession() || status === "signing_in") return;
+      attachAutoSync();
+      if (inflightSync) dirty = true;
+      else if (onICloud() && firstPending) firstLink();
+      else if (linkedProfiles().length) syncNow();
+      else if (status === "signed_out") setStatus("signed_in");
+    }
+
+    function onICloudEvent(event) {
+      const type = isObject(event) ? event.type : "";
+      if (!onICloud()) {
+        if (type === "changed" || type === "account") lookForCopy();
+        return;
+      }
+      if (type === "changed" || type === "account") resume();
+      if (type !== "upload") return;
+      upload = readUpload(event.state);
+      if (upload === "quota" && status === "signed_in") setStatus("error", "icloud-quota");
+      else if (upload !== "quota" && lastError === "icloud-quota") setStatus("signed_in");
+      else publish();
+    }
+
+    // app.js calls it once at start-up. On the website it does nothing: Google is only contacted when the person asks.
+    function start() {
+      const native = getNative();
+      if (!native || started || !isConfigured()) return;
+      started = true;
+      ensureLoaded();
+      const doc = getDocument();
+      if (doc && typeof doc.addEventListener === "function") {
+        doc.addEventListener("visibilitychange", () => {
+          if (doc.visibilityState !== "hidden") {
+            if (onICloud() || lastError || nowMs() - lastSyncStartedAt > MIN_AUTO_INTERVAL_MS) resume();
+          } else if (autoTimer !== null && canSyncAuto()) {
+            syncNow(); // do not leave what is waiting for the timer
+          }
+        });
+      }
+      const listen = options.addEventListener || root.addEventListener;
+      if (typeof listen === "function") listen.call(root, "online", resume);
+      if (native.icloud) native.icloud.onEvent(onICloudEvent);
+      resume();
+      lookForCopy();
     }
 
     // ----- Choosing what goes to the Drive (SEC-005) -----
@@ -1337,11 +1690,12 @@
       if (!isConfigured()) return failure("not-configured");
       ensureLoaded();
       if (!user) return failure("not-signed-in");
-      if (!token) return failure(status === "signing_in" ? "busy" : "reconnect-required");
+      if (!hasSession()) return failure(status === "signing_in" ? "busy" : "reconnect-required");
       if (inflightSync) return inflightSync;
       if (linkedProfiles().length) return syncNow();
 
       const runId = session;
+      const blank = getNative() ? onlyBlankProfile() : null;
       lastSyncStartedAt = nowMs();
       clearAutoTimer();
       dirty = false;
@@ -1353,6 +1707,12 @@
         )
         .then((result) => {
           if (inflightSync === run) inflightSync = null;
+          // In the app the progress that came back takes the place of the empty profile of a new install.
+          const brought = result.ok && blank !== null ? linkedProfiles()[0] : null;
+          if (brought && brought.id !== blank) {
+            getProfile().setActive(brought.id);
+            if (blank && isBlank(blank)) getProfile().remove(blank); // unless it was played with meanwhile
+          }
           if (runId === session) publish();
           return result;
         });
@@ -1379,8 +1739,8 @@
       try {
         await ensureToken();
         ctx.check();
-        const remote = await fetchRemote(ctx);
-        const doc = restrictToAccount(remote.primaryDoc, user.sub);
+        const remote = await store().read(ctx);
+        const doc = [remote.primaryDoc].concat(remote.extraDocs).map((item) => restrictToAccount(item, user.sub)).find(Boolean);
         if (!doc) return { ok: true, exists: false, profiles: [] };
         const clean = profile.merge(doc, doc);
         if (!isObject(clean) || !Array.isArray(clean.profiles)) throw new AuthError("bad-remote");
@@ -1404,7 +1764,7 @@
       } catch (error) {
         const err = toAuthError(error, "unknown");
         if (err.code === "signed-out") return failure(err.code);
-        if (err.code === "reconnect-required" || err.code === "unauthorized") {
+        if (["reconnect-required", "unauthorized", "icloud-changed"].includes(err.code)) {
           if (runId === session) markNeedsReconnect(err.code);
           return failure(err.code);
         }
@@ -1416,7 +1776,7 @@
     // is about to press it (hover/focus), so the popup opens inside the click.
     // Nothing calls this on its own.
     function preload() {
-      if (!isConfigured()) return Promise.resolve(false);
+      if (!googleConfigured() || getNative()) return Promise.resolve(false);
       return loadGis().then(() => true, () => false);
     }
 
@@ -1433,6 +1793,11 @@
 
     return {
       isConfigured,
+      clouds,
+      start,
+      useICloud,
+      turnOff,
+      removeICloudCopy,
       status() {
         ensureLoaded();
         return status;
@@ -1476,6 +1841,7 @@
   api.createInstance = createInstance;
   api.registerText = registerText;
   api.constants = Object.freeze({
+    ICLOUD,
     STORAGE_KEY,
     GIS_URL,
     DRIVE_SCOPE,

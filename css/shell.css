@@ -429,9 +429,10 @@ body[data-screen="game"] .sh-banner-region { display: none; }
     min-height: var(--tabbar-h);
     padding: 6px 2px 5px;
     border-radius: 0;
-    /* One step under --text-xs: five labels of a word each must fit a 320-390px bar, and "Cuaderno" / "Progreso" did
-       not at the 130% text size (they were cut to "Cuader..."). */
+    /* One step under --text-xs: five labels of a word each must fit a 320-390px bar. At a large text size "Cuaderno" and
+       "Progreso" would not (they were cut to "Cuader..."), so the labels stop growing at the size that fits the bar's own width. */
     font-size: 0.6875rem;
+    font-size: min(0.6875rem, 3.6cqi);
     font-weight: 650;
   }
   .sh-tab::after { display: none; }
@@ -454,36 +455,22 @@ body[data-screen="game"] .sh-banner-region { display: none; }
   .sh-tab .sh-badge {
     position: absolute;
     top: -7px;
-    right: -12px;
+    left: calc(100% - 4px); /* grows away from the icon: two digits must not cover it */
     min-width: 18px;
     height: 18px;
     padding: 0 5px;
     font-size: 0.6875rem;
   }
   .sh-tab .sh-nav-label { overflow: hidden; max-width: 100%; text-overflow: ellipsis; }
-  /* The bar is its own container and its width is measured in rem (the root size follows the text-size setting): when the
-     five labels cannot fit at the reader's text size (under 19rem of content width: a 390px phone at 130% is 18.4rem, a 320px one at
-     100% is 19.5rem and keeps them) the bar shows the icons alone. The words stay in the accessible name (visually hidden, never display:none). */
+  /* The bar is its own container: the labels' size (cqi, above) is measured against it. */
   .sh-tabbar { container: tabs / inline-size; }
-  @container tabs (max-width: 19rem) {
-    .sh-tab .sh-nav-label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      padding: 0;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-    }
-    .sh-tab { justify-content: center; }
-  }
 
   body[data-shell="on"] { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-5)); }
   /* The fixed tab bar covers the bottom of the viewport: a control reached by Tab is scrolled ABOVE it, not under it
      (WCAG 2.4.11 Focus Not Obscured). The header is handled by scroll-padding-top in styles.css. */
   html:has(body[data-shell="on"]) { scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-4)); }
-  body[data-shell="on"] .toast-stack { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-3)); }
+  /* Under the header: the bottom of the screen is where the main button is. */
+  body[data-shell="on"] .toast-stack { inset: calc(var(--header-h) + env(safe-area-inset-top, 0px) + var(--space-2)) 0 auto; }
 }
 
 /* Phones show the wordmark when the header is at least 24rem wide (384px at the

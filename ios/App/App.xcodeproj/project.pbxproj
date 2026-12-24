@@ -17,6 +17,8 @@
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		A1D0C0010000000000000001 /* TrainerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C0010000000000000002 /* TrainerViewController.swift */; };
 		A1D0C0010000000000000003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1D0C0010000000000000004 /* PrivacyInfo.xcprivacy */; };
+		A1D0C0010000000000000005 /* ICloudFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C0010000000000000006 /* ICloudFile.swift */; };
+		A1D0C0010000000000000007 /* GoogleSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C0010000000000000008 /* GoogleSignIn.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +34,9 @@
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		A1D0C0010000000000000002 /* TrainerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainerViewController.swift; sourceTree = "<group>"; };
 		A1D0C0010000000000000004 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A1D0C0010000000000000006 /* ICloudFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICloudFile.swift; sourceTree = "<group>"; };
+		A1D0C0010000000000000008 /* GoogleSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleSignIn.swift; sourceTree = "<group>"; };
+		A1D0C0010000000000000009 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -68,6 +73,9 @@
 			children = (
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				A1D0C0010000000000000002 /* TrainerViewController.swift */,
+				A1D0C0010000000000000006 /* ICloudFile.swift */,
+				A1D0C0010000000000000008 /* GoogleSignIn.swift */,
+				A1D0C0010000000000000009 /* App.entitlements */,
 				A1D0C0010000000000000004 /* PrivacyInfo.xcprivacy */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -165,6 +173,8 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				A1D0C0010000000000000001 /* TrainerViewController.swift in Sources */,
+				A1D0C0010000000000000005 /* ICloudFile.swift in Sources */,
+				A1D0C0010000000000000007 /* GoogleSignIn.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -296,6 +306,7 @@
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "$(LUDUS_ENTITLEMENTS_$(LUDUS_ICLOUD))";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -304,6 +315,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LUDUS_ENTITLEMENTS_YES = App/App.entitlements;
 				MARKETING_VERSION = 1.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.jpripamonti.ludusscaccorum;
@@ -318,6 +330,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "$(LUDUS_ENTITLEMENTS_$(LUDUS_ICLOUD))";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -326,6 +339,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LUDUS_ENTITLEMENTS_YES = App/App.entitlements;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.jpripamonti.ludusscaccorum;
 				PRODUCT_NAME = "$(TARGET_NAME)";

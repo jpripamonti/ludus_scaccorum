@@ -147,6 +147,21 @@ origins this needs: `https://accounts.google.com/gsi/client` (script),
 (profile photos) and `https://accounts.google.com/gsi/style`. If you tighten
 the CSP, keep those.
 
+**7. The iPhone app (optional)**
+
+The app needs its own client ID; the website's does not work there. Until it exists, the app does not mention Google.
+
+1. In the **same project** (another project would have a separate hidden folder), go to **Clients** -> **Create client**.
+2. Application type: **iOS**. Name: `Black Pawn iPhone`. Bundle ID: `io.github.jpripamonti.ludusscaccorum`. The App Store ID
+   and the Team ID are optional: leave them empty. There is no secret.
+3. Copy the client ID (it ends in `.apps.googleusercontent.com`) into `googleIosClientId` in `config.js`. It is public,
+   like the website's.
+4. Run `node scripts/generate-version.js` and `node scripts/build-ios.js`, and build the app again.
+5. Check it on an iPhone: Profiles and data -> Where your progress is kept -> iPhone + Google Drive.
+
+While the consent screen is in **Testing**, Google ends each session after 7 days and the app asks to reconnect;
+publishing it (step 3) removes that limit.
+
 ### What is stored where
 
 | Where | What | Notes |
@@ -406,6 +421,21 @@ Google que hacen falta: `https://accounts.google.com/gsi/client` (script),
 `https://www.googleapis.com` (conexiones), `https://*.googleusercontent.com`
 (fotos de perfil) y `https://accounts.google.com/gsi/style`. Si endurecés la CSP,
 mantenelos.
+
+**7. La app de iPhone (opcional)**
+
+La app necesita su propio ID de cliente; el del sitio web no sirve ahí. Mientras no exista, la app no menciona a Google.
+
+1. En el **mismo proyecto** (otro proyecto tendría una carpeta oculta aparte), andá a **Clients** -> **Create client**.
+2. Tipo de aplicación: **iOS**. Nombre: `Black Pawn iPhone`. Bundle ID: `io.github.jpripamonti.ludusscaccorum`. El App Store
+   ID y el Team ID son opcionales: dejalos vacíos. No hay secreto.
+3. Copiá el ID de cliente (termina en `.apps.googleusercontent.com`) en `googleIosClientId`, en `config.js`. Es público,
+   como el del sitio web.
+4. Corré `node scripts/generate-version.js` y `node scripts/build-ios.js`, y volvé a compilar la app.
+5. Probalo en un iPhone: Perfiles y datos -> Dónde se guarda tu progreso -> iPhone + Google Drive.
+
+Mientras la pantalla de consentimiento esté en **Testing**, Google corta cada sesión a los 7 días y la app pide
+reconectar; al publicarla (paso 3) ese límite desaparece.
 
 ### Qué se guarda y dónde
 

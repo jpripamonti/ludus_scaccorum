@@ -19,11 +19,8 @@ finished app (regression, visual, copy). Ids (V03, C-12, ...) are the reviewers'
 
 ## Play screen and layout
 
-* Tab bar drops its labels at 130% text on phones (V20); some strips scroll sideways with no fade (V14).
-* Several mouse-only controls are under 44 px at desktop sizes (V21). Coarse pointers are fine.
-* Hover feedback is missing on a few controls (V19b).
-* 568x320 landscape is width-limited: the board is about 244 px.
-* V12/C-03 follow-ups on the settings preview rows.
+* The curiosities filters in History are 36 px high with a mouse (V21), kept for density. Coarse pointers are fine.
+* The fade at the edge of the strips that scroll sideways needs scroll-driven animations; browsers without them show no fade.
 
 ## Engine and scoring
 
@@ -34,11 +31,9 @@ finished app (regression, visual, copy). Ids (V03, C-12, ...) are the reviewers'
 * REG-PF1-1 (low confidence, n=30) a move that is also in the stored depth-18 lines can score slightly differently from the
   same move re-searched; see docs/SCORING.md section 13.
 * REG-PROFILE-1 Stored profiles that already share a name can be kept but not "saved unchanged"; new duplicates are refused.
-* REG-HIST-1 A reload on a hash route adds one history entry (pre-existing).
 
 ## Data and content
 
-* The data classification still labels a few capture/check moves "quiet" in the classics (see docs/CLASSICS_DATA.md).
 * Only one game played by a woman is in the classics (Judit Polgar - Kasparov, 2002). More would be welcome; each needs two
   independent sources for the score.
 * The new Polgar game rests on five public PGN files of two lineages plus one search result; no source page could be opened
@@ -47,11 +42,7 @@ finished app (regression, visual, copy). Ids (V03, C-12, ...) are the reviewers'
 
 ## Copy backlog (the reviewer's low-severity list, C-14 to C-43)
 
-Terminology that still differs between screens (round clock names, "daily challenge" variants, "weak spots" vs "weaknesses",
-"percentage points" vs "accuracy points"), Spanish quote style («» vs ""), serial comma in English lists, `%` spacing in
-settings, a few awkward or peninsular phrasings, achievement descriptions that promise slightly more than is measured,
-"Depth" explained as "moves ahead", Title Case landing title, and Spanish-only meta description and manifest. None changes
-behaviour.
+* The manifest is one static file, so the installed web app's name card is in Spanish only.
 
 ## Engineering
 

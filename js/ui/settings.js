@@ -162,7 +162,7 @@
       "settings.ui.strength.balanced": "Un buen punto medio para casi todos. Unos {s}.",
       "settings.ui.strength.deep": "El juicio más fino, con más espera. Unos {s}.",
       "settings.ui.strength.custom": "Vos elegís el tiempo, justo abajo.",
-      "settings.ui.strength.estimate": "El motor piensa entre {lo} y {hi} por posición (menos si la posición ya trae su análisis). Más tiempo hace más fiable la evaluación; no cambia cómo se calculan los puntos.",
+      "settings.ui.strength.estimate": "El motor piensa entre {lo} y {hi} por posición (menos si la posición ya trae su análisis). Con más tiempo la evaluación es más confiable; no cambia cómo se calculan los puntos.",
       "settings.ui.lines.one": "Con 1 línea el motor no puede reconocer las «jugadas únicas», las que se marcan como excelentes.",
       "settings.ui.lines.many": "Con {n} líneas se comparan más alternativas y se reconocen las jugadas únicas.",
       "settings.ui.desc.scoring.model.precision": "Los puntos bajan de forma suave a medida que tu jugada empeora.",
@@ -195,12 +195,12 @@
       "settings.ui.preview.case.equal": "Una jugada casi igual de buena",
       "settings.ui.preview.case.close": "Una jugada un poco peor",
       "settings.ui.preview.case.master": "La jugada del maestro, un poco por debajo de la del motor",
-      "settings.ui.preview.case.inaccuracy": "Una jugada algo peor",
+      "settings.ui.preview.case.inaccuracy": "Una jugada bastante peor",
       "settings.ui.preview.case.mistake": "Un error claro",
       "settings.ui.preview.case.blunder": "Un error muy grave: se pierde una pieza",
       "settings.ui.preview.case.mate": "No ver un mate forzado",
-      "settings.ui.preview.case.hint": "La mejor jugada, tras usar una pista",
-      "settings.ui.preview.foot": "El motor solo cambia la fiabilidad de la evaluación, no la escala de puntos. Con una sola línea no se reconocen las jugadas únicas.",
+      "settings.ui.preview.case.hint": "La mejor jugada, después de usar una pista",
+      "settings.ui.preview.foot": "La fuerza del motor solo cambia qué tan confiable es la evaluación, no la escala de puntos. Con una sola línea no se reconocen las jugadas únicas.",
       "settings.ui.preview.unavailable": "La vista previa no está disponible en este momento.",
 
       "settings.ui.clock.presets": "Duraciones habituales",
@@ -214,7 +214,7 @@
       "settings.ui.hints.off": "Sin pistas no aparece el botón de ayuda mientras jugás.",
       "settings.ui.mistakes.now": "Ahora: se guardan como errores las jugadas que pierden más de unos {pawns} peones.",
       "settings.ui.desc.clock.mode.timed": "Cada posición tiene un límite de tiempo.",
-      "settings.ui.desc.clock.mode.untimed": "Sin límite: pensá todo lo que quieras.",
+      "settings.ui.desc.clock.mode.untimed": "Sin límite de tiempo: pensá todo lo que quieras.",
       "settings.ui.desc.mistakes.sensitivity.high": "Detecta hasta los desvíos chicos: muchas posiciones para estudiar.",
       "settings.ui.desc.mistakes.sensitivity.standard": "Errores de verdad sin demasiado ruido.",
       "settings.ui.desc.mistakes.sensitivity.low": "Solo los errores grandes: menos posiciones, más importantes.",
@@ -262,7 +262,7 @@
       "settings.section.judge": "Scoring",
       "settings.section.judge.lead": "How strictly each move is scored and how long the engine thinks.",
       "settings.section.play": "Clock and help",
-      "settings.section.play.lead": "The time you get for each position, hints, and what counts as a mistake in your own games.",
+      "settings.section.play.lead": "The time you get for each position, the hints and what counts as a mistake in your own games.",
       "settings.section.sound": "Sound and vibration",
       "settings.section.sound.lead": "Short effects synthesized on your device, nothing to download. Try them here.",
       "settings.section.access": "Accessibility",
@@ -353,7 +353,7 @@
       "settings.ui.preview.case.equal": "An almost equally good move",
       "settings.ui.preview.case.close": "A slightly worse move",
       "settings.ui.preview.case.master": "The master's move, a little below the engine's",
-      "settings.ui.preview.case.inaccuracy": "A somewhat worse move",
+      "settings.ui.preview.case.inaccuracy": "A clearly worse move",
       "settings.ui.preview.case.mistake": "A clear mistake",
       "settings.ui.preview.case.blunder": "A serious mistake: a piece is lost",
       "settings.ui.preview.case.mate": "Missing a forced mate",
@@ -372,7 +372,7 @@
       "settings.ui.hints.off": "With hints off there is no help button while you play.",
       "settings.ui.mistakes.now": "Right now: moves that lose more than about {pawns} pawns are collected as mistakes.",
       "settings.ui.desc.clock.mode.timed": "Each position has a time limit.",
-      "settings.ui.desc.clock.mode.untimed": "No limit: think as long as you like.",
+      "settings.ui.desc.clock.mode.untimed": "No time limit: think as long as you like.",
       "settings.ui.desc.mistakes.sensitivity.high": "Catches even small slips: many positions to study.",
       "settings.ui.desc.mistakes.sensitivity.standard": "Real mistakes without too much noise.",
       "settings.ui.desc.mistakes.sensitivity.low": "Only the big mistakes: fewer, more important positions.",
@@ -505,7 +505,7 @@
     }
   }
 
-  // The value of a number setting as a person reads it: "50 %", "1.5 s", "90 s".
+  // The value of a number setting as a person reads it: "50%", "1.5 s", "90 s".
   function formatValue(spec, value, language) {
     const n = Number(value);
     if (!spec || !Number.isFinite(n)) return String(value);
@@ -513,7 +513,7 @@
     const decimals = decimalsOf(Number(spec.step) * scale || 1);
     if (spec.unit === "ms") return `${formatNumber(n / 1000, n % 1000 === 0 ? 0 : 1, language)}${NBSP}s`;
     if (spec.unit === "s") return `${formatNumber(n, 0, language)}${NBSP}s`;
-    if (spec.unit === "%") return `${formatNumber(n * scale, decimals, language)}${NBSP}%`;
+    if (spec.unit === "%") return `${formatNumber(n * scale, decimals, language)}%`;
     return formatNumber(n * scale, decimals, language);
   }
 
@@ -608,9 +608,9 @@
   function ruleSentence(values, language) {
     const mode = values["scoring.bestMode"];
     const pct = Number(values["scoring.tolerancePct"]);
-    const shown = `${formatNumber(Number.isFinite(pct) ? pct : 1, decimalsOf(Number.isFinite(pct) ? pct : 1) ? 1 : 0, language)}${NBSP}%`;
+    const shown = `${formatNumber(Number.isFinite(pct) ? pct : 1, decimalsOf(Number.isFinite(pct) ? pct : 1) ? 1 : 0, language)}%`;
     if (mode === "engine") return t("settings.ui.rule.engine");
-    const params = { pct: shown, pawns: formatPawns(cpForWinLoss(Number.isFinite(pct) ? pct : 1), language), master: `3${NBSP}%` };
+    const params = { pct: shown, pawns: formatPawns(cpForWinLoss(Number.isFinite(pct) ? pct : 1), language), master: `3%` };
     return t(mode === "masters" ? "settings.ui.rule.masters" : "settings.ui.rule.band", params);
   }
 
@@ -735,11 +735,11 @@
     }
     if (id === "sound" && has("sound.enabled")) {
       return v["sound.enabled"]
-        ? t("settings.ui.summary.sound.on", { volume: `${Math.round((Number(v["sound.volume"]) || 0) * 100)}${NBSP}%` })
+        ? t("settings.ui.summary.sound.on", { volume: `${Math.round((Number(v["sound.volume"]) || 0) * 100)}%` })
         : t("settings.ui.summary.sound.off");
     }
     if (id === "access" && has("a11y.textScale")) {
-      const parts = [t("settings.ui.summary.text", { scale: `${Math.round(Number(v["a11y.textScale"]) * 100)}${NBSP}%` })];
+      const parts = [t("settings.ui.summary.text", { scale: `${Math.round(Number(v["a11y.textScale"]) * 100)}%` })];
       if (v["a11y.contrast"] === "high") parts.push(t("settings.ui.summary.contrast"));
       if (v["a11y.motion"] === "reduce") parts.push(t("settings.ui.summary.motion"));
       return parts.join(", ");
@@ -1152,7 +1152,7 @@
         return noteNode((values) => {
           const pct = Number(values["scoring.tolerancePct"]);
           return t("settings.ui.tolerance.now", {
-            pct: `${formatNumber(pct, decimalsOf(pct) ? 1 : 0, lang())}${NBSP}%`,
+            pct: `${formatNumber(pct, decimalsOf(pct) ? 1 : 0, lang())}%`,
             pawns: formatPawns(cpForWinLoss(pct), lang()),
           });
         });
@@ -1167,8 +1167,8 @@
           const scoring = L().Scoring;
           const cost = (scoring && scoring.DEFAULTS && scoring.DEFAULTS.hintCost) || { level1: 0.15, level2: 0.35 };
           return t("settings.ui.hints.costs", {
-            l1: `${Math.round(cost.level1 * 100)}${NBSP}%`,
-            l2: `${Math.round(cost.level2 * 100)}${NBSP}%`,
+            l1: `${Math.round(cost.level1 * 100)}%`,
+            l2: `${Math.round(cost.level2 * 100)}%`,
           });
         });
       case "mistakes.sensitivity":

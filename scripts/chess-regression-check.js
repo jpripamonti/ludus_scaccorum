@@ -323,7 +323,7 @@ assert.ok(
   summaryFallbackText({ mode: "duel", duel: { names: ["Alice", "Bob"], scores: [12.5, 9] } }, {}).includes("Alice 12.5 - 9 Bob"),
   "a duel summary names both players",
 );
-assert.ok(summaryFallbackText({ mode: "duel", duel: { names: ["Alice", "Bob"], scores: [12.5, 9] } }, {}).includes("Winner: Alice"));
+assert.ok(summaryFallbackText({ mode: "duel", duel: { names: ["Alice", "Bob"], scores: [12.5, 9] } }, {}).includes("Alice wins"));
 assert.strictEqual(summaryFallbackText(null, {}), "", "no record, no text");
 
 // ---------- Mate scores survive the round trip, including long mates ----------

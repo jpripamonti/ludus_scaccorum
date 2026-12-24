@@ -3,5 +3,6 @@
 	"appName": "Black Pawn",
 	"webDir": "public",
 	"backgroundColor": "#f4f5f3",
+	"appendUserAgent": "BlackPawnChess/1.0",
 	"packageClassList": []
 }

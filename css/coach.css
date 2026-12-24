@@ -58,7 +58,8 @@ body.playing-mode #landing-screen { display: none !important; }
   --co-pad: 12px;
   --co-gap: 12px;
   --co-strip-h: 30px;
-  --co-dock-h: 48px;
+  /* rem beside the px: two lines of a larger text (a11y.textScale) still fit in the buttons. */
+  --co-dock-h: max(48px, 3rem);
   --co-panel-w: clamp(340px, 31vw, 440px);
   --co-panel-min: 272px;
   --co-gutter: 0px;
@@ -337,6 +338,9 @@ body.playing-mode #landing-screen { display: none !important; }
 .co-turn-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .co-turn-side { flex: none; }
 
+/* The clock sleeps while a question covers the screen (app.js showConfirmModal), so the position is not there to be studied. */
+body:has(#consent-overlay:not(.hidden)) .co-play[data-phase="thinking"] .board { visibility: hidden; }
+
 /* The board fills its wrap; the wrap is exactly --board-size wide and tall. */
 .co-stage .board-wrap {
   position: relative;
@@ -468,7 +472,8 @@ body.playing-mode #landing-screen { display: none !important; }
   grid-row: 3;
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  /* The home indicator's room is the bottom padding, not on top of it: the iPhone needs those pixels for the verdict. */
+  padding: var(--space-3) var(--space-4) max(var(--space-3), calc(env(safe-area-inset-bottom, 0px) - 6px));
   border-top: 1px solid var(--color-hairline);
   background: var(--color-surface);
 }
@@ -521,7 +526,7 @@ body.playing-mode #landing-screen { display: none !important; }
 @media (max-width: 719px) and (orientation: portrait) {
   /* --co-head-h is the header as it really is (the row plus the dots): the board and the sheet
      are sized from it, so a smaller number would push the sheet under the dock. */
-  .co-play { --co-head-h: 69px; --co-gap: 8px; --co-strip-h: 26px; --co-dock-h: 46px; --co-panel-min: 244px; }
+  .co-play { --co-head-h: 69px; --co-gap: 8px; --co-strip-h: 26px; --co-dock-h: max(46px, 2.875rem); --co-panel-min: 244px; }
   .co-stage .board-wrap .board { border-radius: 0; box-shadow: none; border-inline: 0; }
   /* The turn strip and the dock take the width of the screen (inset by the page gutter, like the panel); only the board is
      as wide as its own size. On a screen too short for a full-width board it is centred instead of dragging the dock in. */
@@ -540,7 +545,7 @@ body.playing-mode #landing-screen { display: none !important; }
   .co-dock { padding-inline: var(--co-pad); }
   .co-play[data-expanded="true"] .co-panel { border-radius: 0; box-shadow: none; }
   /* A duel scoreboard needs a row of its own under the header */
-  .co-play[data-mode="duel"] { --co-head-h: 92px; }
+  .co-play[data-mode="duel"] { --co-head-h: calc(84px + 1.5625rem); }
   .co-play[data-mode="duel"] .co-head {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
@@ -609,7 +614,7 @@ body.playing-mode #landing-screen { display: none !important; }
    The chrome is tightened (header, turn strip, dock, gaps) so the board gets the height and the sheet keeps enough of it to
    show a verdict; everything is sized here, the board follows from --board-size. ── */
 @media (max-width: 719px) and (orientation: portrait) and (max-height: 700px) {
-  .co-play { --co-head-h: 62px; --co-gap: 6px; --co-strip-h: 24px; --co-dock-h: 44px; --co-panel-min: 184px; }
+  .co-play { --co-head-h: 62px; --co-gap: 6px; --co-strip-h: 24px; --co-dock-h: max(44px, 2.75rem); --co-panel-min: 184px; }
   .co-head { padding-block: 4px; }
   /* 4px above the 44px buttons leave no room for a ring 2px away (3px wide) before the top edge of the screen: it hugs the button. */
   .co-head :is(.co-exit, .co-sound):focus-visible { --focus-ring-offset: 0px; }
@@ -625,7 +630,7 @@ body.playing-mode #landing-screen { display: none !important; }
   .co-play[data-mode="duel"] .co-duel-copy { grid-auto-flow: column; align-items: center; gap: 6px; }
   .co-expand { min-height: var(--hit); }
   .co-scroll { --co-scroll-pad: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-4); }
-  .co-foot { padding: 6px var(--space-3) calc(6px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+  .co-foot { padding: 6px var(--space-3) max(6px, calc(env(safe-area-inset-bottom, 0px) - 6px)); gap: 6px; }
   .co-next { min-height: 46px; }
   /* The summary footer is three rows of buttons: tighter, and without the icons of the secondary ones, so their words fit on two lines. */
   .co-play[data-view="summary"] .co-summary-actions { gap: 6px; }
@@ -695,7 +700,7 @@ body.playing-mode #landing-screen { display: none !important; }
 
 /* ── Short landscape phones: the header shrinks, the panel keeps its width ── */
 @media (orientation: landscape) and (max-height: 520px) {
-  .co-play { --co-head-h: 44px; --co-pad: 8px; --co-gap: 6px; --co-strip-h: 24px; --co-dock-h: 44px; --co-panel-w: clamp(300px, 42vw, 420px); }
+  .co-play { --co-head-h: 44px; --co-pad: 8px; --co-gap: 6px; --co-strip-h: 24px; --co-dock-h: max(44px, 2.75rem); --co-panel-w: clamp(300px, 42vw, 420px); }
   .co-head { padding-block: 0; }
   .co-head-info { gap: 0; }
   .co-head-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
@@ -780,7 +785,7 @@ body.playing-mode #landing-screen { display: none !important; }
      sits 6px under the header (its row is the controls' own 44px: the exit button stood 2px over the board's corner, RK-5; the 4px
      it gives are taken from the height-limited boards only, 336 -> 332px at 844x390). */
   .co-play {
-    --co-panel-w: clamp(232px, 39vw, 400px);
+    --co-panel-w: clamp(212px, 39vw, 400px);
     --co-side-w: clamp(64px, 10.5vw, 100px);
     --co-top-gap: 6px;
   }
@@ -1597,7 +1602,13 @@ button.co-concept { min-height: 44px; }
   .co-play[data-view="summary"] .co-summary-actions[data-tail="odd"] #summary-menu-btn { grid-column: 1 / -1; }
 }
 @media (max-width: 719px) {
+  /* The names side by side, the score under them: beside it "Participante 1" had no room and broke in the middle of the word. */
+  .co-sum-face { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-4); }
+  .co-sum-face span:is(:first-child, :last-child) { text-align: center; }
+  .co-sum-face strong { grid-area: 2 / 1 / auto / -1; }
   .co-sum-hero { gap: var(--space-3); padding-block: var(--space-5); }
+  /* The words over the board: under it, "La mejor era..." was below the first screen. */
+  .co-lead-copy { order: -1; }
   .co-sum-title { font-size: var(--text-3xl); }
   .co-play[data-view="summary"] .co-panel { border: 0; border-radius: 0; }
   .co-hero-pending .skeleton-circle { width: 84px; height: 84px; }
@@ -1607,7 +1618,15 @@ button.co-concept { min-height: 44px; }
 /* On a phone held upright the verdict runs edge to edge: it is the first thing of the sheet under the board. */
 @media (max-width: 719px) and (orientation: portrait) {
   /* Tight, so the whole sentence clears the fade over the footer. */
-  .co-result .co-hero { padding-top: var(--space-4); }
+  .co-result .co-hero { padding-block: 10px var(--space-3); }
+  .co-result .co-hero-copy { gap: var(--space-1); }
+  .co-play[data-phase="result"] .co-scroll:not(:focus-visible) {
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 8px), transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 8px), transparent 100%);
+  }
+  .co-result .co-hero-title .co-glyph { font-size: 1.8em; }
+  .co-result [data-q="no_move"] .co-hero-title .co-glyph { font-size: 1em; }
+  .co-result .co-hero .gauge-label { display: none; }
   .co-hero-verdict { font-size: var(--text-base); line-height: 1.45; }
   .co-result .co-hero { margin: calc(var(--co-scroll-pad, var(--space-4)) * -1) calc(var(--co-scroll-pad, var(--space-4)) * -1) 0; border-radius: 0; }
 }

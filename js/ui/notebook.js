@@ -160,6 +160,7 @@
       "notebook.filter.more": "Más filtros",
       "notebook.filter.more.n": "Más filtros ({n})",
       "notebook.filter.clear": "Limpiar filtros",
+      "notebook.filter.tag.remove": "Quitar el tema: {tag}",
       "notebook.source.own": "Tus partidas",
       "notebook.source.classic": "Clásicos",
       "notebook.source.daily": "Desafío diario",
@@ -293,7 +294,7 @@
       "notebook.weak.cards": "{n} positions · {open} not cleared",
       "notebook.weak.cards.one": "1 position · {open} not cleared",
       "notebook.weak.train": "Train",
-      "notebook.weak.train.aria": "Train this weakness: {tag}",
+      "notebook.weak.train.aria": "Train this weak spot: {tag}",
       "notebook.weak.show": "Show positions",
       "notebook.weak.filter": "Show the positions about {tag}",
 
@@ -322,6 +323,7 @@
       "notebook.filter.more": "More filters",
       "notebook.filter.more.n": "More filters ({n})",
       "notebook.filter.clear": "Clear filters",
+      "notebook.filter.tag.remove": "Remove the theme: {tag}",
       "notebook.source.own": "Your games",
       "notebook.source.classic": "Classics",
       "notebook.source.daily": "Daily challenge",
@@ -1559,6 +1561,7 @@
           state.size = n;
           savePrefs();
           paintSummary();
+          if (L().bus) L().bus.emit("notebook:size", { size: n });
           const again = state.container && state.container.querySelector(`.notebook-size-seg [data-size="${n}"]`);
           focusNode(again);
         },
@@ -1661,7 +1664,7 @@
               onclick: () => {
                 state.filters = Object.assign({}, DEFAULT_FILTERS, { tag: row.tag });
                 state.shown = PAGE_SIZE;
-                state.moreOpen = true;
+                state.moreOpen = false;
                 render();
                 scrollToNode(state.refs.listTitle);
                 focusNode(state.refs.listTitle);
@@ -1732,7 +1735,7 @@
     const moreSummary = h("summary", { class: "notebook-more-summary" }, icon("chevron-down", { size: 16 }),
       h("span", { class: "notebook-more-text" }, activeMore ? t("notebook.filter.more.n", { n: activeMore }) : t("notebook.filter.more")));
     state.refs.moreSummary = moreSummary;
-    const more = h("details", { class: "notebook-more", open: state.moreOpen || activeMore > 0, ontoggle: () => { state.moreOpen = Boolean(more.open); } },
+    const more = h("details", { class: "notebook-more", open: state.moreOpen, ontoggle: () => { state.moreOpen = Boolean(more.open); } },
       moreSummary,
       h("div", { class: "notebook-more-grid" },
         selectField("notebook-f-source", t("notebook.filter.source"), sourceOptions, state.filters.source, change("source")),
@@ -1750,7 +1753,17 @@
       },
     }, icon("x", { size: 16 }), h("span", { class: "btn-label" }, t("notebook.filter.clear")));
     state.refs.clearButton = clearButton;
-    setHidden(clearButton, !anyFilterActive(state.filters));
+    state.refs.tagChip = h("button", {
+      type: "button",
+      class: "chip is-selected notebook-tag-filter",
+      onclick: () => {
+        state.filters.tag = "all";
+        state.shown = PAGE_SIZE;
+        render();
+        focusNode(state.refs.listTitle);
+      },
+    });
+    syncClearButton();
     const sortSelect = selectField("notebook-sort", t("notebook.sort"), SORTS.map((value) => ({ value, label: t(`notebook.sort.${value}`) })), state.sort, (value) => {
       state.sort = SORTS.includes(value) ? value : "due";
       savePrefs();
@@ -1762,6 +1775,7 @@
         sortSelect),
       statusGroup,
       more,
+      state.refs.tagChip,
       clearButton);
   }
 
@@ -1773,8 +1787,18 @@
     if (text) text.textContent = n ? t("notebook.filter.more.n", { n }) : t("notebook.filter.more");
   }
 
+  // The theme the list is narrowed to is a chip that takes it off; "clear" is for anything more than that.
   function syncClearButton() {
-    setHidden(state.refs.clearButton, !anyFilterActive(state.filters));
+    const { tag } = state.filters;
+    const chip = state.refs.tagChip;
+    if (tag !== "all") {
+      const cross = icon("x", { size: 16 });
+      chip.setAttribute("aria-label", t("notebook.filter.tag.remove", { tag: tagLabel(tag) }));
+      chip.textContent = tagLabel(tag);
+      if (cross) chip.appendChild(cross);
+    }
+    setHidden(chip, tag === "all");
+    setHidden(state.refs.clearButton, !anyFilterActive(Object.assign({}, state.filters, { tag: "all" })));
   }
 
   function paintList() {
@@ -2004,7 +2028,7 @@
     if (changed) {
       state.filters = cleanFilters(next);
       state.shown = PAGE_SIZE;
-      state.moreOpen = moreFiltersActive(state.filters) > 0;
+      state.moreOpen = false; // the filters stay folded so the positions are in view; the theme has its chip
     }
     return changed;
   }
@@ -2065,6 +2089,11 @@
       render();
     },
     openConcept,
+    // How many of the due cards make today's session: the number of the headline, for the home screen and the tab's badge.
+    todayCount(due) {
+      loadPrefs();
+      return Math.min(due, state.size);
+    },
     trainTag(tag, button) {
       load();
       return trainTag(tag, button);

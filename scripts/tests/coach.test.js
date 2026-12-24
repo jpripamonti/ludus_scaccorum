@@ -389,10 +389,15 @@ test("positionModel: the card of a classic, an own game and a review; nothing mi
   const localized = Coach.positionModel({ position: classicPosition, session: { kind: "classic" }, lang: "es" });
   assert.strictEqual(localized.event, "Opera Game@es");
   assert.strictEqual(localized.players, "Paul Morphy vs Duke of Brunswick@es");
-  assert.strictEqual(localized.moverName, "Morphy", "the surname still comes from the stored names");
+  assert.strictEqual(localized.moverName, "Morphy");
   Ludus.Screens.classics = { helpers: { localizeMeta() { throw new Error("broken"); } } };
   assert.strictEqual(Coach.positionModel({ position: classicPosition, session: { kind: "classic" }, lang: "es" }).event, "Opera Game", "a failing helper falls back to the stored text");
   delete Ludus.Screens.classics;
+  // The surname is spelled as in the players line, and a game of one's own has no mover to stand in for.
+  Ludus.Screens.classics = { helpers: { localizeMeta: (meta) => Object.assign({}, meta, { players: "Paul Mórphy vs X" }) } };
+  assert.strictEqual(Coach.positionModel({ position: classicPosition, session: { kind: "classic" }, lang: "es" }).moverName, "Mórphy");
+  delete Ludus.Screens.classics;
+  assert.strictEqual(Coach.positionModel({ position: Object.assign({}, classicPosition, { source: "own" }), session: { kind: "review" }, lang: "es" }).moverName, "");
   // Black to move takes the other name.
   const black = Coach.positionModel({ position: Object.assign({}, classicPosition, { meta: Object.assign({}, classicPosition.meta, { sideToMove: "b" }) }), session: { kind: "classic" }, lang: "en" });
   assert.strictEqual(black.moverName, "Duke of Brunswick".split(" ").pop());
@@ -477,6 +482,18 @@ test("rewardModel: XP, level, the notebook line and the achievements; null when 
   assert.strictEqual(unlocked.levelUp, true);
   sameData(unlocked.unlocked.map((entry) => entry.name), ["First steps"], "an achievement without a name is left out");
   assert.doesNotThrow(() => Coach.rewardModel({ xpGained: "lots", card: 5, unlocked: "no" }, NaN, "en"));
+});
+
+test("a card due at the next local midnight is for tomorrow, whatever the hour", () => {
+  const { Coach } = createEnv();
+  const when = (now, due) => Coach.rewardModel({ card: { updated: true, due: due.getTime() } }, now.getTime(), "es").card.text.replace(/^.*la repasás |\.$/g, "");
+  [[9, 0], [19, 40], [23, 30]].forEach(([hour, minute]) => {
+    const now = new Date(2026, 5, 10, hour, minute);
+    assert.strictEqual(when(now, new Date(2026, 5, 11)), "mañana", `at ${hour}:${minute}`);
+    assert.strictEqual(when(now, new Date(2026, 5, 13)), "en 3 días", `at ${hour}:${minute}`);
+    assert.strictEqual(when(now, now), "ahora mismo");
+  });
+  assert.strictEqual(when(new Date(2026, 5, 10, 9), new Date(2026, 5, 10, 20)), "hoy");
 });
 
 test("summaryModel: the numbers of the closing summary, solo and duel", () => {
@@ -828,6 +845,8 @@ test("renderDuel: who won, both players, one shared analysis", () => {
   assert.ok(text(players[0]).includes("Ana") && text(players[0]).includes("e4") && text(players[0]).includes("60"), "the winner's card");
   assert.ok(text(players[1]).includes("Beto") && text(players[1]).includes("a3"));
   assert.strictEqual(first(players[0], "co-player-avatar").getAttribute("aria-hidden"), "true");
+  assert.ok(!/your move/i.test(text(el)), "nobody in particular is 'you'");
+  assert.ok(text(all(el, "co-line")[0]).includes("Ana"), "the line of a move carries the name of who played it");
   assert.ok(text(first(el, "co-compare")).includes("Ana") && text(first(el, "co-compare")).includes("Beto"), "the shared comparison names both");
   assert.ok(first(el, "co-lines") && first(el, "co-fact"));
   assert.strictEqual(all(el, "co-rewards").length, 0, "no experience card in a duel");
@@ -909,6 +928,10 @@ test("renderSummary: the hero, the mix of answers, the positions to reopen, the 
   // Nothing earned says so; a duel has no experience card; "no more positions" is said.
   Coach.renderSummary(el, Coach.summaryModel({ record: RECORD, rounds: summaryRounds(), lang: "en", noMorePositions: true }), { lang: "en" });
   assert.ok(text(first(el, "co-sum-rewards")).length > 0 && all(el, "co-achievement").length === 0);
+  assert.ok(/your profile/.test(text(first(el, "co-sum-rewards"))), "somebody without a profile is told what one gives");
+  Coach.renderSummary(el, Coach.summaryModel({ record: RECORD, rounds: summaryRounds(), rewards: { xp: 0, cards: 0, unlocked: [] }, lang: "en" }), { lang: "en" });
+  assert.strictEqual(all(el, "co-sum-rewards").length, 0, "a profile that earned nothing is not told to use a profile");
+  Coach.renderSummary(el, Coach.summaryModel({ record: RECORD, rounds: summaryRounds(), lang: "en", noMorePositions: true }), { lang: "en" });
   assert.strictEqual(all(el, "co-sum-notebook").length, 0, "nothing to say about the notebook");
   assert.ok(all(el, "co-note").some((note) => note.getAttribute("role") === "note"), "the note about running out of positions");
   const duelRounds = [{ index: 0, fen: START_FEN, side: "w", quality: "perfect", points: 10, hit: true, players: [{ name: "Ana", points: 10, quality: "perfect", accuracy: 100 }, { name: "Beto", points: 4, quality: "bad", accuracy: 40 }] }];

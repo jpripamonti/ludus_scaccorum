@@ -176,9 +176,9 @@ test("formatValue: percent, milliseconds, seconds and plain numbers, in both lan
   const { Ludus } = createEnv();
   const h = Ludus.Screens.settings.helpers;
   const spec = (path) => Ludus.Settings.schema.find((entry) => entry.path === path);
-  assert.strictEqual(h.formatValue(spec("sound.volume"), 0.5, "en"), "50 %");
-  assert.strictEqual(h.formatValue(spec("scoring.tolerancePct"), 1.5, "en"), "1.5 %");
-  assert.strictEqual(h.formatValue(spec("scoring.tolerancePct"), 1.5, "es"), "1,5 %");
+  assert.strictEqual(h.formatValue(spec("sound.volume"), 0.5, "en"), "50%");
+  assert.strictEqual(h.formatValue(spec("scoring.tolerancePct"), 1.5, "en"), "1.5%");
+  assert.strictEqual(h.formatValue(spec("scoring.tolerancePct"), 1.5, "es"), "1,5%");
   assert.strictEqual(h.formatValue(spec("engine.movetimeMs"), 1500, "en"), "1.5 s");
   assert.strictEqual(h.formatValue(spec("engine.movetimeMs"), 2000, "en"), "2 s");
   assert.strictEqual(h.formatValue(spec("clock.seconds"), 90, "en"), "90 s");
@@ -234,9 +234,9 @@ test("ruleSentence: engine only, band with the tolerance in % and pawns, masters
   const h = Ludus.Screens.settings.helpers;
   assert.strictEqual(h.ruleSentence({ "scoring.bestMode": "engine" }, "en"), "Only the engine's move counts as the best.");
   const band = h.ruleSentence({ "scoring.bestMode": "band", "scoring.tolerancePct": 2 }, "en");
-  assert.ok(band.includes("less than 2 % of win chance") && band.includes("about 0.2 pawns"), band);
+  assert.ok(band.includes("less than 2% of win chance") && band.includes("about 0.2 pawns"), band);
   const masters = h.ruleSentence({ "scoring.bestMode": "masters", "scoring.tolerancePct": 1 }, "en");
-  assert.ok(masters.includes("master's move") && masters.includes("3 %"), masters);
+  assert.ok(masters.includes("master's move") && masters.includes("3%"), masters);
 });
 
 // ---------- the live preview ----------
@@ -319,12 +319,12 @@ test("sectionValue: a few words per section, and the changes show up", () => {
   Ludus.Settings.schema.forEach((spec) => { values[spec.path] = Ludus.Settings.get(spec.path); });
   const value = (id, from) => h.sectionValue(id, from).replace(/\s+/g, " ");
   const all = (from) => ["board", "judge", "play", "sound", "access", "privacy"].map((id) => value(id, from));
-  deepEq(all(values), ["Diagram", "Strictness: Standard", "1:30 per position, hints on", "Volume 50 %", "Text 100 %", ""]);
+  deepEq(all(values), ["Diagram", "Strictness: Standard", "1:30 per position, hints on", "Volume 50%", "Text 100%", ""]);
   const changed = Object.assign({}, values, {
     "board.theme": "ocean", "scoring.strictness": "strict", "clock.mode": "untimed", "hints.enabled": false, "sound.enabled": false,
     "a11y.contrast": "high", "a11y.motion": "reduce", "a11y.textScale": 1.3,
   });
-  deepEq(all(changed), ["Ocean", "Strictness: Strict", "No clock, hints off", "Sound off", "Text 130 %, high contrast, reduced motion", ""]);
+  deepEq(all(changed), ["Ocean", "Strictness: Strict", "No clock, hints off", "Sound off", "Text 130%, high contrast, reduced motion", ""]);
   deepEq(all({}), ["", "", "", "", "", ""]);
 });
 
@@ -487,7 +487,7 @@ test("screen: switches, tiles, sliders apply live through Settings.set and persi
   tolerance.value = "2.5";
   tolerance.dispatch("input");
   assert.strictEqual(Ludus.Settings.get("scoring.tolerancePct"), 2.5);
-  assert.strictEqual(tolerance.getAttribute("aria-valuetext"), "2.5 %");
+  assert.strictEqual(tolerance.getAttribute("aria-valuetext"), "2.5%");
   // everything reached storage
   const stored = JSON.parse(storageMap.get("ludus.settings.v2"));
   assert.strictEqual(stored.values["a11y.textScale"], 1.3);
@@ -514,7 +514,7 @@ test("screen: the preview table follows the settings the person changes", () => 
   tolerance.dispatch("input");
   assert.strictEqual(pointsOf("close"), 10);
   // the sentence above the table tells the rule in words
-  assert.ok(text(q(el, ".settings-rule")).includes("less than 3 %"), text(q(el, ".settings-rule")));
+  assert.ok(text(q(el, ".settings-rule")).includes("less than 3%"), text(q(el, ".settings-rule")));
   // hints off removes the hint row
   const sw = q(row(el, "hints.enabled"), "input");
   sw.checked = false;
@@ -662,8 +662,8 @@ test("screen: mistake sensitivity says the threshold now in force, in pawns and 
   assert.ok(text(row(el, "mistakes.sensitivity")).includes("more than about 1.5 pawns"));
   assert.strictEqual(Ludus.Settings.mistakeThresholdCp(), 150);
   // hints: the costs come from Scoring
-  assert.ok(text(row(el, "hints.enabled")).includes("level 1 (marks the piece) costs 15 %"));
-  assert.ok(text(row(el, "hints.enabled")).includes("35 %"));
+  assert.ok(text(row(el, "hints.enabled")).includes("level 1 (marks the piece) costs 15%"));
+  assert.ok(text(row(el, "hints.enabled")).includes("35%"));
 });
 
 test("screen: sound tests, one per sound of Audio; they follow the sound setting", () => {

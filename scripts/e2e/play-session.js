@@ -371,7 +371,7 @@ async function classicScenario(browser) {
     await clickNext(page);
     await page.waitForFunction(() => !document.querySelector("#session-summary-result").classList.contains("hidden"));
     assert.match(await page.locator("#session-summary-result .co-sum-title").textContent(), /Ana/, "the winner is the headline of the summary");
-    assert.match(await page.locator("#result-overlay-points").textContent(), /Winner: Ana/);
+    assert.match(await page.locator("#result-overlay-points").textContent(), /Ana wins/);
     await page.evaluate(() => Ludus.game.abort());
 
     step("no console errors, page errors or failed requests");

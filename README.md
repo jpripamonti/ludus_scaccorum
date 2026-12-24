@@ -36,7 +36,7 @@ Settings let you choose how the best move is decided and scored: engine strength
 ### Profiles, progress and sync
 
 - **Local profiles** (up to 4 on a device) hold progress: accuracy trends, levels, streaks, achievements and the notebook. No account is needed; signing in with Google is optional and only adds sync between devices. Progress can be exported and imported as a file.
-- **Optional Google sign-in** syncs your progress between devices through a hidden file in **your own Google Drive** (no server of ours). It only appears once the site owner enables it: see [`docs/GOOGLE_SIGNIN.md`](docs/GOOGLE_SIGNIN.md). We cannot verify identities without a server, so this is a convenience for syncing, not an access-control system.
+- **Optional Google sign-in** syncs your progress between devices through a hidden file in **your own Google Drive** (no server of ours). It only appears once the site owner enables it: see [`docs/GOOGLE_SIGNIN.md`](docs/GOOGLE_SIGNIN.md). The iPhone app can use iCloud instead, in builds that include it: see [`docs/IOS_APP.md`](docs/IOS_APP.md). We cannot verify identities without a server, so this is a convenience for syncing, not an access-control system.
 
 ### Download policy (own games)
 
@@ -112,7 +112,7 @@ En Ajustes elegís cómo se decide y se puntúa la mejor jugada: potencia del mo
 ### Perfiles, progreso y sincronización
 
 - Los **perfiles locales** (hasta 4 por dispositivo) guardan el progreso: precisión, niveles, rachas, logros y el cuaderno. No hace falta cuenta. El progreso se puede exportar e importar como archivo.
-- El **inicio de sesión con Google** (opcional) sincroniza tu progreso entre dispositivos mediante un archivo oculto en **tu propio Google Drive** (sin servidor nuestro). Solo aparece cuando el dueño del sitio lo habilita: ver [`docs/GOOGLE_SIGNIN.md`](docs/GOOGLE_SIGNIN.md). Sin servidor no podemos verificar identidades: es una comodidad para sincronizar, no un control de acceso.
+- El **inicio de sesión con Google** (opcional) sincroniza tu progreso entre dispositivos mediante un archivo oculto en **tu propio Google Drive** (sin servidor nuestro). Solo aparece cuando el dueño del sitio lo habilita: ver [`docs/GOOGLE_SIGNIN.md`](docs/GOOGLE_SIGNIN.md). La app de iPhone puede usar iCloud en su lugar, en las versiones que lo incluyen: ver [`docs/IOS_APP.md`](docs/IOS_APP.md). Sin servidor no podemos verificar identidades: es una comodidad para sincronizar, no un control de acceso.
 
 ### Política de descarga (tus partidas)
 

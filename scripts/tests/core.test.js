@@ -1119,7 +1119,7 @@ test("duel: two players are scored against the same reference in one pass, one r
   assert.strictEqual(record.maxPoints, 40, "both players count");
   assert.strictEqual(record.roundIds.length, 4);
   assert.ok(state(t, 'document.getElementById("session-summary-result").classList.contains("hidden")') === false);
-  assert.ok(state(t, 'document.getElementById("result-overlay-points").textContent').includes("Winner: Ana"), "the winner logic works on the 0..10 scale");
+  assert.ok(state(t, 'document.getElementById("result-overlay-points").textContent').includes("Ana wins"), "the winner logic works on the 0..10 scale");
   assert.strictEqual(Ludus.Profile.sessions().length, 1, "recorded for the linked profile");
   assert.strictEqual(Ludus.Profile.sessions()[0].duel.me, 0);
   assertClean(t);
@@ -1716,7 +1716,7 @@ test("own games: the pipeline joins the same lifecycle (session, events, records
 // "true" and a "not interactive" label although the board was already playable. The fake
 // DOM has no selectors, so the test watches what renderBoard() sees when it draws: that
 // is what the attribute and the label are derived from.
-test("result analysis: the explore board is drawn as playable, also after a reset", async () => {
+test("result analysis: the explore board is drawn as playable; going back to the position offers it again", async () => {
   const t = makeEnv();
   const { Ludus } = t;
   await Ludus.game.startSession({ kind: "classic", title: "Explore", positions: [position(t, 0), position(t, 1)] });
@@ -1739,11 +1739,17 @@ test("result analysis: the explore board is drawn as playable, also after a rese
   assert.ok(drawn.every((entry) => entry.accepts === true && entry.phase === "result_analysis"), `drawn as playable: ${JSON.stringify(drawn)}`);
 
   click(t, "d2", "d4");
+  const hidden = (id) => t.dom.document.getElementById(id).classList.contains("hidden");
+  assert.deepStrictEqual([hidden("result-analysis-btn"), hidden("result-analysis-reset-btn")], [true, false]);
   t.env.run("__drawn.length = 0; resetResultAnalysisBoard()");
-  assert.strictEqual(state(t, "STATE.ui.phase"), "result_analysis", "a reset stays in analysis");
+  assert.strictEqual(state(t, "STATE.ui.phase"), "result", "going back to the position ends the exploration");
   drawn = state(t, "__drawn");
   assert.ok(drawn.length >= 1, "a reset draws the board again");
-  assert.ok(drawn.every((entry) => entry.accepts === true), `the reset board is drawn as playable: ${JSON.stringify(drawn)}`);
+  assert.ok(drawn.every((entry) => entry.accepts === false), `the result does not take moves: ${JSON.stringify(drawn)}`);
+  assert.deepStrictEqual([hidden("result-analysis-btn"), hidden("result-analysis-reset-btn")], [false, true], "Explore board is back");
+  assert.strictEqual(t.dom.document.getElementById("result-analysis-btn").disabled, false);
+  t.env.run("enterResultAnalysisMode()");
+  assert.strictEqual(state(t, "boardInputAcceptsMoves()"), true, "and the board can be explored again");
   assertClean(t);
 });
 
@@ -1882,6 +1888,7 @@ test("PC-1/CNT-029..034: one wording for the strings of app.js (win chance, poin
     // Spanish: voseo, no English left over, one ellipsis character, no "(s)", "solo" without the accent, "7 %" without the space.
     assert.ok(!/\b(elige|prueba|tú|tienes|puedes|quieres|toca|vuelve|ingresa|selecciona|usted)\b/i.test(es), `es ${key}: tuteo in "${es}"`);
     assert.ok(!/\(s\)|\.\.\.|sólo|fallback|\bonline\b| %/i.test(es), `es ${key}: "${es}"`);
+    assert.ok(!/[“”]/.test(es), `es ${key}: Spanish quotes are «»: "${es}"`);
     assert.ok(!/\b(Omitir|Omití|Comenzar)\b/.test(es), `es ${key}: "Saltear" and "Empezar" are the words of the rest of the app: "${es}"`);
     assert.ok(!/\b1 (posiciones|partidas|días|aciertos|segundos|minutos)\b/.test(es), `es ${key}: plural of one in "${es}"`);
     assert.ok(!/\bPrecisi[oó]n\b \(0/.test(es), `es ${key}: the 0-10 score of a position is "puntos", accuracy is the percentage: "${es}"`);
@@ -1989,10 +1996,10 @@ test("PC-1: a plural may carry its number; the clock says '1 second', not '1 sec
   // The real thing: the page comes back with one second left.
   await t.Ludus.game.startSession({ kind: "classic", title: "Lock", positions: [position(t, 0), position(t, 1)], options: { clock: { mode: "timed", seconds: 60 } } });
   t.dom.document.visibilityState = "hidden";
-  env.run("onPageVisibilityChange()");
+  env.run("syncRoundClockPause()");
   env.run("STATE.timer.remainingAtPause = 1000");
   t.dom.document.visibilityState = "visible";
-  env.run("onPageVisibilityChange()");
+  env.run("syncRoundClockPause()");
   await delay(60);
   assert.strictEqual(state(t, 'document.getElementById("play-announce").textContent'), "The clock is running again: 1 second left.");
   await t.Ludus.game.abort();
@@ -2036,13 +2043,13 @@ test("UX-003: the clock sleeps while the page is hidden and goes on from the sam
   const remainingBefore = state(t, "STATE.timer.deadlineMs - Date.now()");
   // The phone is locked: the page is hidden, the clock pauses (no tick pending), nothing times out.
   dom.document.visibilityState = "hidden";
-  env.run("onPageVisibilityChange()");
+  env.run("syncRoundClockPause()");
   assert.strictEqual(state(t, "STATE.timer.paused"), true);
   assert.strictEqual(state(t, "STATE.timer.intervalId === null"), true, "no tick while hidden");
   // ...for 100 seconds (longer than the round): the time is not spent.
   env.run("STATE.timer.roundHiddenAt = Date.now() - 100000");
   dom.document.visibilityState = "visible";
-  env.run("onPageVisibilityChange()");
+  env.run("syncRoundClockPause()");
   assert.strictEqual(state(t, "STATE.timer.paused"), false);
   const remainingAfter = state(t, "STATE.timer.deadlineMs - Date.now()");
   assert.ok(Math.abs(remainingAfter - remainingBefore) < 1500, `the clock goes on from where it was (${remainingBefore} -> ${remainingAfter})`);
@@ -2643,6 +2650,17 @@ test("UX-021: a rematch draws fresh positions; 'same positions' is an explicit c
   assertClean(t);
 });
 
+test("the 'engine not ready yet' notice leaves the panel as soon as the engine is ready", async () => {
+  const t = makeEnv({ engine: null });
+  const { env, Ludus } = t;
+  Ludus.Engine.supported = () => true;
+  Ludus.Engine.create = () => ({ ready: async () => true, terminate() {} });
+  env.run("downloadEngineFiles = async () => true");
+  env.run(`coachThinkingEl.querySelector = (selector) => (selector === ".co-think-backup" ? { remove() { globalThis.__noticeGone = true; } } : null)`);
+  assert.strictEqual(await env.context.setupStockfish(), true);
+  assert.strictEqual(env.run("globalThis.__noticeGone"), true);
+});
+
 test("PERF-014: a browser that cannot run the engine's WebAssembly is told so and never downloads the file", async () => {
   const t = makeEnv({ engine: null });
   const { env, Ludus, events } = t;
@@ -2969,6 +2987,7 @@ test("RC-5: the static text of index.html is the current Spanish text of its dat
       if (written && clean(written[1]) !== current(match[3])) stale.push(`${attribute} ${match[3]}: "${clean(written[1])}" is now "${current(match[3])}"`);
     }
   }
+  assert.ok(html.includes(`<meta name="description" content="${current("meta.description")}"`), "the page's description is the Spanish text app.js sets");
   assert.ok(checked > 60, `the markup was scanned (${checked} strings)`);
   assert.deepStrictEqual(stale, [], `static text that app.js rewrites at boot must already say the same: ${stale.join(" | ")}`);
   // The words the first-paint shows for the two buttons the person presses most.
@@ -2989,7 +3008,7 @@ test("RC-4: the consent dialog says everything the landing's privacy card says i
     // What the profile keeps of a round of the person's own games (the landing: "your username, your opponents' and the link to each game").
     assert.ok(language === "en"
       ? /players' names/.test(body) && /link to each game/.test(body) && /Profiles and data/.test(body)
-      : /nombres de los jugadores/.test(body) && /enlace de cada partida/.test(body) && /Perfiles y datos/.test(body), `the profile's part is named: ${body}`);
+      : /nombres de quienes jugaron/.test(body) && /enlace de cada partida/.test(body) && /Perfiles y datos/.test(body), `the profile's part is named: ${body}`);
     assert.ok(body.trim().endsWith(language === "en" ? "Continue?" : "¿Continuar?"), "the question stays last");
   }
 });
@@ -3020,10 +3039,120 @@ test("RC-7: the evaluation overlay never promises a number of seconds the search
       assert.ok(!/\bmax\b/i.test(entry.meta) && !/\bm[aá]x\b/i.test(entry.meta), "no 'max' in the copy");
     });
     assert.ok(labels.length >= 1);
-    labels.forEach((label) => assert.ok(/^\d+% · \d+\.\d s$/.test(label), `${language}: the progress line shows the percentage and what has passed, no total: "${label}"`));
+    labels.forEach((label) => assert.ok((language === "es" ? /^\d+% · \d+,\d s$/ : /^\d+% · \d+\.\d s$/).test(label), `${language}: the progress line shows the percentage and what has passed, no total: "${label}"`));
     await Ludus.game.abort();
     assertClean(t);
   }
+});
+
+test("the round clock sleeps while the leave question is open, also when the page is hidden meanwhile", async () => {
+  const t = makeEnv();
+  const { env, dom, Ludus, events } = t;
+  const paused = () => state(t, "STATE.timer.paused");
+  const cancel = () => dom.document.getElementById("consent-overlay-cancel").dispatch("click");
+  await Ludus.game.startSession({ kind: "classic", title: "Ask", positions: [position(t, 0), position(t, 1)], options: { clock: { mode: "timed", seconds: 60 } } });
+  const before = state(t, "clockRemainingMs()");
+  let answer = env.run("confirmRestartToSetup()");
+  assert.strictEqual(paused(), true);
+  assert.strictEqual(state(t, "STATE.timer.intervalId === null"), true, "no tick behind the question");
+  // The page goes away and comes back: the question is still there, so the clock still sleeps.
+  dom.document.visibilityState = "hidden";
+  env.run("syncRoundClockPause()");
+  dom.document.visibilityState = "visible";
+  env.run("syncRoundClockPause()");
+  assert.strictEqual(paused(), true);
+  cancel();
+  assert.strictEqual(await answer, false);
+  assert.strictEqual(paused(), false);
+  assert.ok(Math.abs(state(t, "clockRemainingMs()") - before) < 1000, "the same second");
+  // Answered with the page hidden (a pointer left on the button): it waits for the page.
+  answer = env.run("confirmRestartToSetup()");
+  dom.document.visibilityState = "hidden";
+  env.run("syncRoundClockPause()");
+  cancel();
+  await answer;
+  assert.strictEqual(paused(), true);
+  dom.document.visibilityState = "visible";
+  env.run("syncRoundClockPause()");
+  assert.strictEqual(paused(), false);
+  // Leaving: the next session starts with a clock that runs.
+  answer = env.run("leaveSession()");
+  dom.document.getElementById("consent-overlay-accept").dispatch("click");
+  assert.strictEqual(await answer, true);
+  assert.strictEqual(events.rounds.length, 0);
+  await Ludus.game.startSession({ kind: "classic", title: "Next", positions: [position(t, 0)], options: { clock: { mode: "timed", seconds: 60 } } });
+  assert.deepStrictEqual([state(t, "STATE.timer.running"), paused(), state(t, "STATE.timer.intervalId !== null")], [true, false, true]);
+  await Ludus.game.abort();
+  assertClean(t);
+});
+
+test("live regions: a duel does not open with 'time is up', a real one says it, and nothing said outlives its position", async () => {
+  const t = makeEnv();
+  const { env, dom, Ludus } = t;
+  const said = (id) => dom.document.getElementById(id).textContent;
+  const names = { mode: "duel", names: ["Ana", "Beto"] };
+  const clock = { clock: { mode: "timed", seconds: 60 } };
+  await Ludus.game.startSession({ kind: "classic", title: "Duel", ...names, positions: [position(t, 0), position(t, 1)], options: clock });
+  env.run("refreshLocalizedUi()");
+  assert.strictEqual(said("solo-clock-announce"), "", "nobody's clock has run");
+  await Ludus.game.abort();
+
+  await Ludus.game.startSession({ kind: "classic", title: "Solo", positions: [position(t, 0), position(t, 1)], options: clock });
+  env.run("STATE.timer.deadlineMs = Date.now() - 5; onClockTick()");
+  assert.strictEqual(said("solo-clock-announce"), "Time is up.");
+  await waitForResult(t);
+  await env.context.nextPosition();
+  assert.ok(!/up/.test(said("solo-clock-announce")), "cleared with the next position");
+
+  env.run('announceHint("old hint")');
+  await delay(50);
+  assert.strictEqual(said("hint-announce"), "old hint");
+  click(t, "e7", "e5");
+  await waitForResult(t);
+  await delay(50);
+  assert.strictEqual(said("hint-announce"), "");
+  assert.strictEqual(said("play-announce"), "", "'Evaluating your move' is over");
+  env.run('announcePlay("late")');
+  await env.context.nextPosition();
+  assert.strictEqual(state(t, "STATE.resultView.context.kind"), "session_summary");
+  await delay(50);
+  assert.strictEqual(said("play-announce"), "", "a sentence on its way does not reach the next screen");
+  await Ludus.game.abort();
+  assertClean(t);
+});
+
+test("the mover's name: spelled as in the title, and nobody's in a game of one's own, also from the notebook", async () => {
+  const t = makeEnv({ languages: ["es"] });
+  const { env, Ludus } = t;
+  const drawn = [];
+  Ludus.Coach = {
+    localizedMeta: (meta) => ({ ...meta, players: String(meta.players).replace("Kasparov", "Kaspárov") }),
+    positionModel: () => ({ moverName: "Participante" }),
+    renderThinking: (el, model) => drawn.push(model.moverName),
+  };
+  const master = position(t, 0, { meta: { players: "Garry Kasparov vs Anatoly Karpov", sideToMove: "w" } });
+  assert.strictEqual(env.context.positionMoverName(master), "Kaspárov");
+  const meta = { players: "Participante vs Rival", sideToMove: "w" };
+  const own = Ludus.Profile.notebook.add({ fen: t.fens[0], source: "own", meta });
+  const classic = Ludus.Profile.notebook.add({ fen: t.fens[1], source: "classic", meta });
+  assert.ok(own && classic);
+  await Ludus.game.startSession({ kind: "review", title: "Repaso", positions: [
+    position(t, 0, { source: "notebook", cardId: own.id, meta }),
+    position(t, 1, { source: "notebook", cardId: classic.id, meta }),
+  ] });
+  assert.strictEqual(drawn[drawn.length - 1], "");
+  env.run("STATE.index = 1; renderThinkingPanel()");
+  assert.strictEqual(drawn[drawn.length - 1], "Participante", "a classic card keeps its name");
+  await Ludus.game.abort();
+});
+
+test("what a session earned is null only without a profile", async () => {
+  const t = makeEnv();
+  await t.Ludus.game.startSession({ kind: "classic", title: "Zero", positions: [position(t, 0)] });
+  assert.strictEqual(state(t, "sessionRewardsView().xp"), 0);
+  t.env.run("STATE.session.profileIds = [null, null]");
+  assert.strictEqual(state(t, "sessionRewardsView()"), null);
+  await t.Ludus.game.abort();
 });
 
 // ---------- run ----------

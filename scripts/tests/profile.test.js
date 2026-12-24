@@ -373,13 +373,13 @@ const CTRL = String.fromCharCode(0, 7, 27);
 {
   // PC-1 wording of the profile texts: the percentage is a percentage, "points" stays the 0-10 score of a position.
   const entry = (lang, id) => Profile.achievements.catalog(lang).find((item) => item.id === id);
-  ok(/above 80% accuracy/.test(entry("en", "hot_streak").description));
-  ok(/más de 80% de precisión/.test(entry("es", "hot_streak").description));
+  ok(/80% accuracy or more/.test(entry("en", "hot_streak").description));
+  ok(/80% o más de precisión/.test(entry("es", "hot_streak").description));
   ok(/90% accuracy or more/.test(entry("en", "sharp_eye").description));
   ok(/90% o más de precisión/.test(entry("es", "sharp_eye").description));
   ok(/percentage points/.test(entry("en", "improver").description) && /puntos porcentuales/.test(entry("es", "improver").description), "a gain in accuracy is in percentage points, not 'points'");
-  eq(entry("en", "notebook_10").name, "Notebook up to date", "the English name says what the Spanish one says");
-  eq(entry("es", "notebook_10").name, "Cuaderno al día");
+  eq(entry("en", "notebook_10").name, "Ten mistakes overcome", "the name says what is counted, not that nothing is due");
+  eq(entry("es", "notebook_10").name, "Diez errores superados");
   // No British spelling, no contraction, no tuteo in any text this module registers.
   const bundle = { es: {}, en: {} };
   Profile.registerText({ register(b) { Object.assign(bundle.es, b.es); Object.assign(bundle.en, b.en); } });

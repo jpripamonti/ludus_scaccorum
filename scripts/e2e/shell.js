@@ -536,22 +536,20 @@ async function checkReflow(browser) {
 
 async function checkTabs(browser) {
   console.log("tab bar labels");
-  for (const [w, scale, expected] of [[390, 1, "labels"], [390, 1.15, "labels"], [390, 1.3, "icons"], [320, 1, "labels"], [430, 1.3, "labels"]]) {
+  for (const [w, scale] of [[390, 1], [390, 1.15], [390, 1.3], [360, 1.3], [320, 1], [320, 1.3], [430, 1.3]]) {
     const { context, page } = await newPage(browser, { w, h: 800, touch: true });
     await boot(page, "#/home");
     await page.evaluate((s) => Ludus.Settings.set("a11y.textScale", s), scale);
     await page.waitForTimeout(450);
     const state = await page.evaluate(() => {
       const labels = [...document.querySelectorAll(".sh-tab .sh-nav-label")];
-      const hidden = labels.every((label) => getComputedStyle(label).position === "absolute");
-      const clipped = labels.some((label) => getComputedStyle(label).position !== "absolute" && label.scrollWidth > label.clientWidth + 1);
-      return { hidden, clipped };
+      return { shown: labels.every((label) => label.getBoundingClientRect().width > 10), clipped: labels.some((label) => label.scrollWidth > label.clientWidth + 1) };
     });
     assert.strictEqual(state.clipped, false, `${w}px at ${scale}x: no label is cut ("Cuader...")`);
-    assert.strictEqual(state.hidden, expected === "icons", `${w}px at ${scale}x: ${expected}`);
+    assert.strictEqual(state.shown, true, `${w}px at ${scale}x: the labels are on screen`);
     await context.close();
   }
-  step("tab labels are never cut: labels where they fit, icons only (named) where they cannot");
+  step("tab labels are always shown and never cut, on any phone width and text size");
 }
 
 async function checkStorageBanner(browser) {

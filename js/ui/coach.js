@@ -128,13 +128,14 @@
       "coach.masterMove": "Jugó {name}",
       "coach.gameMove": "Tu partida",
       "coach.section.compare": "Tu jugada contra la mejor",
+      "coach.section.compareDuel": "Las jugadas contra la mejor",
       "coach.section.why": "Por qué",
       "coach.section.lines": "Líneas del motor",
       "coach.section.concepts": "Para repasar",
       "coach.section.progress": "Tu progreso",
       "coach.section.fact": "¿Sabías que…?",
       "coach.section.note": "Nota del maestro",
-      "coach.section.duel": "Los dos jugadores",
+      "coach.section.duel": "Participantes",
       "coach.section.opening": "La apertura",
       "coach.opening.book": "Por libro, acá se juega:",
       "coach.opening.bookEnd": "Acá terminan las líneas con nombre del libro.",
@@ -158,7 +159,7 @@
       "coach.help.toggle": "¿Cómo leer estos números?",
       "coach.help.winChance": "Chances de ganar: cuánta chance tiene de ganar quien mueve, según el motor. Es una estimación, no una probabilidad real.",
       "coach.help.eval": "El número con signo (como +0,35) es la ventaja en peones de quien mueve: positivo te favorece, negativo favorece al rival. M3 significa mate en 3.",
-      "coach.help.engine": "Stockfish es el programa de ajedrez que juzga las jugadas. La profundidad es cuántas jugadas por delante calculó: más profundidad, más confianza.",
+      "coach.help.engine": "Stockfish es el programa de ajedrez que juzga las jugadas. La profundidad es cuántas jugadas hacia adelante calculó, contando las tuyas y las del rival: más profundidad, más confianza.",
       "coach.theme.title": "Tema de la posición",
       "coach.gauge.label": "puntos",
       "coach.gauge.aria": "{value} de {max} puntos",
@@ -244,17 +245,17 @@
       "coach.sum.winnerTag": "Ganó el duelo",
       "coach.duel.noMove": "Sin jugada",
       "coach.think.goal": "Encontrá la mejor jugada.",
-      "coach.think.scoring": "Cuanto más cerca esté de la del motor, más puntos.",
+      "coach.think.scoring": "Cuanto más cerca esté tu jugada de la del motor, más puntos.",
       "coach.think.players": "{a} contra {b}",
       "coach.think.eyebrow.classic": "Partida clásica",
       "coach.think.eyebrow.own": "Tu partida",
       "coach.think.eyebrow.review": "Repaso de errores",
-      "coach.think.eyebrow.daily": "Desafío del día",
+      "coach.think.eyebrow.daily": "Desafío diario",
       "coach.think.master": "Te ponés en el lugar de {name}.",
       "coach.think.move": "Jugada {n}",
       "coach.think.hints": "Pistas: la pieza (-{p1}%), la casilla (-{p2}%) o la jugada entera (0 puntos).",
       "coach.think.duelTurn": "Turno de {name}",
-      "coach.think.duelRule": "Los dos juegan la misma posición y sus jugadas se comparan al final de la ronda.",
+      "coach.think.duelRule": "Cada participante juega la misma posición y las jugadas se comparan al final de la ronda.",
       "coach.think.backup": "El motor fuerte todavía no está listo: por ahora evalúa el de respaldo, que analiza menos a fondo.",
       "coach.link.lichess": "Ver la partida en Lichess",
       "coach.link.chesscom": "Ver la partida en Chess.com",
@@ -317,6 +318,7 @@
       "coach.masterMove": "{name} played",
       "coach.gameMove": "Your game",
       "coach.section.compare": "Your move vs the best move",
+      "coach.section.compareDuel": "The moves vs the best move",
       "coach.section.why": "Why",
       "coach.section.lines": "Engine lines",
       "coach.section.concepts": "Worth a review",
@@ -347,7 +349,7 @@
       "coach.help.toggle": "How to read these numbers",
       "coach.help.winChance": "Win chance: how likely the side to move is to win, according to the engine. It is an estimate, not a real probability.",
       "coach.help.eval": "The signed number (like +0.35) is the advantage in pawns for the side to move: positive favors you, negative favors your opponent. M3 means mate in 3.",
-      "coach.help.engine": "Stockfish is the chess program that judges the moves. Depth is how many moves ahead it looked: the deeper, the more reliable.",
+      "coach.help.engine": "Stockfish is the chess program that judges the moves. Depth is how many moves ahead it looked, counting yours and your opponent's: the deeper, the more reliable.",
       "coach.theme.title": "Theme of the position",
       "coach.gauge.label": "points",
       "coach.gauge.aria": "{value} out of {max} points",
@@ -433,7 +435,7 @@
       "coach.sum.winnerTag": "Duel winner",
       "coach.duel.noMove": "No move",
       "coach.think.goal": "Find the best move.",
-      "coach.think.scoring": "The closer it is to the engine's choice, the more points you earn.",
+      "coach.think.scoring": "The closer your move is to the engine's choice, the more points you earn.",
       "coach.think.players": "{a} vs {b}",
       "coach.think.eyebrow.classic": "Classic game",
       "coach.think.eyebrow.own": "Your game",
@@ -809,7 +811,7 @@
       side,
       kind: kindInfo,
       note: String(note || ""),
-      moverName: kind === "own" ? "" : moverSurname(rawMeta.players, side),
+      moverName: kind === "own" || position.source === "own" ? "" : moverSurname(meta.players, side),
       link,
       lang,
     };
@@ -854,10 +856,15 @@
 
   // ---------- Rewards (what Profile.recordRound answered) ----------
 
+  // Counted in calendar days of the local time zone (a card is due at midnight), like the notebook screen.
   function whenText(dueTs, now, lang) {
     if (!Number.isFinite(dueTs)) return t("coach.card.when.today", {}, lang);
-    const days = Math.round((dueTs - now) / 86400000);
-    if (dueTs - now <= 3600000) return t("coach.card.when.now", {}, lang);
+    if (dueTs <= now) return t("coach.card.when.now", {}, lang);
+    const dayOf = (ts) => {
+      const d = new Date(ts);
+      return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+    };
+    const days = Math.round((dayOf(dueTs) - dayOf(now)) / 86400000);
     if (days <= 0) return t("coach.card.when.today", {}, lang);
     if (days === 1) return t("coach.card.when.tomorrow", {}, lang);
     return t("coach.card.when.days", { n: days }, lang);
@@ -1193,7 +1200,7 @@
     // The backup-engine notice is the first row of the panel: on a phone the rest of the card is below the fold,
     // and what it says (the score will be an estimate) matters before the first move.
     if (opts.backupEngine) {
-      el.appendChild(h("p", { class: "co-note co-note-warn", role: "note" }, icon("alert", 16), h("span", null, t("coach.think.backup", {}, lang))));
+      el.appendChild(h("p", { class: "co-note co-note-warn co-think-backup", role: "note" }, icon("alert", 16), h("span", null, t("coach.think.backup", {}, lang))));
     }
 
     // What to do comes first: on a phone the sheet shows two or three lines.
@@ -1438,7 +1445,7 @@
     // Alone, the note of the master belongs to "Why" (insightsCard); a duel has no such card.
     if (options.duel) foot.push(noteQuote(context, lang));
     return card([
-      eyebrow(t("coach.section.compare", {}, lang), "target"),
+      eyebrow(t(options.duel ? "coach.section.compareDuel" : "coach.section.compare", {}, lang), "target"),
       h("p", { class: "co-caption" }, t("coach.winChance", {}, lang)),
       h("ul", { class: "co-cmp" }, items),
       foot,
@@ -1595,6 +1602,7 @@
     const lines = engineLines(context);
     if (!lines.length) return null;
     const api = options || {};
+    const duel = Array.isArray(context.answers) && context.answers.length > 1;
     const engine = context.engine || {};
     const engineName = t(engine.source === "local" ? "coach.lines.engine.local" : "coach.lines.engine.stockfish", {}, lang);
     const caption = engine.depth ? t("coach.lines.caption", { engine: engineName, depth: engine.depth }, lang) : engineName;
@@ -1637,7 +1645,8 @@
       const evalText = Number.isFinite(line.score) ? formatEval(line.score, lang) : line.evalText || "";
       const marks = [];
       if (line.isBest) marks.push(pill(t("coach.lines.best", {}, lang), "best"));
-      if (line.isUser) marks.push(pill(t("coach.lines.you", {}, lang), "user"));
+      if (duel) context.answers.filter((answer) => answer && answer.uci && answer.uci === line.uci).forEach((answer) => marks.push(pill(answer.name, "user")));
+      else if (line.isUser) marks.push(pill(t("coach.lines.you", {}, lang), "user"));
       if (line.isMaster) marks.push(pill(context.masterName || t("coach.lines.master", {}, lang), "master"));
       const pvText = tokens.slice(0, 6).map((tok) => (tok.number ? `${tok.number} ${showSan(tok.san, lang)}` : showSan(tok.san, lang))).join(" ");
       const button = h("button", {
@@ -1912,6 +1921,8 @@
           h("div", null, h("p", { class: "co-achievement-title" }, h("strong", null, entry.name)), entry.description ? h("p", { class: "co-caption" }, entry.description) : null)));
       });
     }
+    // Nothing earned: the invitation is for somebody without a profile (rewards is null then).
+    if (!any && rewards) return null;
     if (!any) parts.push(h("p", { class: "co-empty" }, t("coach.sum.noRewards", {}, lang)));
     return h("section", { class: "co-sum-rewards" }, parts);
   }
@@ -2025,7 +2036,8 @@
     // positions, then the mix of moves and what was earned. A wide screen puts the last two beside the big board (css/coach.css).
     // A duel is not recorded as progress of one person: no experience, no merged mix, no single position.
     const main = duel ? null : h("div", { class: "co-sum-col co-sum-main" }, [leadCard(summary, lang, opts), notebookLine(summary.rewards, lang)].filter(Boolean));
-    const aside = duel ? null : h("div", { class: "co-sum-col co-sum-aside" }, [breakdownCard(summary, lang), summaryRewards(summary, lang)].filter(Boolean));
+    const asideParts = duel ? [] : [breakdownCard(summary, lang), summaryRewards(summary, lang)].filter(Boolean);
+    const aside = asideParts.length ? h("div", { class: "co-sum-col co-sum-aside" }, asideParts) : null;
     // One position alone is already the big board of a solo summary.
     const grid = summary.rounds.length > (duel ? 0 : 1)
       ? h("section", { class: "co-sum-positions", "aria-label": t("coach.sum.list", {}, lang) },
@@ -2173,6 +2185,7 @@
     winBars,
     safeGameUrl,
     positionModel,
+    localizedMeta,
     dotsModel,
     rewardModel,
     summaryModel,

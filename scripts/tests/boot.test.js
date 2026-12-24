@@ -265,7 +265,7 @@ function run(options = {}) {
   assert.ok(/navegador/.test(es) && /no tiene servidor/.test(es) && /no recibe/.test(es), es);
   assert.ok(/browser/.test(en) && /no server/.test(en) && /never receives/.test(en), en);
   assert.ok(home.includes('newTabLink("privacy.html", t("ld.private.link"))'));
-  assert.ok(/nombres de usuario de los jugadores y el enlace a cada partida/.test(privacy) && /players' usernames and a link to each game/.test(privacy));
+  assert.ok(/nombres de usuario de quienes jugaron y el enlace a cada partida/.test(privacy) && /players' usernames and a link to each game/.test(privacy));
   // README and the Google notes say it too, in both languages.
   const readme = fs.readFileSync(path.join(repoRoot, "README.md"), "utf8");
   const google = fs.readFileSync(path.join(repoRoot, "docs", "GOOGLE_SIGNIN.md"), "utf8");

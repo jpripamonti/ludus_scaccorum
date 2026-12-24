@@ -14,6 +14,15 @@ Stockfish under GPL-3.0-or-later, like the website.
    `xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination "id=<udid>" -derivedDataPath <dir> -allowProvisioningUpdates DEVELOPMENT_TEAM=<team id> build`,
    then `xcrun devicectl device install app --device <udid> <dir>/Build/Products/Release-iphoneos/App.app`.
 
+### Turning iCloud on
+
+Off by default, so a signed build never asks Apple for anything new. The owner has to approve it first: the first signed build
+with it on registers the container `iCloud.io.github.jpripamonti.ludusscaccorum` in the Apple account, and a container can
+never be deleted or renamed. After that approval, add `LUDUS_ICLOUD=YES` to the command of step 3, or write that line in
+`ios/local.xcconfig` for Debug builds from Xcode. Release builds, Archive included, do not read that file: give the setting
+in the `xcodebuild archive` command, or the published app comes out without iCloud. The setting picks `ios/App/App/App.entitlements` and tells the page the choice
+exists; without it "Where your progress is kept" does not mention iCloud. It needs a paid Apple Developer membership.
+
 There is no npm dependency: Xcode fetches Capacitor through Swift Package Manager. Its version is pinned in
 `ios/App/CapApp-SPM/Package.swift` (8.7.2: on 2026-12-24 version 9 had no Swift package yet).
 
@@ -21,7 +30,8 @@ There is no npm dependency: Xcode fetches Capacitor through Swift Package Manage
 
 | Topic | In the app |
 |---|---|
-| Google sign-in | Off: Google refuses it inside a web view. `ios/native.js` empties the client id. |
+| iCloud | `ICloudFile.swift` keeps one file, `ludus-progress-v1.json`, in the app's own container. It only reads, writes and reports changes and conflicts; the merge is `js/auth.js`, the same as for Google Drive. Only in builds with `LUDUS_ICLOUD=YES`. |
+| Google sign-in | Google refuses it inside a web view, so `GoogleSignIn.swift` opens the system's sign-in sheet and keeps the session in the Keychain. Shown only when `googleIosClientId` in `config.js` is filled in (`docs/GOOGLE_SIGNIN.md`, step 7). |
 | Progress | Every localStorage key is also copied to `Application Support/progress-backup.json`, and restored before the page starts if web storage was cleared. Web storage wins while it still has `ludus.native.v1`. |
 | Download of the progress file | Goes through the system share sheet. |
 | Vibration | `navigator.vibrate` is provided on top of the iPhone's haptics. |

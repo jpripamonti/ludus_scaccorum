@@ -236,6 +236,7 @@ const googleContext = (google, extra = {}) => Object.assign({
 const gis = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__gis)));
 const setGis = (page, patch) => page.evaluate((values) => Object.assign(window.__gis, values), patch);
 const syncCard = (page) => page.locator("[data-card=\"sync\"]");
+const pickCloud = (page, value) => page.locator(`[data-where="${value}"]`).check();
 const syncStatus = (page) => syncCard(page).locator(".account-sync-status").getAttribute("data-status");
 const waitStatus = (page, status, timeout = 15000) => page.waitForFunction((wanted) => {
   const el = document.querySelector("[data-card=\"sync\"] .account-sync-status");
@@ -446,18 +447,18 @@ async function nogoogleFlow(browser) {
   const { page } = ctx;
   const requests = [];
   page.on("request", (request) => { if (/google/.test(request.url())) requests.push(request.url()); });
-  const off = page.locator("[data-card=\"sync-off\"]");
+  const off = page.locator("[data-card=\"sync\"]");
   assert.ok(await off.isVisible());
-  assert.match(await text(off), /Sync with Google is not available in this version\. Meanwhile, downloading your progress and loading it on the other device/);
+  assert.match(await text(off), /Only on this device[\s\S]*download a file here and load it there/);
   // The site owner's pointer is for localhost / 127.0.0.1 / ?debug only (QA UX-030): this run is served from 127.0.0.1.
   assert.match(await text(off), /docs\/GOOGLE_SIGNIN\.md/);
-  assert.strictEqual(await off.locator("button").count(), 0, "no dead button");
+  assert.strictEqual(await off.locator("input").count(), 0, "one option is not a choice");
   assert.strictEqual(await page.locator("[data-action=\"signin\"]").count(), 0);
   const link = off.locator("a");
   assert.strictEqual(await link.getAttribute("href"), "https://github.com/jpripamonti/ludus_scaccorum/blob/main/docs/GOOGLE_SIGNIN.md");
   assert.strictEqual(await link.getAttribute("target"), "_blank");
   assert.match(await link.getAttribute("rel"), /noopener/);
-  await page.hover("[data-card=\"sync-off\"]");
+  await page.hover("[data-card=\"sync\"]");
   assert.deepStrictEqual(requests, [], "nothing at all was requested from Google");
   await shot(page, "nogoogle", { fullPage: true });
   checkProblems("nogoogle", ctx.problems);
@@ -471,9 +472,10 @@ async function googleFlow(browser) {
   const ctx = await openAccount(browser, DESKTOP, googleContext(google, { lang: "en", tag: "google-a" }));
   const { page } = ctx;
   await page.locator("[data-card=\"sync\"]").waitFor();
-  assert.strictEqual(await page.locator("[data-card=\"sync-off\"]").count(), 0);
   assert.strictEqual(google.gsiLoads, 0, "the Google script is not loaded before anybody asks");
   assert.deepStrictEqual(google.requests, []);
+  assert.ok(await page.locator("[data-where=\"device\"]").isChecked(), "only on this device until the person chooses");
+  await pickCloud(page, "google");
   assert.match(await text(syncCard(page)), /Sign in with Google/);
   assert.match(await text(page.locator("[data-card=\"about\"]")), /What is stored, and where[\s\S]*In your Google Drive, if you turn on sync/);
   await shot(page, "google-signed-out");
@@ -494,7 +496,7 @@ async function googleFlow(browser) {
   assert.match(await text(card), /Choose which profile to save to your Drive/);
   assert.strictEqual(google.files.size, 0, "nothing was uploaded by signing in");
   assert.strictEqual(await card.locator("[data-action=\"sync\"]").count(), 0, "no 'Sync now' before the choice");
-  assert.strictEqual(await card.locator("input[type=\"radio\"]:checked").count(), 1, "one profile is preselected (the active one)");
+  assert.strictEqual(await card.locator("[data-link] input[type=\"radio\"]:checked").count(), 1, "one profile is preselected (the active one)");
   await card.locator("[data-remote=\"empty\"]").waitFor();
   assert.match(await text(card.locator("[data-remote]")), /no saved progress yet/, "an empty Drive is said; there is nothing to import");
   assert.strictEqual(await card.locator("[data-action=\"link-import\"]").count(), 0);
@@ -538,6 +540,7 @@ async function googleFlow(browser) {
   const B = ctxB.page;
   await seedRounds(B, 500, 2);
   assert.strictEqual(await positions(B), 2);
+  await pickCloud(B, "google");
   await B.locator("[data-action=\"signin\"]").click();
   await waitStatus(B, "signed_in");
   await B.locator("[data-link=\"required\"]").waitFor();
@@ -578,6 +581,7 @@ async function googleFlow(browser) {
   // an expired session asks to reconnect (silent refresh is refused)
   await setGis(page, { mode: "silent-fail", expiresIn: 30 });
   await card.locator("[data-action=\"signout\"]").click();
+  await pickCloud(page, "google");
   await card.locator("[data-action=\"signin\"]").waitFor();
   // A token that lives 30 s is already "stale" (the app refreshes a minute early): the first sync asks Google for a
   // silent refresh, Google refuses, and the person is asked to reconnect with one click.
@@ -611,13 +615,13 @@ async function googleFlow(browser) {
 
   // sign out, then sign in again and sign out with revoke
   await remembered.locator("[data-action=\"signout\"]").click();
-  await remembered.locator("[data-action=\"signin\"]").waitFor();
+  await page.waitForFunction(() => document.activeElement && document.activeElement.getAttribute("data-where") === "device"); // the focus is on what is in use now
   assert.strictEqual(await page.evaluate(() => localStorage.getItem("ludus.auth.v1")), null, "the remembered hint is gone");
-  assert.ok(await page.evaluate(() => document.activeElement && document.activeElement.getAttribute("data-action") === "signin"), "focus is on the sign-in button");
+  await pickCloud(page, "google");
   await page.locator("[data-action=\"signin\"]").click();
   await waitStatus(page, "signed_in");
   await syncCard(page).locator("[data-action=\"revoke\"]").click();
-  await syncCard(page).locator("[data-action=\"signin\"]").waitFor();
+  await page.waitForFunction(() => document.querySelector("[data-where=\"device\"]").checked);
   assert.strictEqual((await gis(page)).revoked.length, 1, "the access was revoked at Google");
   assert.match((await gis(page)).revoked[0], /^tok-\d+$/);
   assert.strictEqual(google.files.size, 1, "signing out never touches the Drive file");
@@ -631,6 +635,7 @@ async function googleErrorsFlow(browser) {
   const google = createGoogle();
   const ctx = await openAccount(browser, DESKTOP, googleContext(google, { lang: "en", tag: "google-errors" }));
   const { page } = ctx;
+  await pickCloud(page, "google");
   const attempt = async (mode) => {
     await setGis(page, { mode });
     await page.locator("[data-action=\"signin\"]").click();
@@ -769,6 +774,7 @@ async function keyboardFlow(browser) {
   const { page } = ctx;
   await seedRounds(page, 0, 3);
   await page.evaluate(() => { Ludus.Profile.create({ name: "Bruno" }); Ludus.router.show("account"); });
+  await pickCloud(page, "google");
   await page.locator("[data-action=\"signin\"]").click();
   await waitStatus(page, "signed_in");
   const stops = await common.focusProbe(page, 70, "#screen-account");
@@ -818,6 +824,7 @@ async function keyboardFlow(browser) {
 
 // Signing in uploads nothing (QA SEC-005): the person then picks the profile for the Drive. `beforeLink` (optional) runs on the choice screen.
 async function signInMock(page, google, beforeLink) {
+  await pickCloud(page, "google");
   await page.locator("[data-action=\"signin\"]").click();
   await waitStatus(page, "signed_in");
   await page.locator("[data-link=\"required\"]").waitFor();
@@ -885,6 +892,7 @@ async function layoutFlow(browser, axeMode) {
       google.fail = null;
       await setGis(g, { mode: "silent-fail", expiresIn: 30 });
       await g.locator("[data-action=\"signout\"]").click();
+      await pickCloud(g, "google");
       await g.locator("[data-action=\"signin\"]").click();
       await g.waitForSelector("[data-action=\"reconnect\"]", { timeout: 15000 });
       await inspect(gctx, "google-reconnect", "#screen-account", { axe: axeMode });

@@ -348,7 +348,7 @@
 .classics-card-body .progress { margin-top: var(--space-2); }
 .classics-card-count { display: inline-flex; align-items: center; gap: 6px; color: var(--color-text-muted); font-size: var(--text-sm); }
 .classics-card-count .ui-icon { color: var(--color-accent); }
-.classics-card-train { position: relative; z-index: 2; }
+.classics-card-train { position: relative; z-index: 2; min-height: var(--hit); }
 
 .classics-diff { display: inline-flex; align-items: center; gap: 7px; color: var(--color-text); font-size: var(--text-sm); font-weight: 650; }
 .classics-diff-dots { display: inline-flex; gap: 3px; }
@@ -689,6 +689,8 @@
   cursor: pointer;
   list-style: none;
 }
+.classics-moves-head:hover,
+.classics-sources > summary:hover { color: var(--color-accent); }
 .classics-moves-head::-webkit-details-marker,
 .classics-sources > summary::-webkit-details-marker { display: none; }
 .classics-sources > summary .ui-icon { color: var(--color-perfect); }
@@ -714,7 +716,9 @@
 @media (max-width: 719px) {
   .classics-detail-eyebrow,
   .classics-detail-players { display: none; }
-  .classics-replay { --card-pad: var(--space-3); }
+  .classics-replay { --card-pad: var(--space-3); gap: var(--space-2); }
+  /* A short name keeps the pill beside it; only a long one sends it to a second line (14px is the dot). */
+  .classics-player-name { flex-basis: auto; max-width: calc(100% - 14px - var(--space-2)); }
 }
 /* Portrait tablets: the board is as tall as the window allows, controls included. */
 @media (min-width: 720px) and (max-width: 899px) {

@@ -348,8 +348,8 @@
 
   // Only what the core itself needs (the router's fallback document title).
   i18n.register({
-    es: { "meta.title": "Black Pawn - Entrenamiento de Errores" },
-    en: { "meta.title": "Black Pawn - Mistake Training" },
+    es: { "meta.title": "Black Pawn - Entrenamiento de errores" },
+    en: { "meta.title": "Black Pawn - Mistake training" },
   });
 
   // ---------- Storage ----------
@@ -754,6 +754,19 @@
     let currentDepth = 0;
     let pendingSilent = null;
     let guardBusy = false;
+    // Dialogs and sheets open over the screen, bottom to top. Each one has an entry of its own (entry.overlay = how many are
+    // open on it), so Back closes the top one; syncOverlays() keeps the two in step.
+    const overlays = [];
+    let overlayPop = null;
+    // The screen a reload has to come back to ("#/progress"): the boot screen adopts its entry first, and the shell then goes to it.
+    let reloadedId = readReloadedId();
+
+    function readReloadedId() {
+      const api = historyApi();
+      const entry = api && entryOf(api.state);
+      const hash = String((root.location && root.location.hash) || "");
+      return entry && (hash === `#/${entry.id}` || hash.startsWith(`#/${entry.id}/`)) ? entry.id : null;
+    }
 
     function historyApi() {
       try {
@@ -785,14 +798,19 @@
       }
     }
 
+    function overlayCount(entry) {
+      return (entry && Number(entry.overlay)) || 0;
+    }
+
     // mode: "push" | "replace" (the address stays as it is: the shell updates the hash after the screen changes).
-    function writeEntry(mode, id, sub, depth, url) {
+    function writeEntry(mode, id, sub, depth, url, overlay) {
       const api = historyApi();
       if (!api) return false;
       seq += 1;
       const state = { ludus: { id, seq } };
       if (sub) state.ludus.sub = sub;
       if (depth) state.ludus.depth = depth;
+      if (overlay) state.ludus.overlay = overlay;
       try {
         if (mode === "push") {
           if (url) api.pushState(state, "", url);
@@ -896,9 +914,11 @@
         const api = historyApi();
         if (api) {
           // The page as it was opened (or a hash typed by hand) is adopted by the first screen; the screen a transient
-          // one is left for takes over its entry; any other change is a new entry.
+          // one is left for takes over its entry, and so does the one a dialog's link opens; any other change is a new entry.
           const mine = entryOf(api.state);
-          const mode = !mine || prevId === null || (prev && prev.transient) ? "replace" : "push";
+          const mode = !mine || prevId === null || (prev && prev.transient) || id === reloadedId || overlayCount(mine) ? "replace" : "push";
+          // Good for the boot screen and the one right after it: from then on every screen is a step of the person.
+          if (prevId !== null || id === reloadedId) reloadedId = null;
           writeEntry(mode, id, null, 0);
           currentSub = null;
           currentDepth = 0;
@@ -913,6 +933,7 @@
       callHook(target, "onShow", currentParams);
       if (changing) bus.emit("screen:changed", { id, prev: prevId });
       noteUrl();
+      if (overlays.length) scheduleOverlaySync();
       return true;
     }
 
@@ -949,7 +970,7 @@
       if (subKey(next).length > 200 || subKey(next) === subKey(currentSub)) return false;
       const mine = entryOf(api.state);
       const depth = next ? currentDepth + 1 : 0;
-      if (!writeEntry(mine ? "push" : "replace", currentId, next, depth)) return false;
+      if (!writeEntry(mine && !overlayCount(mine) ? "push" : "replace", currentId, next, depth)) return false;
       currentSub = next;
       currentDepth = depth;
       noteUrl();
@@ -962,7 +983,7 @@
       if (!api || !currentId) return false;
       const next = sub && typeof sub === "object" ? sub : null;
       if (subKey(next).length > 200) return false;
-      if (!writeEntry("replace", currentId, next, next ? Math.max(1, currentDepth) : 0)) return false;
+      if (!writeEntry("replace", currentId, next, next ? Math.max(1, currentDepth) : 0, undefined, overlayCount(entryOf(api.state)))) return false;
       currentSub = next;
       currentDepth = next ? Math.max(1, currentDepth) : 0;
       noteUrl();
@@ -977,6 +998,63 @@
         api.back();
       } catch (error) {
         return false;
+      }
+      return true;
+    }
+
+    // ----- Dialogs and sheets -----
+
+    // A dialog opened over the screen: Back calls close() (which returns false when the dialog must stay). Returns the function
+    // to call once it is closed, whatever closed it.
+    function openOverlay(close) {
+      const overlay = { close };
+      overlays.push(overlay);
+      syncOverlays();
+      return () => {
+        const index = overlays.indexOf(overlay);
+        if (index === -1) return;
+        overlays.splice(index, 1);
+        scheduleOverlaySync();
+      };
+    }
+
+    // Later, not now: a link inside a dialog closes it and then changes the screen, and that screen takes over the dialog's entry.
+    function scheduleOverlaySync() {
+      if (historyApi() && typeof root.setTimeout === "function") root.setTimeout(syncOverlays, 0);
+    }
+
+    // Adds the entries that open dialogs miss, or steps back over the ones of closed dialogs.
+    function syncOverlays() {
+      const api = historyApi();
+      if (!api || !currentId || overlayPop || pendingSilent) return;
+      const mine = entryOf(api.state);
+      const have = overlayCount(mine);
+      if (have > overlays.length && typeof api.go === "function") {
+        overlayPop = root.setTimeout(() => { overlayPop = null; }, 400);
+        api.go(overlays.length - have);
+        return;
+      }
+      if (!mine && overlays.length) writeEntry("replace", currentId, currentSub, currentDepth);
+      for (let n = have + 1; n <= overlays.length; n += 1) writeEntry("push", currentId, currentSub, currentDepth, undefined, n);
+    }
+
+    // The step back of syncOverlays() arrived. A screen or sub-state shown in between is written again on top.
+    function finishOverlayPop(entry) {
+      clearTimeout(overlayPop);
+      overlayPop = null;
+      if (!entry) return;
+      if (entry.id !== currentId || currentDepth > (Number(entry.depth) || 0)) restoreCurrentEntry();
+      else if (subKey(entry.sub) !== subKey(currentSub)) writeEntry("replace", currentId, currentSub, currentDepth);
+      noteUrl();
+      syncOverlays();
+    }
+
+    // Closes the dialogs above the first `keep`, the top one first; false when one of them must stay.
+    function closeOverlays(keep) {
+      while (overlays.length > keep) {
+        const top = overlays[overlays.length - 1];
+        if (top.close() === false) return false;
+        if (overlays[overlays.length - 1] === top) overlays.pop();
       }
       return true;
     }
@@ -1011,6 +1089,21 @@
 
     function onPopState(event) {
       const entry = entryOf(event && event.state);
+      if (overlayPop) {
+        finishOverlayPop(entry);
+        return;
+      }
+      const same = Boolean(entry) && entry.id === currentId && subKey(entry.sub) === subKey(currentSub);
+      if (!closeOverlays(same ? overlayCount(entry) : 0)) {
+        if (!same) restoreCurrentEntry();
+        syncOverlays();
+        return;
+      }
+      // Only a dialog went (or none was there): the screen under it stays as it is.
+      if (same && !pendingSilent && overlayCount(entry) <= overlays.length) {
+        noteUrl();
+        return;
+      }
       // Not ours (an entry of the page as it was opened, a hash typed by hand): the shell's hash router handles it.
       if (!entry || !screens.has(entry.id)) {
         noteUrl();
@@ -1028,6 +1121,11 @@
       if (guardBusy) {
         // A second Back while the question is on screen: the first one is still the question.
         restoreCurrentEntry();
+        return;
+      }
+      // The entry of a dialog that is closed (Forward, or Back over a screen its link opened): nothing to show, one step back.
+      if (overlayCount(entry) > overlays.length && api) {
+        api.back();
         return;
       }
       const target = screens.get(entry.id);
@@ -1101,7 +1199,7 @@
       if (currentId && screens.has(currentId)) applyTitle(screens.get(currentId));
     });
 
-    return { register, show, current, back, pushSub, replaceSub, popSub, subDepth, onPopState };
+    return { register, show, current, back, pushSub, replaceSub, popSub, subDepth, openOverlay, onPopState };
   }
 
   const router = createRouter();

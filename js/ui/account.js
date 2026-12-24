@@ -5,8 +5,9 @@
 //   Your data    export (a JSON file through a Blob and a[download], dated file name), import (a drop area or
 //                the file picker; a dry run shows what is in the file, then merge or replace), delete
 //                everything (typed confirmation) and how much storage is used.
-//   Google sync  only when Ludus.Auth.isConfigured(): sign in, status, last sync, sync now, reconnect, sign
-//                out (and revoke). When it is not configured the screen says so quietly, with no dead button.
+//   Where        one choice, "where your progress is kept": only this device, plus iCloud (iPhone app) or plus
+//                Google Drive, whichever Ludus.Auth.clouds() offers. Picking an option only shows its part; a button
+//                applies it. The file is a separate row, always there.
 //   Install      the beforeinstallprompt event captured at load, an iOS hint, "already installed".
 //   About        version, licence, Stockfish and other credits, privacy, keyboard shortcuts, source.
 // Contract: docs/ARCHITECTURE.md sections 11, 13, 15 and 20; styles in css/account.css (prefix .account-).
@@ -143,7 +144,7 @@
       "account.storage.aria": "Espacio de almacenamiento usado por Black Pawn",
       "account.storage.unavailable": "El almacenamiento del navegador no está disponible (por ejemplo, en una ventana privada): el progreso no se puede guardar.",
       "account.export.title": "Descargar tu progreso",
-      "account.export.hint": "Incluye las partidas que analizaste, con los nombres de los jugadores (el tuyo y el de tu rival) y el enlace a cada una. Pensalo antes de compartirlo.",
+      "account.export.hint": "Incluye las partidas que analizaste, con los nombres de quienes jugaron (el tuyo y el de tu rival) y el enlace a cada una. Pensalo antes de compartirlo.",
       "account.export.active": "Descargar el perfil de {name}",
       "account.export.all": "Descargar todos los perfiles",
       "account.export.done": "Descargamos {file}.",
@@ -184,8 +185,8 @@
       "account.danger.confirm": "Borrar todo",
       "account.danger.done": "Borramos todos los datos de este dispositivo.",
 
-      "account.sync.title": "Sincronizar con Google",
-      "account.sync.lead": "Llevá tu progreso a otros dispositivos a través de tu propio Google Drive.",
+      "account.sync.title": "Dónde se guarda tu progreso",
+      "account.sync.lead": "Siempre queda en este dispositivo. Vos elegís si además lo guardás en una nube tuya.",
       "account.sync.sub": "Tu progreso se guarda solo en este dispositivo, salvo que actives la sincronización con Google. No hace falta registrarse.",
       "account.sync.signin": "Iniciar sesión con Google",
       "account.sync.connecting": "Conectando…",
@@ -196,27 +197,27 @@
       "account.sync.signout": "Cerrar sesión",
       "account.sync.revoke": "Cerrar sesión y revocar el acceso",
       "account.sync.revoke.hint": "Quita el permiso de Drive: la próxima vez Google vuelve a pedirlo.",
-      "account.link.title": "Elegí qué perfil guardar en tu Drive",
-      "account.link.lead": "Todavía no se guardó nada en tu Drive. Solo el perfil que elijas se sube, y solo ese se baja en tus otros dispositivos: los demás perfiles de este dispositivo se quedan acá.",
-      "account.link.choose": "Perfil para tu Drive",
+      "account.link.title": "Elegí qué perfil guardar en {cloud}",
+      "account.link.lead": "Todavía no subimos nada. Solo el perfil que elijas se sube, y solo ese se baja en tus otros dispositivos: los demás perfiles de este dispositivo se quedan acá.",
+      "account.link.choose": "Perfil para {cloud}",
       "account.link.option.meta": "{positions} · {level}",
-      "account.link.save": "Guardar este perfil en mi Drive",
-      "account.link.save.aria": "Guardar el perfil de {name} en mi Drive",
-      "account.link.remote.loading": "Mirando qué hay en tu Drive…",
-      "account.link.remote.exists": "Tu Drive ya tiene el progreso de «{name}» ({positions}). Podés traerlo a este dispositivo o combinarlo con un perfil de acá.",
-      "account.link.remote.empty": "Tu Drive todavía no tiene progreso guardado: elegí el perfil que querés empezar a guardar.",
-      "account.link.remote.error": "No pudimos mirar tu Drive: {reason}",
+      "account.link.save": "Guardar este perfil en {mine}",
+      "account.link.save.aria": "Guardar el perfil de {name} en {mine}",
+      "account.link.remote.loading": "Mirando qué hay en {cloud}…",
+      "account.link.remote.exists": "{Cloud} ya tiene el progreso de «{name}» ({positions}). Podés traerlo a este dispositivo o combinarlo con un perfil de acá.",
+      "account.link.remote.empty": "{Cloud} todavía no tiene progreso guardado: elegí el perfil que querés empezar a guardar.",
+      "account.link.remote.error": "No pudimos mirar {cloud}: {reason}",
       "account.link.remote.retry": "Mirar de nuevo",
-      "account.link.confirm.title": "¿Subir el perfil de {name} a tu Drive?",
-      "account.link.confirm.body": "Se sube todo su historial (posiciones jugadas, cuaderno, logros y nivel) a tu propio Google Drive, en un archivo oculto que solo esta app puede leer. Si analizaste partidas de tus cuentas de Lichess o Chess.com, también van los nombres de los jugadores y los enlaces a esas partidas.",
-      "account.link.confirm.merge": "Tu Drive ya tiene progreso guardado de «{name}»: se combina con este perfil y no se borra nada.",
-      "account.link.confirm.yes": "Subir a mi Drive",
+      "account.link.confirm.title": "¿Subir el perfil de {name} a {cloud}?",
+      "account.link.confirm.body": "Se sube todo su historial (posiciones jugadas, cuaderno, logros y nivel) a {place}, en un archivo oculto que solo esta app puede leer. Si analizaste partidas de tus cuentas de Lichess o Chess.com, también van los nombres de quienes jugaron y los enlaces a esas partidas.",
+      "account.link.confirm.merge": "{Cloud} ya tiene progreso guardado de «{name}»: se combina con este perfil y no se borra nada.",
+      "account.link.confirm.yes": "Subir a {mine}",
       "account.profile.synced": "Sincronizado con Google",
-      "account.link.import": "Traer mi progreso de Drive a este dispositivo",
+      "account.link.import": "Traer mi progreso de {short} a este dispositivo",
       "account.link.import.hint": "Si ya sincronizaste antes en otro dispositivo: lo baja y no sube nada.",
       "account.link.working": "Un momento…",
-      "account.link.imported": "Listo: trajimos tu progreso desde Drive.",
-      "account.link.empty": "Tu Drive todavía no tiene progreso guardado. Elegí un perfil para empezar.",
+      "account.link.imported": "Listo: trajimos tu progreso desde {short}.",
+      "account.link.empty": "{Cloud} todavía no tiene progreso guardado. Elegí un perfil para empezar.",
       "account.link.synced": "Sincronizás el perfil de {name}. Los demás perfiles de este dispositivo no se suben.",
       "account.link.unlink": "Dejar de sincronizar este perfil",
       "account.link.unlink.aria": "Dejar de sincronizar el perfil de {name}",
@@ -230,12 +231,52 @@
       "account.sync.ago.hour": "hace {n} h",
       "account.sync.statusLabel": "Estado de la sincronización",
       "account.sync.signedOut": "Sin sesión",
-      "account.sync.drive": "En tu Google Drive, si activás la sincronización: el progreso del perfil que elijas, en un archivo oculto que solo esta app puede leer. Incluye los nombres de los jugadores (también los de tus rivales) y los enlaces de las partidas que analizaste.",
+      "account.sync.drive": "En tu Google Drive, si activás la sincronización: el progreso del perfil que elijas, en un archivo oculto que solo esta app puede leer. Incluye los nombres de quienes jugaron (también los de tus rivales) y los enlaces de las partidas que analizaste.",
       "account.sync.merge": "La sincronización une el progreso de tus dispositivos: borrar algo en uno no lo borra en los otros.",
-      "account.sync.off.title": "Sincronización con Google",
-      "account.sync.off.body": "La sincronización con Google no está disponible en esta versión. Mientras tanto, descargar tu progreso y cargarlo en el otro dispositivo (en «Tus datos», más arriba) lo lleva de un lado al otro.",
-      "account.sync.off.owner": "¿Administrás este sitio? Los pasos para activarla están en docs/GOOGLE_SIGNIN.md del repositorio.",
+      "account.sync.off.body": "Para llevarlo a otro dispositivo, descargá un archivo acá y cargalo allá.",
+      "account.sync.off.owner": "¿Administrás este sitio? Los pasos para activar Google Drive están en docs/GOOGLE_SIGNIN.md del repositorio.",
       "account.sync.off.link": "Abrir la guía de configuración",
+
+      "account.where.choose": "Dónde guardar tu progreso",
+      "account.where.inUse": "En uso",
+      "account.where.device": "Solo en este dispositivo",
+      "account.where.device.hint": "No sale de acá.",
+      "account.where.icloud": "iPhone + iCloud",
+      "account.where.icloud.hint": "Con una copia en tu iCloud. Vuelve si cambiás de iPhone o reinstalás la app.",
+      "account.where.google": "Este dispositivo + Google Drive",
+      "account.where.google.hint": "Con una copia en tu Drive, compartida entre tus dispositivos y el sitio web.",
+      "account.where.file": "Un archivo, cuando quieras",
+      "account.where.file.hint": "Sirve con cualquiera de las opciones: descargás tu progreso y lo guardás donde prefieras.",
+      "account.where.file.go": "Ir a Tus datos",
+      "account.where.fromGoogle": "Tu progreso queda en este dispositivo y la copia, en tu Drive. Solo dejan de actualizarse entre sí.",
+      "account.where.fromGoogle.go": "Dejar de usar Google Drive",
+      "account.where.fromICloud": "Tu progreso queda en este iPhone. Te preguntamos qué hacer con la copia de iCloud.",
+      "account.where.fromICloud.go": "Dejar de usar iCloud",
+      "account.where.oneCloud.icloud": "Se usa una nube por vez: al conectar Google Drive, iCloud deja de actualizarse.",
+      "account.where.oneCloud.google": "Se usa una nube por vez: al pasar a iCloud, Google Drive deja de actualizarse.",
+      "account.icloud.about": "Guardamos el progreso de un perfil en tu iCloud, en un lugar que solo abre esta app. Si analizaste tus partidas, incluye los nombres de quienes jugaron y los enlaces.",
+      "account.icloud.use": "Guardar también en iCloud",
+      "account.icloud.connecting": "Conectando con iCloud…",
+      "account.icloud.ok": "Al día en iCloud: {when}",
+      "account.icloud.pending": "Guardado en este iPhone. Sube a iCloud apenas pueda.",
+      "account.icloud.synced": "Se guarda el perfil de {name}.",
+      "account.icloud.synced.others": "Se guarda el perfil de {name}. Los demás perfiles quedan solo en este iPhone.",
+      "account.icloud.reconnect": "Usar esta cuenta de iCloud",
+      "account.icloud.leave.title": "¿Qué hacemos con la copia de iCloud?",
+      "account.icloud.leave.body": "Tu progreso sigue en este iPhone. Si borrás la copia de iCloud, no se puede recuperar; si otro iPhone tuyo la usa, la vuelve a crear.",
+      "account.icloud.leave.behind": "La copia de iCloud puede tener progreso que todavía no está en este iPhone. Si la borrás, no se puede recuperar.",
+      "account.icloud.leave.keep": "Conservar la copia",
+      "account.icloud.leave.delete": "Borrar la copia",
+      "account.icloud.left": "Listo: tu progreso se guarda solo en este iPhone.",
+      "account.icloud.leftCopy": "Dejaste de usar iCloud, pero no pudimos borrar la copia. {reason}",
+      "account.icloud.restore.title": "Encontramos tu progreso en iCloud",
+      "account.icloud.restore.body": "¿Lo traemos a este iPhone? Desde ahora se va a guardar en los dos lugares.",
+      "account.icloud.restore.yes": "Traer mi progreso",
+      "account.icloud.restore.no": "Empezar de cero",
+      "account.icloud.restored": "Listo: tu progreso está de vuelta.",
+      "account.icloud.privacy": "En tu iCloud, si lo elegís: el progreso de un perfil, en un lugar que solo abre esta app. Incluye los nombres de quienes jugaron y los enlaces de las partidas que analizaste.",
+      "account.cloud.synced": "Guardado en iCloud",
+      "account.cloud.keepsCopy": "La copia de {short} no se borra.",
 
       "account.install.title": "Instalar la app",
       "account.install.lead": "Instalada se abre como cualquier app, en su propia ventana y con acceso directo. Después de la primera vez también funciona sin conexión.",
@@ -390,8 +431,8 @@
       "account.danger.confirm": "Delete everything",
       "account.danger.done": "All data on this device was deleted.",
 
-      "account.sync.title": "Sync with Google",
-      "account.sync.lead": "Take your progress to other devices through your own Google Drive.",
+      "account.sync.title": "Where your progress is kept",
+      "account.sync.lead": "It is always on this device. You choose whether to keep it in a cloud of yours too.",
       "account.sync.sub": "Your progress is saved only on this device, unless you turn on sync with Google. There is no need to sign up.",
       "account.sync.signin": "Sign in with Google",
       "account.sync.connecting": "Connecting…",
@@ -402,27 +443,27 @@
       "account.sync.signout": "Sign out",
       "account.sync.revoke": "Sign out and revoke access",
       "account.sync.revoke.hint": "Removes the Drive permission: Google asks for it again next time.",
-      "account.link.title": "Choose which profile to save to your Drive",
-      "account.link.lead": "Nothing has been saved to your Drive yet. Only the profile you choose is uploaded, and only that one comes down on your other devices: the other profiles on this device stay here.",
-      "account.link.choose": "Profile for your Drive",
+      "account.link.title": "Choose which profile to save to {cloud}",
+      "account.link.lead": "Nothing has been uploaded yet. Only the profile you choose is uploaded, and only that one comes down on your other devices: the other profiles on this device stay here.",
+      "account.link.choose": "Profile for {cloud}",
       "account.link.option.meta": "{positions} · {level}",
-      "account.link.save": "Save this profile to my Drive",
-      "account.link.save.aria": "Save {name}'s profile to my Drive",
-      "account.link.remote.loading": "Looking at what is in your Drive…",
-      "account.link.remote.exists": "Your Drive already holds the progress of “{name}” ({positions}). You can bring it to this device or combine it with a profile from here.",
-      "account.link.remote.empty": "Your Drive has no saved progress yet: choose the profile you want to start saving.",
-      "account.link.remote.error": "We could not look at your Drive: {reason}",
+      "account.link.save": "Save this profile to {mine}",
+      "account.link.save.aria": "Save {name}'s profile to {mine}",
+      "account.link.remote.loading": "Looking at what is in {cloud}…",
+      "account.link.remote.exists": "{Cloud} already holds the progress of “{name}” ({positions}). You can bring it to this device or combine it with a profile from here.",
+      "account.link.remote.empty": "{Cloud} has no saved progress yet: choose the profile you want to start saving.",
+      "account.link.remote.error": "We could not look at {cloud}: {reason}",
       "account.link.remote.retry": "Look again",
-      "account.link.confirm.title": "Upload {name}'s profile to your Drive?",
-      "account.link.confirm.body": "Its whole history (positions played, notebook, achievements and level) goes to your own Google Drive, in a hidden file only this app can read. If you analyzed games from your Lichess or Chess.com accounts, the players' usernames and the links to those games go too.",
-      "account.link.confirm.merge": "Your Drive already holds saved progress for “{name}”: it is combined with this profile and nothing is deleted.",
-      "account.link.confirm.yes": "Upload to my Drive",
+      "account.link.confirm.title": "Upload {name}'s profile to {cloud}?",
+      "account.link.confirm.body": "Its whole history (positions played, notebook, achievements and level) goes to {place}, in a hidden file only this app can read. If you analyzed games from your Lichess or Chess.com accounts, the players' usernames and the links to those games go too.",
+      "account.link.confirm.merge": "{Cloud} already holds saved progress for “{name}”: it is combined with this profile and nothing is deleted.",
+      "account.link.confirm.yes": "Upload to {mine}",
       "account.profile.synced": "Synced with Google",
-      "account.link.import": "Bring my Drive progress to this device",
+      "account.link.import": "Bring my {short} progress to this device",
       "account.link.import.hint": "If you already synced on another device: it downloads and uploads nothing.",
       "account.link.working": "One moment…",
-      "account.link.imported": "Done: your progress came down from Drive.",
-      "account.link.empty": "Your Drive has no saved progress yet. Choose a profile to start.",
+      "account.link.imported": "Done: your progress came down from {short}.",
+      "account.link.empty": "{Cloud} has no saved progress yet. Choose a profile to start.",
       "account.link.synced": "You are syncing {name}'s profile. The other profiles on this device are not uploaded.",
       "account.link.unlink": "Stop syncing this profile",
       "account.link.unlink.aria": "Stop syncing {name}'s profile",
@@ -438,10 +479,50 @@
       "account.sync.signedOut": "Signed out",
       "account.sync.drive": "In your Google Drive, if you turn on sync: the progress of the profile you choose, in a hidden file only this app can read. It includes the players' usernames (your opponents' too) and the links to the games you analyzed.",
       "account.sync.merge": "Sync joins the progress of your devices: deleting something on one does not delete it on the others.",
-      "account.sync.off.title": "Sync with Google",
-      "account.sync.off.body": "Sync with Google is not available in this version. Meanwhile, downloading your progress and loading it on the other device (under “Your data”, above) moves it from one to the other.",
-      "account.sync.off.owner": "Do you run this site? The steps to turn it on are in docs/GOOGLE_SIGNIN.md in the repository.",
+      "account.sync.off.body": "To move it to another device, download a file here and load it there.",
+      "account.sync.off.owner": "Do you run this site? The steps to turn on Google Drive are in docs/GOOGLE_SIGNIN.md in the repository.",
       "account.sync.off.link": "Open the setup guide",
+
+      "account.where.choose": "Where to keep your progress",
+      "account.where.inUse": "In use",
+      "account.where.device": "Only on this device",
+      "account.where.device.hint": "It never leaves it.",
+      "account.where.icloud": "iPhone + iCloud",
+      "account.where.icloud.hint": "With a copy in your iCloud. It comes back if you change iPhone or reinstall the app.",
+      "account.where.google": "This device + Google Drive",
+      "account.where.google.hint": "With a copy in your Drive, shared by your devices and the website.",
+      "account.where.file": "A file, whenever you want",
+      "account.where.file.hint": "It works with any of the options: download your progress and keep it wherever you like.",
+      "account.where.file.go": "Go to Your data",
+      "account.where.fromGoogle": "Your progress stays on this device and the copy stays in your Drive. They just stop updating each other.",
+      "account.where.fromGoogle.go": "Stop using Google Drive",
+      "account.where.fromICloud": "Your progress stays on this iPhone. We will ask what to do with the copy in iCloud.",
+      "account.where.fromICloud.go": "Stop using iCloud",
+      "account.where.oneCloud.icloud": "Only one cloud is used at a time: once Google Drive is connected, iCloud stops updating.",
+      "account.where.oneCloud.google": "Only one cloud is used at a time: once you move to iCloud, Google Drive stops updating.",
+      "account.icloud.about": "We keep the progress of one profile in your iCloud, in a place only this app opens. If you analyzed your games, it includes the players' usernames and the links.",
+      "account.icloud.use": "Keep it in iCloud too",
+      "account.icloud.connecting": "Connecting to iCloud…",
+      "account.icloud.ok": "Up to date in iCloud: {when}",
+      "account.icloud.pending": "Saved on this iPhone. It goes up to iCloud as soon as it can.",
+      "account.icloud.synced": "{name}'s profile is kept there.",
+      "account.icloud.synced.others": "{name}'s profile is kept there. The other profiles stay only on this iPhone.",
+      "account.icloud.reconnect": "Use this iCloud account",
+      "account.icloud.leave.title": "What about the copy in iCloud?",
+      "account.icloud.leave.body": "Your progress stays on this iPhone. If you delete the copy in iCloud, it cannot be recovered; if another iPhone of yours uses it, it creates it again.",
+      "account.icloud.leave.behind": "The copy in iCloud may hold progress that is not on this iPhone yet. If you delete it, it cannot be recovered.",
+      "account.icloud.leave.keep": "Keep the copy",
+      "account.icloud.leave.delete": "Delete the copy",
+      "account.icloud.left": "Done: your progress is kept only on this iPhone.",
+      "account.icloud.leftCopy": "You stopped using iCloud, but we could not delete the copy. {reason}",
+      "account.icloud.restore.title": "We found your progress in iCloud",
+      "account.icloud.restore.body": "Shall we bring it to this iPhone? From now on it will be kept in both places.",
+      "account.icloud.restore.yes": "Bring my progress",
+      "account.icloud.restore.no": "Start from scratch",
+      "account.icloud.restored": "Done: your progress is back.",
+      "account.icloud.privacy": "In your iCloud, if you choose it: the progress of one profile, in a place only this app opens. It includes the players' usernames and the links to the games you analyzed.",
+      "account.cloud.synced": "Kept in iCloud",
+      "account.cloud.keepsCopy": "The copy in {short} is not deleted.",
 
       "account.install.title": "Install the app",
       "account.install.lead": "Installed, it opens like any app, in its own window with a shortcut. After the first visit it also works without a connection.",
@@ -846,6 +927,8 @@
     linkChoice: "", // the profile picked in the "which profile goes to your Drive" step
     linkBusy: false,
     linkedKey: "",
+    where: "", // the option being looked at; "" = the one in use
+    copyFound: false, // a new install found a copy in iCloud and has not asked yet
     refocus: null,
   };
 
@@ -860,6 +943,30 @@
       return false;
     }
   }
+
+  const inApp = () => Boolean(L().config && L().config.platform === "ios");
+
+  function clouds() {
+    if (!authConfigured()) return [];
+    const auth = authApi();
+    return typeof auth.clouds === "function" ? auth.clouds() : ["google"];
+  }
+
+  // Where the progress is kept now: "device" | "icloud" | "google".
+  function whereNow() {
+    const snapshot = authConfigured() ? authState() : null;
+    return snapshot && snapshot.user ? snapshot.cloud || "google" : "device";
+  }
+
+  // The words for the cloud in use, inside the texts both clouds share.
+  function cloudWords() {
+    if (whereNow() === "icloud") return { cloud: "iCloud", Cloud: "iCloud", mine: "iCloud", short: "iCloud", place: lang() === "en" ? "your own iCloud" : "tu propio iCloud" };
+    return lang() === "en"
+      ? { cloud: "your Drive", Cloud: "Your Drive", mine: "my Drive", short: "Drive", place: "your own Google Drive" }
+      : { cloud: "tu Drive", Cloud: "Tu Drive", mine: "mi Drive", short: "Drive", place: "tu propio Google Drive" };
+  }
+
+  const ct = (key, params) => t(key, Object.assign(cloudWords(), params));
 
   // A dialog that is closing (its fade-out still runs) does not count as open.
   function modalOpen() {
@@ -963,7 +1070,7 @@
           ? h("p", { class: "account-active" }, icon("check", { size: 14 }), h("span", null, t("account.profile.active")))
           : null,
         h("p", { class: "account-profile-meta" }, positionsText),
-        row.synced ? h("p", { class: "account-synced", "data-synced": "true" }, icon("cloud", { size: 14 }), h("span", null, t("account.profile.synced"))) : null),
+        row.synced ? h("p", { class: "account-synced", "data-synced": "true" }, icon("cloud", { size: 14 }), h("span", null, t(whereNow() === "icloud" ? "account.cloud.synced" : "account.profile.synced"))) : null),
       h("div", { class: "account-profile-actions" }, actions));
   }
 
@@ -1538,7 +1645,7 @@
     const word = t("account.danger.word");
     const inputId = nextId("account-confirm");
     const input = h("input", { type: "text", class: "input", id: inputId, autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
-    const consequence = h("p", { class: "modal-text" }, t("account.danger.modal.body"));
+    const consequence = h("p", { class: "modal-text" }, inApp() && whereNow() !== "device" ? `${t("account.danger.modal.body")} ${ct("account.cloud.keepsCopy")}` : t("account.danger.modal.body"));
     const body = h("div", { class: "account-form" },
       consequence,
       h("div", { class: "field" },
@@ -1627,12 +1734,12 @@
       buildStorageMeter(),
       h("div", { class: "account-block account-danger" },
         h("h3", { class: "account-h3" }, t("account.danger.title")),
-        h("p", { class: "account-note" }, t("account.danger.lead")),
+        h("p", { class: "account-note" }, inApp() && whereNow() !== "device" ? `${t("account.danger.lead")} ${ct("account.cloud.keepsCopy")}` : t("account.danger.lead")),
         button(t("account.danger.button"), { kind: "ghost", icon: "alert", className: "account-danger-btn", dataset: { action: "delete-all" }, onClick: openDeleteAll })));
     return card(t("account.data.title"), t("account.data.lead"), body, { id: "data", icon: "download", className: "account-data" });
   }
 
-  // ----- sync with Google -----
+  // ----- where the progress is kept -----
 
   function authState() {
     const auth = authApi();
@@ -1657,7 +1764,91 @@
   function doSignIn() {
     const auth = authApi();
     if (!auth || typeof auth.signIn !== "function") return;
-    Promise.resolve(auth.signIn()).catch((error) => logError("[Ludus.Screens.account] sign-in failed", error));
+    const failed = (error) => logError("[Ludus.Screens.account] sign-in failed", error);
+    if (whereNow() !== "icloud") {
+      Promise.resolve(auth.signIn()).catch(failed); // inside the click: a browser blocks a popup that opens later
+      return;
+    }
+    askAboutCopy().then((copy) => {
+      if (!copy) return null;
+      setMessage("link", "ok", "");
+      return auth.signIn().then((result) => {
+        // iCloud goes on when Google did not work out, so the reason is said here.
+        if (!result.ok) return result.error === "cancelled" ? null : setMessage("link", "error", authResultMessage(result));
+        return copy === "delete" ? auth.removeICloudCopy().then(sayLeftICloud) : null;
+      });
+    }).catch(failed);
+  }
+
+  function doUseICloud() {
+    const auth = authApi();
+    setMessage("link", "ok", "");
+    auth.useICloud().then((result) => {
+      if (result && !result.ok && whereNow() !== "icloud") setMessage("link", "error", authResultMessage(result));
+    }).catch((error) => logError("[Ludus.Screens.account] iCloud failed", error));
+  }
+
+  // Leaving iCloud: "keep" | "delete" the copy there, or "" (changed their mind).
+  function askAboutCopy() {
+    const ui = L().ui;
+    if (!ui || typeof ui.modal !== "function") return Promise.resolve("keep");
+    const snapshot = authState();
+    const upToDate = snapshot.status === "signed_in" && !snapshot.linkRequired && snapshot.lastSyncAt;
+    let answer = "";
+    const choose = (value) => () => { answer = value; };
+    return ui.modal({
+      className: "account-modal",
+      title: t("account.icloud.leave.title"),
+      body: h("p", { class: "modal-text" }, t(upToDate ? "account.icloud.leave.body" : "account.icloud.leave.behind")),
+      size: "sm",
+      role: "alertdialog",
+      actions: [
+        { label: t("account.icloud.leave.keep"), kind: "secondary", autofocus: true, onClick: choose("keep") },
+        { label: t("account.icloud.leave.delete"), kind: "danger", onClick: choose("delete") },
+      ],
+    }).closed.then(() => answer);
+  }
+
+  function sayLeftICloud(result) {
+    if (result && result.ok) setMessage("link", "ok", whereNow() === "device" ? t("account.icloud.left") : "");
+    else setMessage("link", "error", t("account.icloud.leftCopy", { reason: authResultMessage(result) }));
+  }
+
+  function doLeaveICloud() {
+    askAboutCopy().then((copy) => {
+      if (!copy) return null;
+      state.where = "";
+      return authApi().turnOff({ removeCopy: copy === "delete" }).then((result) => {
+        sayLeftICloud(result);
+        state.refocus = "[data-msg=\"link\"]";
+        if (state.visible) paintSync();
+      });
+    }).catch((error) => logError("[Ludus.Screens.account] leaving iCloud failed", error));
+  }
+
+  // A new iPhone or a reinstall: asked once, on a calm screen (never over a game), before anything is played.
+  function offerCopy() {
+    const ui = L().ui;
+    const router = L().router;
+    const screen = router && typeof router.current === "function" ? router.current() : "";
+    if (!state.copyFound || !ui || typeof ui.confirm !== "function" || modalOpen() || !["landing", "home", "account"].includes(screen)) return;
+    state.copyFound = false;
+    if (whereNow() !== "device") return; // chosen by hand meanwhile
+    const auth = authApi();
+    ui.confirm({
+      title: t("account.icloud.restore.title"),
+      body: t("account.icloud.restore.body"),
+      confirmLabel: t("account.icloud.restore.yes"),
+      cancelLabel: t("account.icloud.restore.no"),
+      dismissible: false,
+    }).then((yes) => {
+      if (!yes) return auth.turnOff();
+      return auth.useICloud().then((result) => {
+        if (result && result.ok && result.linkRequired) return router.show("account"); // played here meanwhile: the choice is there
+        const ok = result && result.ok;
+        toast(ok ? t("account.icloud.restored") : authResultMessage(result), { kind: ok ? "success" : "error" });
+      });
+    }).catch((error) => logError("[Ludus.Screens.account] bringing the copy failed", error));
   }
 
   function doSync() {
@@ -1670,7 +1861,8 @@
     const auth = authApi();
     if (!auth || typeof auth.signOut !== "function") return;
     Promise.resolve(auth.signOut(revoke ? { revoke: true } : undefined)).then(() => {
-      state.refocus = "[data-action=\"signin\"]";
+      state.where = "";
+      state.refocus = "[data-where=\"device\"]";
       if (state.visible) paintSync();
     }).catch((error) => logError("[Ludus.Screens.account] sign-out failed", error));
   }
@@ -1731,7 +1923,7 @@
     state.refocus = "[data-action=\"link-import\"]";
     paintSync();
     Promise.resolve(auth.importFromDrive()).then((result) => {
-      if (result && result.ok) state.messages.link = { kind: "ok", text: result.empty ? t("account.link.empty") : t("account.link.imported") };
+      if (result && result.ok) state.messages.link = { kind: "ok", text: result.empty ? ct("account.link.empty") : ct("account.link.imported") };
       else state.messages.link = { kind: "error", text: authResultMessage(result) };
     }).catch((error) => {
       logError("[Ludus.Screens.account] importing from Drive failed", error);
@@ -1796,10 +1988,10 @@
 
   function remoteNote() {
     const remote = state.remote;
-    if (remote.status === "loading") return h("p", { class: "account-note account-link-remote", "data-remote": "loading" }, t("account.link.remote.loading"));
+    if (remote.status === "loading") return h("p", { class: "account-note account-link-remote", "data-remote": "loading" }, ct("account.link.remote.loading"));
     if (remote.status === "error") {
       return h("div", { class: "account-link-remote", "data-remote": "error" },
-        h("p", { class: "field-error account-error", role: "alert" }, icon("alert", { size: 16 }), h("span", null, t("account.link.remote.error", { reason: errorMessage(remote.error) }))),
+        h("p", { class: "field-error account-error", role: "alert" }, icon("alert", { size: 16 }), h("span", null, ct("account.link.remote.error", { reason: errorMessage(remote.error) }))),
         button(t("account.link.remote.retry"), {
           kind: "ghost", size: "sm", icon: "refresh", dataset: { action: "remote-retry" },
           onClick: () => {
@@ -1813,8 +2005,8 @@
       const first = remote.summary.profiles && remote.summary.profiles[0];
       return remote.summary.exists && first
         ? h("p", { class: "account-note account-link-remote", "data-remote": "exists" }, icon("cloud", { size: 16 }),
-          h("span", null, t("account.link.remote.exists", { name: first.name || "", positions: tCount("account.profile.positions", Number(first.rounds) || 0) })))
-        : h("p", { class: "account-note account-link-remote", "data-remote": "empty" }, t("account.link.remote.empty"));
+          h("span", null, ct("account.link.remote.exists", { name: first.name || "", positions: tCount("account.profile.positions", Number(first.rounds) || 0) })))
+        : h("p", { class: "account-note account-link-remote", "data-remote": "empty" }, ct("account.link.remote.empty"));
     }
     return null;
   }
@@ -1843,22 +2035,22 @@
           h("span", { class: "account-link-meta" }, row.level && row.level.title ? t("account.link.option.meta", { positions, level: row.level.title }) : positions)));
     });
     const chosen = () => rows.find((row) => row.id === state.linkChoice) || rows[0];
-    const save = button(t("account.link.save"), {
+    const save = button(ct("account.link.save"), {
       kind: "secondary", icon: "cloud", dataset: { action: "link-save" }, busy: state.linkBusy, disabled: state.linkBusy,
       onClick: () => { const row = chosen(); confirmLink(row); },
     });
     // The import is an explicit choice that only makes sense when the Drive holds a profile (or when nobody can tell: an Auth that cannot look).
     const showImport = !canProbeRemote() || (state.remote.status === "done" && state.remote.summary && state.remote.summary.exists);
     const importButton = showImport
-      ? button(t("account.link.import"), { kind: "secondary", icon: "download", dataset: { action: "link-import" }, disabled: state.linkBusy, onClick: doImportFromDrive })
+      ? button(ct("account.link.import"), { kind: "secondary", icon: "download", dataset: { action: "link-import" }, disabled: state.linkBusy, onClick: doImportFromDrive })
       : null;
     return h("div", { class: "account-link", "data-link": "required" },
-      h("h3", { class: "account-h3" }, t("account.link.title")),
-      h("p", { class: "account-note" }, t("account.link.lead")),
+      h("h3", { class: "account-h3" }, ct("account.link.title")),
+      h("p", { class: "account-note" }, ct("account.link.lead")),
       remoteNote(),
       h("fieldset", { class: "account-fieldset account-link-fieldset" },
-        h("legend", { class: "sr-only" }, t("account.link.choose")),
-        h("div", { class: "account-link-options", role: "radiogroup", "aria-label": t("account.link.choose") }, options)),
+        h("legend", { class: "sr-only" }, ct("account.link.choose")),
+        h("div", { class: "account-link-options", role: "radiogroup", "aria-label": ct("account.link.choose") }, options)),
       h("div", { class: "account-actions" }, save, importButton),
       importButton ? h("p", { class: "account-note" }, t("account.link.import.hint")) : null);
   }
@@ -1868,16 +2060,16 @@
     const ui = L().ui;
     const remoteName = state.remote.status === "done" && state.remote.summary && state.remote.summary.exists ? remoteProfileName() : "";
     const body = remoteName
-      ? h("div", null, h("p", { class: "modal-text" }, t("account.link.confirm.body")), h("p", { class: "modal-text account-note" }, t("account.link.confirm.merge", { name: remoteName })))
-      : h("p", { class: "modal-text" }, t("account.link.confirm.body"));
+      ? h("div", null, h("p", { class: "modal-text" }, ct("account.link.confirm.body")), h("p", { class: "modal-text account-note" }, ct("account.link.confirm.merge", { name: remoteName })))
+      : h("p", { class: "modal-text" }, ct("account.link.confirm.body"));
     if (!ui || typeof ui.confirm !== "function") {
       doLink(row.id, row.name);
       return;
     }
     ui.confirm({
-      title: t("account.link.confirm.title", { name: row.name }),
+      title: ct("account.link.confirm.title", { name: row.name }),
       body,
-      confirmLabel: t("account.link.confirm.yes"),
+      confirmLabel: ct("account.link.confirm.yes"),
       cancelLabel: t("ui.cancel"),
     }).then((yes) => {
       if (yes) doLink(row.id, row.name);
@@ -1899,9 +2091,57 @@
       }));
   }
 
-  function buildSyncBody() {
+  // The iCloud option: what it does and the button, or how it is going.
+  function buildICloudBody() {
+    const snapshot = authState();
+    const parts = [];
+    if (whereNow() !== "icloud") {
+      const busy = snapshot.status === "signing_in";
+      parts.push(h("p", { class: "account-note" }, t("account.icloud.about")));
+      if (whereNow() === "google") parts.push(h("p", { class: "account-note" }, t("account.where.oneCloud.google")));
+      parts.push(h("div", { class: "account-actions" },
+        button(t(busy ? "account.icloud.connecting" : "account.icloud.use"), { kind: "secondary", icon: "cloud", busy, dataset: { action: "icloud-use" }, onClick: busy ? () => {} : doUseICloud })));
+      return h("div", { class: "account-sync-body" }, parts);
+    }
+    const model = syncModel(snapshot);
+    const changed = model.error === "icloud-changed";
+    if (model.error) {
+      parts.push(h("p", { class: "field-error account-error", role: "alert", "data-error": model.error }, icon("alert", { size: 16 }), h("span", null, errorMessage(model.error))));
+    } else if (model.busy || !model.linkRequired) {
+      const words = model.busy ? t("account.sync.syncing")
+        : snapshot.uploadPending ? t("account.icloud.pending")
+          : model.lastSyncAt ? t("account.icloud.ok", { when: formatAgo(model.lastSyncAt, Date.now(), lang()) }) : t("account.sync.never");
+      parts.push(h("p", { class: "account-link-synced account-icloud-status", role: "status", "data-status": model.busy ? "syncing" : snapshot.uploadPending ? "pending" : "ok" },
+        icon(model.busy ? "refresh" : snapshot.uploadPending ? "clock" : "check", { size: 16 }), h("span", null, words)));
+    }
+    if (model.linkRequired && !model.busy && !model.error) parts.push(linkPanel(model));
+    else if (model.linked.length) {
+      parts.push(h("p", { class: "account-note" }, t(profileRows().length > 1 ? "account.icloud.synced.others" : "account.icloud.synced", { name: model.linked[0].name })));
+    }
+    if (changed) {
+      parts.push(h("div", { class: "account-actions" }, button(t("account.icloud.reconnect"), { kind: "secondary", icon: "cloud", dataset: { action: "icloud-use" }, onClick: doUseICloud })));
+    } else if (!model.linkRequired || model.error) {
+      parts.push(h("div", { class: "account-actions" },
+        button(t(model.busy ? "account.sync.syncing" : model.error ? "account.sync.retry" : "account.sync.now"), { kind: "secondary", icon: "refresh", busy: model.busy, dataset: { action: "sync" }, onClick: model.busy ? () => {} : doSync })));
+    }
+    parts.push(h("p", { class: "account-note" }, t("account.sync.merge")));
+    return h("div", { class: "account-sync-body" }, parts);
+  }
+
+  // "Only on this device" while a cloud is in use: how to go back to it.
+  function buildDeviceBody() {
+    const google = whereNow() === "google";
+    return h("div", { class: "account-sync-body" },
+      h("p", { class: "account-note" }, t(google ? "account.where.fromGoogle" : "account.where.fromICloud")),
+      h("div", { class: "account-actions" },
+        button(t(google ? "account.where.fromGoogle.go" : "account.where.fromICloud.go"), { kind: "secondary", dataset: { action: "to-device" }, onClick: google ? () => doSignOut(false) : doLeaveICloud })));
+  }
+
+  function buildGoogleBody() {
     const auth = authApi();
-    const model = syncModel(authState());
+    const snapshot = authState();
+    const fromICloud = whereNow() === "icloud";
+    const model = syncModel(fromICloud ? { status: snapshot.status === "signing_in" ? "signing_in" : "signed_out" } : snapshot);
     const statusText = model.remembered ? t("account.sync.signedOut") : t(`auth.status.${model.status}`);
     const badgeTone = model.tone === "neutral" ? null : model.tone === "danger" ? "danger" : model.tone === "success" ? "success" : model.tone === "warn" ? "warn" : "info";
     const glyph = model.status === "signed_in" ? "check" : model.status === "error" ? "alert" : model.busy ? "refresh" : model.remembered ? "alert" : "lock";
@@ -1909,6 +2149,7 @@
       h("span", { class: cls("badge", badgeTone && `badge-${badgeTone}`, "account-status-badge") }, icon(glyph, { size: 13 }), statusText));
 
     const parts = [status];
+    if (fromICloud) parts.push(h("p", { class: "account-note" }, t("account.where.oneCloud.icloud")));
     if (model.user) parts.push(userBlock(model.user));
     // After a reload the account is only remembered: say so. When the session expired while it was in
     // use, Auth keeps the reason (the same status, with an error code): the reason is the better sentence.
@@ -1922,10 +2163,6 @@
     }
 
     // Choosing what goes to the Drive comes before any sync (QA SEC-005): only for a signed-in account whose session is alive.
-    if (!model.user || model.linked.length) {
-      // Signed out, or a profile is linked: what the Drive held is no longer news (it is asked again the next time a choice is open).
-      if (state.remote.status !== "idle") state.remote = { sub: "", status: "idle", summary: null, error: "" };
-    }
     if (model.user && !model.remembered && !model.busy) {
       if (model.linkRequired) {
         const panel = linkPanel(model);
@@ -1934,8 +2171,6 @@
         parts.push(linkedNote(model));
       }
     }
-    if (model.user) parts.push(linkMessage());
-
     const actions = h("div", { class: "account-actions" });
     if (model.showSignIn) {
       const signIn = button(t("account.sync.signin"), { kind: "secondary", icon: "cloud", dataset: { action: "signin" }, onClick: doSignIn });
@@ -1981,25 +2216,75 @@
     }
   }
 
-  function buildSync() {
-    if (!authConfigured()) {
-      return h("section", { class: "card card-flat account-card account-sync-off", "aria-labelledby": "account-sync-off-title", "data-card": "sync-off" },
-        h("header", { class: "account-card-head" },
-          h("span", { class: "account-card-icon is-quiet", "aria-hidden": "true" }, icon("cloud", { size: 22 })),
-          h("div", { class: "account-card-titles" },
-            h("h2", { class: "account-h2", id: "account-sync-off-title", tabindex: "-1" }, t("account.sync.off.title")),
-            h("p", { class: "account-lead" }, t("account.sync.off.body")))),
-        // The site-owner instructions are noise for a player: they show on localhost or with ?debug (QA UX-030).
-        isOwnerContext() ? h("p", { class: "account-note" }, t("account.sync.off.owner")) : null,
-        isOwnerContext() ? externalLink(`${REPO_BLOB}/docs/GOOGLE_SIGNIN.md`, t("account.sync.off.link")) : null);
+  // One option of the choice. Without any cloud to choose there is nothing to pick: the same row, without the radio.
+  function whereRow(value, groupName, selected) {
+    const only = !groupName;
+    const text = h("span", { class: "account-link-text" },
+      h("span", { class: "account-link-name" }, t(`account.where.${value}`)),
+      h("span", { class: "account-link-meta" }, t(only ? "account.sync.off.body" : `account.where.${value}.hint`)));
+    if (only) return h("div", { class: "account-where-row" }, text);
+    const radio = h("input", {
+      type: "radio", class: "account-link-radio", name: groupName, value, "data-where": value,
+      onchange: () => {
+        state.where = value;
+        setMessage("link", "ok", "");
+        state.refocus = `[data-where="${value}"]`;
+        paintSync();
+      },
+    });
+    if (selected) {
+      radio.checked = true;
+      radio.setAttribute("checked", "");
     }
-    return card(t("account.sync.title"), t("account.sync.lead"), buildSyncBody(), { id: "sync", icon: "cloud", className: "account-sync" });
+    return h("label", { class: "account-where-row" }, radio, h("span", { class: "account-link-dot", "aria-hidden": "true" }), text,
+      value === whereNow() ? h("span", { class: "account-where-now" }, t("account.where.inUse")) : null);
+  }
+
+  function goToData() {
+    const target = state.dataEl && state.dataEl.querySelector ? state.dataEl.querySelector(".account-h2") : null;
+    if (!target) return;
+    if (typeof target.scrollIntoView === "function") target.scrollIntoView({ block: "start" });
+    target.focus();
+  }
+
+  function buildSync() {
+    const offered = clouds();
+    const options = ["device"].concat(offered);
+    const now = whereNow();
+    const selected = options.includes(state.where) ? state.where : now;
+    const groupName = offered.length ? nextId("account-where") : "";
+    const model = syncModel(offered.length ? authState() : null);
+    // No cloud in use, or a profile is linked: what the cloud held is no longer news (it is asked again the next time a choice is open).
+    if (!model.user || model.linked.length) state.remote = { sub: "", status: "idle", summary: null, error: "" };
+    const rows = options.map((value) => whereRow(value, groupName, value === selected));
+    const details = selected === "icloud" ? buildICloudBody() : selected === "google" ? buildGoogleBody() : now !== "device" ? buildDeviceBody() : null;
+    // The site-owner instructions are noise for a player: they show on localhost or with ?debug (QA UX-030).
+    const owner = !offered.length && !inApp() && isOwnerContext();
+    const body = h("div", { class: "account-where" },
+      h("div", offered.length ? { class: "account-where-options", role: "radiogroup", "aria-label": t("account.where.choose") } : { class: "account-where-options" }, rows),
+      details ? h("div", { class: "account-where-details", "data-details": selected }, details) : null,
+      offered.length ? linkMessage() : null,
+      h("div", { class: "account-where-row account-where-file" },
+        h("div", { class: "account-link-text" },
+          h("h3", { class: "account-link-name" }, t("account.where.file")),
+          h("p", { class: "account-link-meta" }, t("account.where.file.hint"))),
+        button(t("account.where.file.go"), { kind: "ghost", size: "sm", dataset: { action: "to-file" }, onClick: goToData })),
+      owner ? h("p", { class: "account-note" }, t("account.sync.off.owner")) : null,
+      owner ? externalLink(`${REPO_BLOB}/docs/GOOGLE_SIGNIN.md`, t("account.sync.off.link")) : null);
+    return card(t("account.sync.title"), offered.length ? t("account.sync.lead") : "", body, { id: "sync", icon: "cloud", className: "account-sync" });
   }
 
   function paintSync() {
     const host = state.syncEl;
     if (!host || !getDoc()) return;
+    // The card is rebuilt while a sync runs by itself: whoever was on one of its controls stays on it.
+    const active = getDoc().activeElement;
+    if (!state.refocus && active && host !== active && typeof host.contains === "function" && host.contains(active)) {
+      const mark = ["data-action", "data-where", "data-profile-id"].find((name) => active.getAttribute(name));
+      state.refocus = mark ? `[data-card="sync"] [${mark}="${active.getAttribute(mark)}"]` : "[data-msg=\"link\"]";
+    }
     const next = buildSync();
+    if (state.refocus && state.refocus.startsWith("[data-card") && !next.querySelector(state.refocus.slice("[data-card=\"sync\"] ".length))) state.refocus = "[data-msg=\"link\"]";
     swap(host, next);
     state.syncEl = next;
     applyRefocus();
@@ -2077,7 +2362,7 @@
     const privacy = h("div", { class: "account-block" },
       h("h3", { class: "account-h3" }, t("account.privacy.title")),
       h("ul", { class: "account-list account-privacy" },
-        ["account.privacy.1", authConfigured() ? "account.sync.drive" : null, "account.privacy.2", "account.privacy.3", "account.privacy.4"].filter(Boolean)
+        ["account.privacy.1", clouds().includes("icloud") ? "account.icloud.privacy" : null, clouds().includes("google") ? "account.sync.drive" : null, "account.privacy.2", "account.privacy.3", "account.privacy.4"].filter(Boolean)
           .map((key) => h("li", null, icon("shield", { size: 16 }), h("span", null, t(key))))),
       h("p", null, externalLink(`${(L().config && L().config.publicUrl) || ""}privacy.html`, t("account.privacy.full"))));
     const keys = h("div", { class: "account-block" },
@@ -2115,17 +2400,16 @@
     };
     state.profilesEl = build(buildProfiles, "profiles");
     state.dataEl = build(buildData, "data");
-    const inApp = Boolean(L().config && L().config.platform === "ios"); // the iPhone app: no Google sync, already installed
-    state.syncEl = inApp ? null : build(buildSync, "sync");
-    state.installEl = inApp ? null : build(buildInstall, "install");
+    state.syncEl = build(buildSync, "where");
+    state.installEl = inApp() ? null : build(buildInstall, "install"); // the iPhone app is already installed
     state.aboutEl = build(buildAbout, "about");
     el.appendChild(h("div", { class: "page account-page" },
       h("header", { class: "account-head" },
         h("h1", { class: "screen-title is-tab account-title", "data-screen-title": "", tabindex: "-1" }, t("account.title")),
         h("p", { class: "screen-sub account-sub" }, t(authConfigured() ? "account.sync.sub" : "account.sub"))),
       h("div", { class: "account-layout" },
-        h("div", { class: "account-col account-col-main" }, state.profilesEl, state.dataEl),
-        h("div", { class: "account-col account-col-side" }, state.syncEl, state.installEl)),
+        h("div", { class: "account-col account-col-main" }, state.profilesEl, state.syncEl, state.dataEl),
+        h("div", { class: "account-col account-col-side" }, state.installEl)),
       state.aboutEl));
     state.dirty = false;
     applyRefocus();
@@ -2162,6 +2446,13 @@
         if (state.visible) repaintProfiles();
         else state.dirty = true;
       }));
+    }
+    if (bus && typeof bus.on === "function") {
+      state.offs.push(bus.on("auth:restore", () => {
+        state.copyFound = true;
+        offerCopy();
+      }));
+      state.offs.push(bus.on("screen:changed", offerCopy));
     }
     install.listeners.push(onInstallChange);
     state.offs.push(() => {
@@ -2216,6 +2507,8 @@
 
   function hide() {
     state.visible = false;
+    state.where = "";
+    state.messages.link = null;
     if (state.offAuth) {
       try {
         state.offAuth();
@@ -2238,7 +2531,7 @@
     state.mounted = false;
     state.dirty = true;
     state.importState = null;
-    state.messages = { data: null, install: null };
+    state.messages = { data: null, install: null, link: null };
     if (state.el && typeof state.el.textContent !== "undefined") state.el.textContent = "";
   }
 

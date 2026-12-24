@@ -275,8 +275,8 @@ const CHESSCOM_DOWNLOAD_BUDGET_MS = 75000;
 const SUPPORTED_LANGUAGES = ["es", "en"];
 const TRANSLATIONS = {
   es: {
-    "meta.title": "Black Pawn - Entrenamiento de Errores",
-    "landing.description": "Entrená cálculo, evaluación y toma de decisiones encontrando mejores jugadas en posiciones reales.",
+    "meta.title": "Black Pawn - Entrenamiento de errores",
+    "meta.description": "Entrenador de ajedrez gratuito y sin registro: aprendé de tus errores y de partidas clásicas, y ganá más puntos cuanto más cerca juegues de la mejor jugada del motor.",
     "buttons.start": "Empezar",
     "buttons.backHome": "Volver al inicio",
     "buttons.previous": "Anterior",
@@ -377,8 +377,8 @@ const TRANSLATIONS = {
     "wizard.status.answerQuestions": "Respondé las preguntas para preparar tu sesión.",
     "wizard.status.nextSession": "Configurá tu próxima sesión paso a paso.",
     "wizard.status.modeSourceOptions": "Configurá modo, fuente y opciones de análisis.",
-    "compat.gameFormat.solo": "Modo estudio (1 jugador)",
-    "compat.gameFormat.duel": "Modo duelo (2 jugadores)",
+    "compat.gameFormat.solo": "Modo estudio (1 persona)",
+    "compat.gameFormat.duel": "Modo duelo (2 personas)",
     "players.default1": "Participante 1",
     "players.default2": "Participante 2",
     "players.targetLabel": "Usuario a analizar",
@@ -452,8 +452,8 @@ const TRANSLATIONS = {
     "analysis.elapsed": "Hace {seconds} s que el motor revisa tus jugadas en busca de errores. Podés cancelar cuando quieras.",
     "download.cancelled": "Cancelaste la descarga. No guardamos nada.",
     "download.cancelledSearch": "Cancelaste la búsqueda.",
-    "download.lastUser": "Usuario recordado en este navegador. Se borra con “Borrar datos guardados de partidas”.",
-    "privacy.remoteFetchConfirm": "Vamos a pedirle a {provider} las partidas públicas de {user}. El pedido sale directo de tu navegador a ese sitio: esta app no tiene servidor propio. Guardamos esas partidas, lo que el análisis encontró en ellas y tu usuario en este navegador hasta 7 días para no descargarlas ni analizarlas de nuevo; podés borrarlas con “Borrar datos guardados de partidas”. Si entrenás con ellas, tu perfil también guarda los nombres de los jugadores y el enlace de cada partida; eso lo borrás desde Perfiles y datos. En una computadora compartida, otra persona podría verlas. ¿Continuar?",
+    "download.lastUser": "Usuario recordado en este navegador. Se borra con «Borrar datos guardados de partidas».",
+    "privacy.remoteFetchConfirm": "Vamos a pedirle a {provider} las partidas públicas de {user}. El pedido sale directo de tu navegador a ese sitio: esta app no tiene servidor propio. Guardamos esas partidas, lo que el análisis encontró en ellas y tu usuario en este navegador hasta 7 días para no descargarlas ni analizarlas de nuevo; podés borrarlas con «Borrar datos guardados de partidas». Si entrenás con ellas, tu perfil también guarda los nombres de quienes jugaron y el enlace de cada partida; eso lo borrás desde Perfiles y datos. En una computadora compartida, otra persona podría verlas. ¿Continuar?",
     "privacy.remoteFetchCancelled": "Consulta cancelada. No se enviaron datos a {provider}.",
     "privacy.remoteFetchTitle": "Consultar partidas públicas",
     "privacy.remoteFetchAccept": "Aceptar",
@@ -487,7 +487,7 @@ const TRANSLATIONS = {
     "game.positionMeta": "{players} · Resultado {result} · Jugada {move} · Año {year}",
     "game.turnWhite": "Juegan las blancas",
     "game.turnBlack": "Juegan las negras",
-    "game.duelHint": "Competitivo local: ambos jugadores reciben exactamente las mismas posiciones y tiempo.",
+    "game.duelHint": "Duelo en este dispositivo: cada participante recibe las mismas posiciones y el mismo tiempo.",
     "game.soloHint": "Entrenamiento individual con puntaje total acumulado.",
     "game.studyMode": "Solo",
     "game.localDuel": "Duelo ({a} vs {b})",
@@ -501,14 +501,14 @@ const TRANSLATIONS = {
     "game.comparison.advantage": "Comparativa: ventaja para {player}.",
     "game.finalScoreSolo": "Puntaje final: {score}",
     "game.finalDraw": "Resultado final: empate.",
-    "game.finalWinner": "Ganador: {player}.",
+    "game.finalWinner": "Gana {player}.",
     "game.finalMatchScore": "Marcador final: {p1} {s1} - {s2} {p2}. {winner}",
     "game.sessionDone": "¡Sesión terminada!",
     "game.noMorePositions": "No se encontraron más posiciones.",
     "game.searchCancelled": "Búsqueda cancelada. Podés volver a buscar la próxima posición cuando quieras.",
     "game.sessionHintCitizen": "Objetivo de sesión: {target} posiciones. Detectadas: {detected}.",
     "game.sessionHintEngineer": "Objetivo de sesión: {target} posiciones. Puntaje: {system}. Detectadas por ahora: {detected}. Analizadas: {analyzed}/{total}.",
-    "overlay.evaluatingBoth": "Evaluando jugadas de ambos jugadores…",
+    "overlay.evaluatingBoth": "Evaluando las dos jugadas…",
     "overlay.evaluatingYours": "Evaluando tu jugada…",
     "overlay.difficultyWait": "Dificultad {label} · suele tardar unos segundos",
     "overlay.progressLabel": "{pct}% · {elapsed} s",
@@ -531,11 +531,11 @@ const TRANSLATIONS = {
     "analysis.status.prepareBase": "Preparando las partidas de {provider}…",
     "analysis.status.prepareEngine": "Preparando el motor de análisis…",
     "analysis.status.localEngineNotice": "El motor fuerte todavía no está listo: por ahora se usa el de respaldo, que analiza menos a fondo.",
-    "analysis.status.shuffle": "Barajando {games} partidas y buscando la primera posición para {player}…",
+    "analysis.status.shuffle": "Mezclando {games} partidas y buscando la primera posición para {player}…",
     "analysis.status.firstReady": "Primera posición detectada. Ya podés jugar.",
     "analysis.status.failed": "Algo salió mal al analizar tus partidas. Probá de nuevo.",
     "analysis.status.roundError": "No pudimos evaluar la jugada. Intentá de nuevo; si se repite, recargá la página.",
-    "provider.readyToDownload": "Listo. Tocá “Siguiente”: las partidas se descargan recién cuando empieza la sesión.",
+    "provider.readyToDownload": "Listo. Tocá «Siguiente»: las partidas se descargan recién cuando empieza la sesión.",
     "provider.baseReady": "Base lista para {username}.{warning}",
     "provider.sourceLoaded": "Fuente: {provider} ({username}) | {games} {games?partida cargada|partidas cargadas}.{warning}",
     "provider.modeChangedRedownload": "Cambiaste el modo. Las partidas se descargarán de nuevo al empezar.",
@@ -554,7 +554,7 @@ const TRANSLATIONS = {
     "provider.readyBlitz": "Listo: {total} {total?partida|partidas} de {user}: {slow} de ritmo {preferred} + {blitz} de Blitz (como complemento).",
     "provider.readyPreferred": "Listo: {total} {total?partida|partidas} de {user} de ritmo {preferred}.",
     "provider.noPublicValidGames": "No encontramos partidas públicas válidas para ese usuario. Probá otro usuario o plataforma.",
-    "provider.playerNotDetected": "No pudimos detectar el jugador en las partidas descargadas. Probá con otro usuario.",
+    "provider.playerNotDetected": "No pudimos reconocer quién sos en las partidas descargadas. Probá con otro usuario.",
     "provider.noAnalyzablePositions": "No encontramos posiciones analizables para ese usuario. Probá con otro usuario o plataforma.",
     "provider.requestedPlayerMissing": "Las partidas descargadas no incluyen a {user}. Revisá el nombre de usuario.",
     "provider.configChangedDuringDownload": "Cambiaste el usuario o la plataforma mientras se descargaba. Volvé a preparar la base.",
@@ -567,8 +567,8 @@ const TRANSLATIONS = {
     "difficulty.high": "alta",
   },
   en: {
-    "meta.title": "Black Pawn - Mistake Training",
-    "landing.description": "Train calculation, evaluation, and decision-making by finding better moves in real positions.",
+    "meta.title": "Black Pawn - Mistake training",
+    "meta.description": "Free chess trainer, no sign-up: learn from your mistakes and from classic games, and earn more points the closer you play to the engine's best move.",
     "buttons.start": "Start",
     "buttons.backHome": "Back to home",
     "buttons.previous": "Previous",
@@ -668,7 +668,7 @@ const TRANSLATIONS = {
     "wizard.status.currentStep": "Configure the current step to continue.",
     "wizard.status.answerQuestions": "Answer the questions to prepare your session.",
     "wizard.status.nextSession": "Set up your next session step by step.",
-    "wizard.status.modeSourceOptions": "Configure mode, source, and analysis options.",
+    "wizard.status.modeSourceOptions": "Configure mode, source and analysis options.",
     "compat.gameFormat.solo": "Study mode (1 player)",
     "compat.gameFormat.duel": "Duel mode (2 players)",
     "players.default1": "Player 1",
@@ -779,7 +779,7 @@ const TRANSLATIONS = {
     "game.positionMeta": "{players} · Result {result} · Move {move} · Year {year}",
     "game.turnWhite": "White to move",
     "game.turnBlack": "Black to move",
-    "game.duelHint": "Competitive local mode: both players get exactly the same positions and time.",
+    "game.duelHint": "Duel on this device: both players get the same positions and the same time.",
     "game.soloHint": "Individual training with total accumulated score.",
     "game.studyMode": "Solo",
     "game.localDuel": "Duel ({a} vs {b})",
@@ -793,14 +793,14 @@ const TRANSLATIONS = {
     "game.comparison.advantage": "Comparison: edge for {player}.",
     "game.finalScoreSolo": "Final score: {score}",
     "game.finalDraw": "Final result: draw.",
-    "game.finalWinner": "Winner: {player}.",
+    "game.finalWinner": "{player} wins.",
     "game.finalMatchScore": "Final score: {p1} {s1} - {s2} {p2}. {winner}",
     "game.sessionDone": "Session finished!",
     "game.noMorePositions": "No more positions were found.",
     "game.searchCancelled": "Search canceled. You can look for the next position whenever you want.",
     "game.sessionHintCitizen": "Session target: {target} positions. Found: {detected}.",
     "game.sessionHintEngineer": "Session target: {target} positions. Scoring: {system}. Found so far: {detected}. Analyzed: {analyzed}/{total}.",
-    "overlay.evaluatingBoth": "Evaluating both players' moves…",
+    "overlay.evaluatingBoth": "Evaluating both moves…",
     "overlay.evaluatingYours": "Evaluating your move…",
     "overlay.difficultyWait": "Difficulty {label} · usually takes a few seconds",
     "overlay.progressLabel": "{pct}% · {elapsed} s",
@@ -846,7 +846,7 @@ const TRANSLATIONS = {
     "provider.readyBlitz": "Ready: {total} {total?game|games} from {user}: {slow} {preferred} + {blitz} Blitz (as a top-up).",
     "provider.readyPreferred": "Ready: {total} {total?game|games} from {user} ({preferred}).",
     "provider.noPublicValidGames": "We could not find valid public games for that user. Try another user or platform.",
-    "provider.playerNotDetected": "We could not detect the player in the downloaded games. Try another user.",
+    "provider.playerNotDetected": "We could not tell which player you are in the downloaded games. Try another user.",
     "provider.noAnalyzablePositions": "We could not find analyzable positions for that user. Try another user or platform.",
     "provider.requestedPlayerMissing": "The downloaded games do not include {user}. Check the username.",
     "provider.configChangedDuringDownload": "You changed the user or platform while downloading. Prepare the base again.",
@@ -887,7 +887,7 @@ Ludus.i18n.register({
     "core.unsaved.blocked": "Esta sesión no se guardó: el navegador no deja guardar datos en este sitio (¿una pestaña privada?). Tu progreso se pierde al cerrar la pestaña.",
     "core.unsaved.quota": "Es posible que esta sesión no se haya guardado: el almacenamiento del navegador está lleno. Descargá una copia desde Perfiles y datos y liberá espacio para seguir guardando.",
     "core.resume.title": "Sesión interrumpida",
-    "core.resume.body": "Dejaste a medias “{title}”: respondiste {answered} de {total} posiciones. {saved} ¿Seguís con {left}?",
+    "core.resume.body": "Dejaste a medias «{title}»: respondiste {answered} de {total} posiciones. {saved} ¿Seguís con {left}?",
     "core.resume.left": "las {remaining} que faltan",
     "core.resume.left.one": "la que falta",
     "core.resume.saved": "Eso ya está guardado en tu progreso.",
@@ -912,8 +912,8 @@ Ludus.i18n.register({
     "core.result.provisional": "Puntaje provisional: no se pudo evaluar a fondo esta jugada.",
     "core.score.of": "{points} / {max} pts",
     "core.score.duelMax": "(máx. {max} pts)",
-    "core.clock.untimed": "Sin límite",
-    "core.clock.untimedAria": "Sin límite de tiempo",
+    "core.clock.untimed": "Sin reloj",
+    "core.clock.untimedAria": "Sin reloj: no hay límite de tiempo",
     "core.toast.achievement": "Logro desbloqueado: {name}",
     "core.toast.levelUp": "¡Subiste de nivel! {title}",
     "core.toast.achievements": "Logros desbloqueados: {names}",
@@ -930,7 +930,7 @@ Ludus.i18n.register({
     "core.session.default.own": "Tus partidas",
     "core.session.default.classic": "Partidas clásicas",
     "core.session.default.review": "Repaso de errores",
-    "core.session.default.daily": "Desafío del día",
+    "core.session.default.daily": "Desafío diario",
   },
   en: {
     "core.title.play": "Training",
@@ -979,8 +979,8 @@ Ludus.i18n.register({
     "core.result.provisional": "Provisional score: this move could not be evaluated in depth.",
     "core.score.of": "{points} / {max} pts",
     "core.score.duelMax": "(max. {max} pts)",
-    "core.clock.untimed": "No limit",
-    "core.clock.untimedAria": "No time limit",
+    "core.clock.untimed": "No clock",
+    "core.clock.untimedAria": "No clock: there is no time limit",
     "core.toast.achievement": "Achievement unlocked: {name}",
     "core.toast.levelUp": "Level up! {title}",
     "core.toast.achievements": "Achievements unlocked: {names}",
@@ -1428,6 +1428,8 @@ function syncLocalizedPlayerDefaults() {
 
 function updateDocumentLanguage() {
   document.documentElement.lang = preferredLocale();
+  const description = document.querySelector('meta[name="description"]');
+  if (description) description.setAttribute("content", t("meta.description"));
   // Once the router owns the screens, each screen sets its own title (and
   // re-sets it on a language change); this only names the page at boot.
   let routed = false;
@@ -1738,7 +1740,10 @@ function duelPlayerName(index) {
 // "Ver la que jugó Anderssen": the surname of the side to move, out of a
 // position's "White vs Black" players line (classics, notebook cards).
 function positionMoverName(position) {
-  const meta = position && position.meta ? position.meta : {};
+  const coach = ludusModule("Coach");
+  const stored = position && position.meta ? position.meta : {};
+  // The same spelling as the title of the game ("Kaspárov", "Réti").
+  const meta = coach && typeof coach.localizedMeta === "function" ? coach.localizedMeta(stored, STATE.language) : stored;
   const players = String(meta.players || "").split(/\s+vs\.?\s+/i);
   if (players.length !== 2) return "";
   let side = meta.sideToMove;
@@ -1754,6 +1759,18 @@ function positionMoverName(position) {
   if (full.includes(",")) return full.split(",")[0].trim();
   const words = full.split(" ");
   return words[words.length - 1];
+}
+
+// A position of the person's own games, also when it comes back as a card of the notebook: nobody else's place is taken.
+function isOwnGamePosition(position) {
+  if ((STATE.session && STATE.session.kind === "own") || position.source === "own") return true;
+  if (!position.cardId) return false;
+  try {
+    const card = ludusModule("Profile").notebook.get(position.cardId);
+    return Boolean(card && card.source === "own");
+  } catch (error) {
+    return false;
+  }
 }
 
 function gameMoveAuthorName() {
@@ -2122,14 +2139,18 @@ function enterResultAnalysisMode() {
   if (hadFocus && resultAnalysisResetBtn) resultAnalysisResetBtn.focus();
 }
 
-// Back to the position of the result. The stepper of the engine lines is redrawn
-// collapsed, and the panel keeps its scroll.
+// Back to the position of the result, which ends the exploration: "Explore board" comes
+// back in the place of the button that was pressed. The stepper of the engine lines is
+// redrawn collapsed, and the panel keeps its scroll.
 function resetResultAnalysisBoard() {
   if (!STATE.resultView.visible || !STATE.resultView.snapshotFen) return;
-  if (STATE.resultView.analysisMode) setUiPhase("result_analysis", false);
+  STATE.resultView.analysisMode = false;
+  setUiPhase("result", true);
   STATE.resultView.pv = null;
   applyResultSnapshotToBoard();
+  const hadFocus = document.activeElement === resultAnalysisResetBtn;
   updateResultAnalysisControls();
+  if (hadFocus && resultAnalysisBtn) resultAnalysisBtn.focus();
   renderResultViewContext();
 }
 
@@ -2217,12 +2238,26 @@ function setCoachExpanded(expanded) {
 
 // Tells a screen reader something without moving the focus (a polite live region).
 function announcePlay(text) {
-  if (!playAnnounceEl || !text) return;
-  playAnnounceEl.textContent = "";
+  if (text) sayIn(playAnnounceEl, text);
+}
+
+const announceTimers = new Map();
+
+function sayIn(el, text) {
+  if (!el) return;
+  clearTimeout(announceTimers.get(el));
+  el.textContent = "";
   // A change of text is what is read; clearing first makes a repeated sentence count.
-  setTimeout(() => {
-    playAnnounceEl.textContent = text;
-  }, 30);
+  if (text) announceTimers.set(el, setTimeout(() => {
+    el.textContent = text;
+  }, 30));
+}
+
+// A new position or a new screen: what was said about the one before is no longer there to be read.
+function clearAnnouncements() {
+  sayIn(playAnnounceEl, "");
+  sayIn(hintAnnounceEl, "");
+  sayIn(soloClockAnnounceEl, "");
 }
 
 // The result of a round on screen: the live region (read out loud), then the panel.
@@ -2374,6 +2409,7 @@ function renderResultViewContext() {
 // result goes through here, so none of them can forget that last step.
 function revealResultOverlay() {
   STATE.resultView.visible = true;
+  clearAnnouncements();
   if (resultOverlayEl) resultOverlayEl.classList.remove("hidden");
   // The skeleton of the evaluating state (or the card of the position) is done with: leaving
   // it behind would keep an aria-busy region in the tree and a second .co-hero in the panel.
@@ -2624,8 +2660,8 @@ function renderThinkingPanel() {
   }
   try {
     const model = coach.positionModel({ position, session: STATE.session ? { kind: STATE.session.kind } : null, lang: STATE.language });
-    if (STATE.session && STATE.session.kind !== "own" && !model.moverName) model.moverName = positionMoverName(position);
-    if (STATE.session && STATE.session.kind === "own") model.moverName = "";
+    if (isOwnGamePosition(position)) model.moverName = "";
+    else if (!model.moverName) model.moverName = positionMoverName(position);
     const playerIndex = announcedPlayerIndex();
     coach.renderThinking(coachThinkingEl, model, {
       duel: isDuelMode() ? { name: duelPlayerName(playerIndex), initials: initialsFromName(duelPlayerName(playerIndex), "J") } : null,
@@ -2802,7 +2838,8 @@ const CLOCK_ANNOUNCE_MILESTONES_SEC = [60, 30, 10, 0];
 // board/turn/result announcements. Only these milestones reach the live region, and each
 // one only once.
 function announceClockMilestone(totalSeconds) {
-  if (!soloClockAnnounceEl) return;
+  // Only a running clock speaks: before the first round there is no deadline and the time left reads as zero.
+  if (!soloClockAnnounceEl || !STATE.timer.running) return;
   if (!CLOCK_ANNOUNCE_MILESTONES_SEC.includes(totalSeconds)) return;
   if (STATE.timer.lastAnnouncedSeconds === totalSeconds) return;
   STATE.timer.lastAnnouncedSeconds = totalSeconds;
@@ -2971,8 +3008,13 @@ function resumeRoundTimer() {
   announcePlay(t(secondsLeft === 1 ? "core.clock.resumed.one" : "core.clock.resumed", { seconds: secondsLeft }));
 }
 
-function onPageVisibilityChange() {
-  if (pageIsHidden()) pauseRoundTimer();
+// The clock also sleeps while a question ("Back to the start?") covers the board: css/coach.css hides the pieces meanwhile.
+function roundClockMustSleep() {
+  return consentModalOpen || pageIsHidden();
+}
+
+function syncRoundClockPause() {
+  if (roundClockMustSleep()) pauseRoundTimer();
   else resumeRoundTimer();
 }
 
@@ -2991,7 +3033,7 @@ function startRoundTimer() {
     timer.lastAnnouncedSeconds = null;
     if (soloClockAnnounceEl) soloClockAnnounceEl.textContent = "";
     updateRoundTimerUi();
-    if (pageIsHidden()) pauseRoundTimer();
+    if (roundClockMustSleep()) pauseRoundTimer();
     return;
   }
   const durationMs = Math.round(normalizeTurnTimeSeconds(STATE.turnTimeSeconds) * 1000);
@@ -3003,7 +3045,7 @@ function startRoundTimer() {
   timer.remainingAtPause = durationMs;
   if (soloClockAnnounceEl) soloClockAnnounceEl.textContent = "";
   updateRoundTimerUi(durationMs);
-  if (pageIsHidden()) pauseRoundTimer();
+  if (roundClockMustSleep()) pauseRoundTimer();
   else scheduleClockTick();
 }
 
@@ -4467,6 +4509,7 @@ function showConfirmModal(options = {}) {
   }
   if (consentModalOpen) return Promise.resolve(false);
   consentModalOpen = true;
+  syncRoundClockPause();
 
   const retypeText = typeof options.retypeText === "string" ? options.retypeText.trim() : "";
   const needsRetype = retypeText !== "";
@@ -4501,6 +4544,7 @@ function showConfirmModal(options = {}) {
     const cleanup = (accepted) => {
       consentModalOpen = false;
       consentOverlayEl.classList.add("hidden");
+      syncRoundClockPause();
       consentOverlayAcceptBtn.removeEventListener("click", onAccept);
       consentOverlayCancelBtn.removeEventListener("click", onCancel);
       consentOverlayEl.removeEventListener("keydown", onKeyDown);
@@ -4648,6 +4692,12 @@ function formatPoints(value, options = {}) {
   if (preferredLocale() === "es") text = text.replace(".", ",");
   if (signed && rounded > 0) text = `+${text}`;
   return text;
+}
+
+// "0.4" / "0,4": always one decimal, so the counter does not jump.
+function elapsedSecondsText(ms) {
+  const text = (ms / 1000).toFixed(1);
+  return preferredLocale() === "es" ? text.replace(".", ",") : text;
 }
 
 function computeLossAgainstBest(bestMoverScore, choiceMoverScore) {
@@ -5457,6 +5507,9 @@ async function setupStockfish() {
     }
     STATE.engine = { mode: "stockfish", instance, ready: true };
     STATE.engineStatus = "ready";
+    // The position on screen was drawn while the engine loaded: its "not ready yet" notice is no longer true.
+    const notice = coachThinkingEl && coachThinkingEl.querySelector ? coachThinkingEl.querySelector(".co-think-backup") : null;
+    if (notice) notice.remove();
     return true;
   } catch (error) {
     if (instance) {
@@ -6609,6 +6662,7 @@ function startRound(options = {}) {
   renderSessionTitle();
   renderPlayHeader();
   renderThinkingPanel();
+  clearAnnouncements();
   stopRoundTimer();
   if (!duelReadyGate) startRoundTimer();
   updateNextButton();
@@ -6885,12 +6939,7 @@ function updateHintButton() {
 // arms a confirmation, writes to it, so it stays quiet otherwise and the clock's milestones
 // cannot overwrite it.
 function announceHint(text) {
-  const target = hintAnnounceEl || soloClockAnnounceEl;
-  if (!target) return;
-  target.textContent = "";
-  setTimeout(() => {
-    target.textContent = text;
-  }, 30);
+  sayIn(hintAnnounceEl || soloClockAnnounceEl, text);
 }
 
 // ---------- Guard rails against a slipping finger ----------
@@ -7149,7 +7198,7 @@ async function resolveRound(move, options = {}) {
         const elapsedTotalMs = Math.max(0, Number(payload.elapsedTotalMs) || 0);
         setPositionSearchProgress(ratio, t("overlay.progressLabel", {
           pct: Math.round(ratio * 100),
-          elapsed: (elapsedTotalMs / 1000).toFixed(1),
+          elapsed: elapsedSecondsText(elapsedTotalMs),
         }));
       },
     });
@@ -7413,7 +7462,7 @@ function beginRoundEvaluationOverlay(plan) {
       progressRatio: 0,
       progressLabel: t("overlay.progressLabel", {
         pct: 0,
-        elapsed: "0.0",
+        elapsed: elapsedSecondsText(0),
       }),
       facts: true,
       factsDelayMs: OVERLAY_FACTS_DELAY_MS,
@@ -8011,6 +8060,8 @@ function sessionRewardsView() {
   if (!rewards) return null;
   // A duel has no combined experience card: what each player earned, player by player.
   if (STATE.session.mode === "duel") return { players: rewards.players.map((mine) => ({ xp: mine.xp, unlocked: mine.unlocked.slice() })) };
+  // Null without a profile: the summary then says what playing with one gives.
+  if (!sessionProfileId(0)) return null;
   return { xp: rewards.xp, cards: rewards.cards, nextDue: rewards.nextDue, unlocked: rewards.unlocked.slice(), levelAfter: rewards.level, levelUp: rewards.levelUp };
 }
 
@@ -8437,6 +8488,7 @@ function revealDuelSecondTurn() {
 // overlays, the summary, the hints. It does not route anywhere.
 function resetGameSurface() {
   stopRoundTimer();
+  clearAnnouncements();
   hideHandoffOverlay();
   hidePositionSearchOverlay();
   closePromotionPicker({ skipFocusReturn: true });
@@ -10506,7 +10558,7 @@ document.addEventListener("pointerdown", (event) => {
   noteInputKind(type === "touch" || type === "pen" ? "touch" : "mouse");
 }, true);
 document.addEventListener("keydown", () => noteInputKind("keyboard"), true);
-document.addEventListener("visibilitychange", onPageVisibilityChange);
+document.addEventListener("visibilitychange", syncRoundClockPause);
 // Closing the tab or reloading in the middle of a session with answers asks first (desktop browsers).
 window.addEventListener("beforeunload", onBeforeUnload);
 if (handoffOverlayEl) {
@@ -10924,6 +10976,12 @@ function bootCore() {
   // The landing page is for someone who has never been here; everybody else starts at home.
   if (shouldShowLanding()) showLandingScreen();
   else goHome();
+  try {
+    const auth = ludusModule("Auth");
+    if (auth && typeof auth.start === "function") auth.start(); // the iPhone app's own sync; nothing on the website
+  } catch (error) {
+    console.error("[Ludus] sync could not start", error);
+  }
   // A session that a reload or a closed tab interrupted is offered once, when the screen has settled.
   setTimeout(() => {
     void offerSessionResume();

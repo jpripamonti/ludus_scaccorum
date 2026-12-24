@@ -53,6 +53,14 @@
     return ui && typeof ui.icon === "function" ? ui.icon(name, options) : null;
   }
 
+  function formatNumber(value) {
+    try {
+      return new Intl.NumberFormat(L().i18n.lang() === "en" ? "en-US" : "es-AR").format(value);
+    } catch (error) {
+      return String(value);
+    }
+  }
+
   // ---------- Text ----------
 
   const TEXT = {
@@ -69,6 +77,8 @@
       "shell.nav.more": "Más",
       "shell.nav.settings": "Ajustes",
       "shell.nav.account": "Perfiles y datos",
+      "shell.title.account": "Perfiles",
+      "shell.title.openings": "Aperturas",
       "shell.more.title": "Más",
       "shell.notebook.due": "{n} para repasar",
       "shell.streak.label": "Racha de {n} días",
@@ -117,6 +127,8 @@
       "shell.nav.more": "More",
       "shell.nav.settings": "Settings",
       "shell.nav.account": "Profiles and data",
+      "shell.title.account": "Profiles",
+      "shell.title.openings": "Openings",
       "shell.more.title": "More",
       "shell.notebook.due": "{n} to review",
       "shell.streak.label": "{n}-day streak",
@@ -177,7 +189,9 @@
     { id: "account", icon: "user", key: "shell.nav.account" },
   ];
   const HASH_ROUTES = ["home", "classics", "notebook", "progress", "museum", "settings", "account", "daily", "openings"];
-  const MORE_IDS = MORE_ITEMS.map((item) => item.id);
+  const MORE_IDS = MORE_ITEMS.map((item) => item.id).concat("openings");
+  // The phone's header has room for one word: these screens have a shorter name there, or no tab to take it from.
+  const TITLE_KEYS = { account: "shell.title.account", openings: "shell.title.openings" };
   const HIDDEN_ON = ["game"];
   const MINIMAL_ON = ["landing"];
 
@@ -438,8 +452,8 @@
     const full = data.profiles.length >= max;
     const info = data.stats && data.stats.level
       ? (data.stats.level.max
-        ? t("shell.profile.xpMax", { xp: data.stats.xp })
-        : t("shell.profile.xp", { xp: data.stats.xp, next: data.stats.level.xpToNext }))
+        ? t("shell.profile.xpMax", { xp: formatNumber(data.stats.xp) })
+        : t("shell.profile.xp", { xp: formatNumber(data.stats.xp), next: formatNumber(data.stats.level.xpToNext) }))
       : "";
     popover.appendChild(h("p", { class: "sh-pop-title" }, t("shell.profile.title")));
     popover.appendChild(h("ul", { class: "sh-pop-list" }, rows));
@@ -778,11 +792,14 @@
     applyVisibility();
   }
 
+  // The number of the notebook's headline: today's session, not everything that waits.
   function readDue() {
     const Profile = profileApi();
     try {
       const counts = Profile && Profile.notebook && Profile.notebook.counts ? Profile.notebook.counts() : null;
-      return counts ? counts.due : 0;
+      const due = counts ? counts.due : 0;
+      const notebook = L().Screens && L().Screens.notebook;
+      return notebook && typeof notebook.todayCount === "function" ? notebook.todayCount(due) : due;
     } catch (error) {
       return 0;
     }
@@ -871,8 +888,9 @@
       if (typeof brand.insertAdjacentElement === "function") brand.insertAdjacentElement("afterend", state.refs.title);
     }
     const item = NAV_ITEMS.concat(MORE_ITEMS).find((entry) => entry.id === state.screen && entry.id !== "home");
-    state.refs.title.textContent = item ? t(item.key) : "";
-    if (doc.body) doc.body.dataset.titled = item ? "yes" : "no";
+    const key = TITLE_KEYS[state.screen] || (item && item.key);
+    state.refs.title.textContent = key ? t(key) : "";
+    if (doc.body) doc.body.dataset.titled = key ? "yes" : "no";
   }
 
   function onScreenChanged(payload) {
@@ -949,6 +967,7 @@
     on("screen:changed", onScreenChanged);
     on("profile:changed", scheduleUpdate);
     on("notebook:changed", scheduleUpdate);
+    on("notebook:size", scheduleUpdate);
     on("language:changed", () => update());
     on("session:completed", scheduleUpdate);
     on("storage:failed", scheduleUpdate);

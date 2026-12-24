@@ -686,7 +686,7 @@ test("gallery: one card per game with a board, links, counts; the shell of the s
   const link = q(card, ".classics-card-link");
   assert.strictEqual(link.getAttribute("href"), "#/classics/opera-1858");
   assert.ok(text(card).includes("La Ópera") && text(card).includes("Paul Morphy") && text(card).includes("Defensa Philidor") && text(card).includes("6 posiciones") && text(card).includes("1858"));
-  assert.ok(!text(card).includes("Jugadas contrastadas") && !text(card).includes("C41"), "the verified mark and the opening code are on the game page, not on every card");
+  assert.ok(!text(card).includes("Jugadas verificadas") && !text(card).includes("C41"), "the verified mark and the opening code are on the game page, not on every card");
   assert.ok(text(card).includes("Fácil"), "difficulty is written, not only drawn");
   assert.strictEqual(findAll(card, byClass("classics-diff-dot")).length, 3);
   assert.strictEqual(findAll(card, (n) => n.classList.contains("classics-diff-dot") && n.classList.contains("is-on")).length, 1);
@@ -882,7 +882,7 @@ test("game page: opening a card shows the replay, mirrors the hash and moves foc
   assert.strictEqual(findAll(el, (n) => n.classList.contains("classics-move") && n.classList.contains("is-training")).length, 6);
   assert.ok(text(q(el, ".classics-train-how")).startsWith("Jugás con las blancas: en cada posición elegís tu jugada"));
   assert.ok(text(q(el, ".classics-about")).includes("Fuentes y verificación"));
-  assert.ok(text(q(el, ".classics-about")).includes("Jugadas contrastadas") && text(q(el, ".classics-about")).includes("C41"), "what the card no longer says is here");
+  assert.ok(text(q(el, ".classics-about")).includes("Jugadas verificadas") && text(q(el, ".classics-about")).includes("C41"), "what the card no longer says is here");
   const shown = text(q(el, ".classics-sources"));
   assert.ok(shown.includes("PGN Mentor") && shown.includes("Las jugadas") && shown.includes("La historia"));
   assert.ok(!/\.pgn|mirror|web search|not used|Fact-check/i.test(shown), "short citations, not the working notes");
@@ -1823,7 +1823,7 @@ test("copy: American English, no tuteo, one name for accuracy, and a plural that
     assert.strictEqual(t("classics.progress.detail.one", { total: 8, passed, accuracy: 55 }, "en"), `You have practiced 1 of 8 positions of this game and passed ${passed}. Accuracy of your best attempt: 55%.`);
   });
   assert.strictEqual(t("classics.card.practised", { played: 2, total: 8 }, "en"), "2 of 8 practiced");
-  assert.strictEqual(t("classics.mix.available.one", {}, "es"), "Hay 1 posición hasta esa dificultad.");
+  assert.strictEqual(t("classics.mix.available.one", {}, "es"), "Hay 1 posición hasta esa dificultad, sin contar los mates en una.");
   assert.strictEqual(t("classics.daily.streak.one", {}, "en"), "Streak: 1 day");
 });
 

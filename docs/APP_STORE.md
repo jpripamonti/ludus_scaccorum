@@ -12,9 +12,18 @@ What to paste in App Store Connect. The app is free, with no purchases and no ad
 - Privacy policy: https://jpripamonti.github.io/ludus_scaccorum/privacy.html
 - Support: https://github.com/jpripamonti/ludus_scaccorum/issues
 - App privacy form: "Data Not Collected". The developer receives nothing; the request for a person's public games goes
-  straight from the phone to Lichess or Chess.com.
+  straight from the phone to Lichess or Chess.com. Checked on 2026-12-24 against
+  [Apple's definition](https://developer.apple.com/app-store/app-privacy-details/): data is "collected" when it leaves the
+  device in a way that lets the developer or its partners read it beyond the request, and what Apple itself collects need not
+  be declared. A copy in the person's own iCloud or Google Drive cannot be read by the developer, so the answer stays the
+  same. That is our reading: Apple's page does not name the case of a person's own cloud.
+- Cloud wording: the descriptions below are for a version without a cloud. If the published version includes iCloud
+  (`docs/IOS_APP.md`), replace the sentence about where the progress stays with the one under each description.
 - Age rating: no violence, no gambling, no chat, no web browsing inside the app.
 - Encryption: only the system's HTTPS (already declared in `Info.plist`).
+
+- Pictures: `docs/app-store/es` and `docs/app-store/en`, in order, 1320x2868 (the 6.9" size). Made on 2026-12-24 with demo data
+  from the real app in the simulator; take them again if the screens change much.
 
 ## Description (Spanish)
 
@@ -27,6 +36,8 @@ Black Pawn te muestra posiciones de partidas reales y te pide una jugada. Cuanto
 - Recorré la historia del ajedrez en el museo.
 
 El motor Stockfish analiza en tu iPhone. No hay cuentas, publicidad ni seguimiento, y tu progreso queda en tu teléfono.
+
+(Con iCloud: "No hay cuentas, publicidad ni seguimiento. Tu progreso queda en tu teléfono y, si querés, también en tu iCloud, para recuperarlo cuando cambies de iPhone.")
 
 Black Pawn es software libre (GPL-3.0). Es un proyecto independiente, sin afiliación con Chess.com ni Lichess.
 
@@ -42,6 +53,8 @@ Black Pawn shows you positions from real games and asks for a move. The closer y
 
 The Stockfish engine runs on your iPhone. There are no accounts, no ads and no tracking, and your progress stays on your phone.
 
+(With iCloud: "There are no accounts, no ads and no tracking. Your progress stays on your phone and, if you like, in your iCloud too, so you get it back when you change iPhone.")
+
 Black Pawn is free software (GPL-3.0). It is an independent project, not affiliated with Chess.com or Lichess.
 
 ## Notes for the reviewer (English)
@@ -56,5 +69,8 @@ of the app is at https://github.com/jpripamonti/ludus_scaccorum.
   included, that say they are not affiliated, ask for one thing at a time, and do not copy its boards, pieces, sounds or
   move symbols. Its [user agreement](https://www.chess.com/legal/user-agreement) is stricter about downloading games and
   automated access and does not mention the API; for doubtful cases the API page points to legal@chess.com.
-- Lichess: its [API tips](https://lichess.org/page/api-tips) ask for one request at a time. Its terms of service refuse
-  automated reading and were not checked: read them before publishing.
+- Lichess: its [API documentation](https://github.com/lichess-org/api/blob/master/doc/specs/lichess-api.yaml) is open to
+  third-party apps and asks for three things: one request at a time, a pause of a minute after a "too many requests" answer,
+  and a `User-Agent` that names the application (the iPhone app adds `BlackPawnChess/1.0`, set in
+  `ios/App/App/capacitor.config.json`; a website cannot change the browser's). Its general terms of service refuse automated
+  reading and were not checked: a person has to read them at https://lichess.org/terms-of-service.

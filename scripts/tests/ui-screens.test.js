@@ -603,6 +603,8 @@ test("shell: nav, aria-current, notebook badge, streak, language labels, hidden 
   const { Ludus, els, doc, advance } = createEnv();
   await Ludus.Classics.load();
   Ludus.Profile.ensureActive();
+  // The fake elements have no insertAdjacentElement; the title goes next to the brand.
+  findAll(els.header, (el) => el.getAttribute("id") === "shell-brand")[0].insertAdjacentElement = (where, el) => els.header.appendChild(el);
   Ludus.shell.mount(els.app);
   const links = findAll(els.nav, (el) => el.tagName === "A");
   assert.deepStrictEqual(links.map((a) => a.getAttribute("data-nav")), ["home", "classics", "notebook", "progress", "museum"]);
@@ -622,6 +624,22 @@ test("shell: nav, aria-current, notebook badge, streak, language labels, hidden 
   await flush();
   assert.ok(!badge().hidden && Number(text(badge())) > 0);
   assert.ok(text(findAll(els.nav, byClass("sh-badge-text"))[0]).includes("para repasar"));
+  // It is the notebook's number for today, not everything that waits.
+  Ludus.Screens.notebook = { todayCount: (due) => Math.min(due, 1) };
+  Ludus.shell.update();
+  assert.strictEqual(text(badge()), "1");
+  // The phone's header: a short name for the account, a name for the openings, and "More" as their tab.
+  const title = () => text(findAll(els.header, (el) => el.getAttribute("id") === "shell-title")[0]);
+  const more = findAll(doc.body, byClass("sh-more"))[0];
+  [["openings", "Aperturas"], ["account", "Perfiles"]].forEach(([id, name]) => {
+    if (!Ludus.router.show(id)) {
+      Ludus.router.register(id, { el: doc.createElement("section") });
+      Ludus.router.show(id);
+    }
+    assert.strictEqual(title(), name);
+    assert.strictEqual(doc.body.dataset.titled, "yes");
+    assert.ok(more.classList.contains("is-active"), id);
+  });
   // Language: labels follow.
   Ludus.i18n.setLanguage("en", { persist: false });
   assert.deepStrictEqual(labelsOf(), ["Home", "Classics", "Notebook", "Progress", "History"]);
@@ -657,6 +675,11 @@ test("shell: profile chip and popover switch profiles, cap at 4, open the add-pr
   chip().click();
   assert.strictEqual(chip().getAttribute("aria-expanded"), "true");
   assert.strictEqual(chip().getAttribute("aria-controls"), findAll(els.status, byClass("sh-pop"))[0].getAttribute("id"), "while open, aria-controls points at the popover that exists");
+  const stats = Ludus.Profile.stats;
+  Ludus.Profile.stats = (...args) => Object.assign(stats(...args), { xp: 19673 });
+  Ludus.shell.update();
+  assert.ok(text(findAll(els.status, byClass("sh-pop-xp"))[0]).startsWith("19.673 XP"), "the number is written as on the home screen");
+  Ludus.Profile.stats = stats;
   const rows = findAll(els.status, byClass("sh-pop-row"));
   assert.strictEqual(rows.length, 2);
   assert.strictEqual(rows[0].getAttribute("aria-current"), "true");

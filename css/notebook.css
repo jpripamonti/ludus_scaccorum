@@ -212,7 +212,8 @@
 .notebook-more[open] .notebook-more-summary .ui-icon,
 .notebook-how[open] .notebook-how-summary .ui-icon { transform: rotate(180deg); }
 .notebook-more-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); padding: var(--space-2) 0 var(--space-1); }
-.notebook-clear { justify-self: start; }
+.notebook-clear,
+.notebook-tag-filter { justify-self: start; }
 
 /* ── Cards ── */
 .notebook-cards {

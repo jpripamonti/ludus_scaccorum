@@ -810,9 +810,9 @@ async function progressScenario(browser) {
   }
   await page.locator(".progress-weak-notebook").first().click();
   assert.strictEqual(await routerCurrent(page), "notebook");
-  await page.waitForSelector("#notebook-f-tag");
+  await page.waitForSelector(".notebook-tag-filter");
   assert.strictEqual(await page.locator("#notebook-f-tag").inputValue(), firstWeak.tag, "the notebook is filtered by that theme");
-  assert.strictEqual(await page.locator(".notebook-more").getAttribute("open"), "", "the filter is visible, not hidden");
+  assert.strictEqual(await page.locator(".notebook-more").getAttribute("open"), null, "the filters stay folded: the theme is a chip");
   await openProgress(page);
 
   step("a weak theme can be trained from here");

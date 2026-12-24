@@ -224,12 +224,12 @@
     "board.lastMove": [["Resaltar la última jugada", "Highlight the last move"], ["Pinta el origen y el destino de la última jugada.", "Tints the origin and destination of the last move."]],
     "board.animation": [["Animación de piezas", "Piece animation"], ["Automática respeta la configuración de tu sistema.", "Automatic follows your system setting."]],
     "board.drag": [["Arrastrar piezas", "Drag pieces"], ["Además de tocar origen y destino, podés arrastrar la pieza.", "Besides tapping origin and destination, you can drag the piece."]],
-    "board.confirmMove": [["Confirmar la jugada", "Confirm the move"], ["Pide un “Confirmar” antes de puntuar la jugada, para que un dedo que se resbala no te cueste puntos. “Con el dedo” lo pide solo al tocar la pantalla.", "Asks for a “Confirm” before the move is scored, so a slipping finger does not cost you points. “With a finger” only asks when you touch the screen."]],
+    "board.confirmMove": [["Confirmar la jugada", "Confirm the move"], ["Pide un «Confirmar» antes de puntuar la jugada, para que un dedo que se resbala no te cueste puntos. «Con el dedo» lo pide solo al tocar la pantalla.", "Asks for a “Confirm” before the move is scored, so a slipping finger does not cost you points. “With a finger” only asks when you touch the screen."]],
     "notation.style": [["Letras de las piezas", "Piece letters"], ["Las letras con que se escriben las jugadas: rey, dama, torre, alfil y caballo.", "The letters moves are written with: king, queen, rook, bishop and knight."]],
     "sound.enabled": [["Sonidos", "Sounds"], ["Efectos al mover, capturar y acertar.", "Effects for moves, captures and good answers."]],
     "sound.volume": [["Volumen", "Volume"], ["Qué tan fuertes suenan los efectos.", "How loud the effects are."]],
     "haptics": [["Vibración", "Vibration"], ["Vibración corta en celulares compatibles.", "A short vibration on supported phones."]],
-    "clock.mode": [["Reloj", "Clock"], ["Con tiempo, cada posición tiene un límite; sin tiempo, pensás tranquilo.", "Timed gives each position a limit; untimed lets you think freely."]],
+    "clock.mode": [["Reloj", "Clock"], ["Con reloj, cada posición tiene un límite de tiempo; sin reloj, pensás con calma.", "With a clock, each position has a time limit; with no clock, you think at your own pace."]],
     "clock.seconds": [["Tiempo por posición", "Time per position"], ["Cuánto tiempo tenés para elegir tu jugada.", "How long you have to choose your move."]],
     "engine.strength": [["Profundidad del análisis", "Analysis depth"], ["Más profundo es más preciso, pero tarda más en cada posición.", "Deeper is more accurate but takes longer per position."]],
     "engine.movetimeMs": [["Tiempo de análisis", "Analysis time"], ["Milisegundos que el motor piensa en cada búsqueda, hasta 3500: una ronda suma varias búsquedas y tiene su propio tope.", "Milliseconds the engine thinks on each search, up to 3500: a round adds several searches and has a cap of its own."]],
@@ -241,9 +241,9 @@
     "hints.enabled": [["Pistas", "Hints"], ["Permiten ver ayuda a cambio de puntos.", "Let you see help in exchange for points."]],
     "mistakes.sensitivity": [["Sensibilidad de errores", "Mistake sensitivity"], ["Qué tan grande tiene que ser la pérdida para que cuente como error en tus partidas.", "How large a loss must be to count as a mistake in your games."]],
     "a11y.textScale": [["Tamaño del texto", "Text size"], ["Agranda el texto de toda la app.", "Makes all text in the app larger."]],
-    "a11y.contrast": [["Contraste", "Contrast"], ["Refuerza bordes y colores para leer mejor.", "Strengthens borders and colours for easier reading."]],
+    "a11y.contrast": [["Contraste", "Contrast"], ["Refuerza bordes y colores para leer mejor.", "Strengthens borders and colors for easier reading."]],
     "a11y.motion": [["Movimiento", "Motion"], ["Reducir quita animaciones y transiciones.", "Reduce removes animations and transitions."]],
-    "a11y.shortcuts": [["Atajos de teclado", "Keyboard shortcuts"], ["Las letras H, N, E, B y M funcionan en la pantalla de juego. Apagalas si escribís por voz o las pulsás sin querer.", "The letters H, N, E, B and M work on the play screen. Turn them off if you use speech input or press them by accident."]],
+    "a11y.shortcuts": [["Atajos de teclado", "Keyboard shortcuts"], ["Las letras H, N, E, B y M funcionan en la pantalla de juego. Apagalas si escribís por voz o las apretás sin querer.", "The letters H, N, E, B and M work on the play screen. Turn them off if you use speech input or press them by accident."]],
   };
 
   const OPTION_TEXT = {
@@ -254,7 +254,7 @@
     "board.animation": { auto: ["Automática", "Automatic"], on: ["Activada", "On"], off: ["Desactivada", "Off"] },
     "board.confirmMove": { off: ["No", "No"], touch: ["Con el dedo", "With a finger"], always: ["Siempre", "Always"] },
     "notation.style": { auto: ["Según el idioma", "Follow the language"], english: ["K Q R B N", "K Q R B N"], spanish: ["R D T A C", "R D T A C"] },
-    "clock.mode": { timed: ["Con tiempo", "Timed"], untimed: ["Sin tiempo", "Untimed"] },
+    "clock.mode": { timed: ["Con reloj", "With a clock"], untimed: ["Sin reloj", "No clock"] },
     "engine.strength": {
       fast: ["Rápido", "Fast"], balanced: ["Equilibrado", "Balanced"], deep: ["Profundo", "Deep"], custom: ["Personalizado", "Custom"],
     },

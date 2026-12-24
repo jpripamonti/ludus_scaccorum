@@ -179,6 +179,8 @@ function closeModal(env) {
   env.advance(400);
 }
 const card = (env, id) => q(env.el, `[data-card="${id}"]`);
+// Picks an option of "where your progress is kept" (it only shows its part).
+const pick = (env, value) => q(env.el, `[data-where="${value}"]`).dispatch("change");
 const profileCards = (env) => qa(env.el, "li.account-profile");
 const action = (root, name, id) => q(root, id ? `[data-action="${name}"][data-id="${id}"]` : `[data-action="${name}"]`);
 
@@ -862,24 +864,23 @@ test("delete all: in Spanish the word is BORRAR; Cancel wipes nothing", () => {
 test("sync: not configured is a quiet card with the sentence, the owner's pointer and no sign-in button", () => {
   const env = mountAndShow(createEnv({ language: "en", configured: false }));
   const { el } = env;
-  const off = card(env, "sync-off");
-  assert.ok(off, "the informational card");
-  assert.ok(!card(env, "sync"));
+  const off = card(env, "sync");
   const content = text(off);
-  assert.ok(content.includes("Sync with Google is not available in this version. Meanwhile, downloading your progress and loading it on the other device"));
+  assert.ok(content.includes("Only on this device") && content.includes("download a file here and load it there"), content);
+  assert.strictEqual(qa(off, "input").length, 0, "one option is not a choice");
   // QA UX-030: a player gets a sentence about what to do, not instructions for the owner of the site.
   assert.ok(!content.includes("docs/GOOGLE_SIGNIN.md") && !content.includes("Do you run this site"), "no owner instructions for a player");
   assert.strictEqual(qa(off, "a").length, 0, "no link for a player");
-  assert.strictEqual(qa(off, "button").length, 0, "no dead button");
+  deepEq(qa(off, "button").map((node) => node.getAttribute("data-action")), ["to-file"], "only the way to the file");
   assert.ok(!q(el, "[data-action=\"signin\"]"));
   // ... they appear on localhost and with ?debug (the owner trying it out).
   env.sandbox.location.hostname = "localhost";
   env.Ludus.Screens.account.render();
-  assert.ok(text(card(env, "sync-off")).includes("docs/GOOGLE_SIGNIN.md"), "the owner's pointer on localhost");
+  assert.ok(text(card(env, "sync")).includes("docs/GOOGLE_SIGNIN.md"), "the owner's pointer on localhost");
   env.sandbox.location.hostname = "example.github.io";
   env.sandbox.location.search = "?debug";
   env.Ludus.Screens.account.render();
-  const ownerCard = card(env, "sync-off");
+  const ownerCard = card(env, "sync");
   assert.ok(text(ownerCard).includes("docs/GOOGLE_SIGNIN.md"), "and with ?debug");
   const link = q(ownerCard, "a");
   assert.strictEqual(link.getAttribute("href"), "https://github.com/jpripamonti/ludus_scaccorum/blob/main/docs/GOOGLE_SIGNIN.md");
@@ -892,6 +893,9 @@ test("sync: signed out offers one button that preloads Google when pressed (neve
   const auth = makeFakeAuth();
   env.Ludus.Auth = auth;
   mountAndShow(env);
+  assert.strictEqual(q(env.el, "[data-where=\"device\"]").checked, true, "only on this device until the person chooses");
+  assert.ok(!action(env.el, "signin"));
+  pick(env, "google");
   const sync = card(env, "sync");
   assert.ok(sync && text(sync).includes("Sign in with Google"));
   assert.ok(action(sync, "signin").getAttribute("class").includes("btn-secondary"), "signing in is optional: never the red button");
@@ -930,7 +934,7 @@ test("sync: a first sign-in asks which profile goes to the Drive, says what goes
   const sync = () => card(env, "sync");
   const panel = q(sync(), "[data-link=\"required\"]");
   assert.ok(panel, "the choice is offered");
-  assert.ok(text(panel).includes("Choose which profile to save to your Drive") && text(panel).includes("Nothing has been saved to your Drive yet"));
+  assert.ok(text(panel).includes("Choose which profile to save to your Drive") && text(panel).includes("Nothing has been uploaded yet"));
   assert.ok(text(panel).includes("the other profiles on this device stay here"), "it says who does NOT go");
   const radios = qa(panel, "input[type=\"radio\"]");
   assert.strictEqual(radios.length, 2, "every local profile is an option");
@@ -1025,7 +1029,7 @@ test("copy: profiles are not private, the export and the Drive file disclose use
   assert.ok(about.includes("GPL, version 2 or later") && about.includes("Colin M. L. Burnett"), "the elected licence is credited");
   const es = mountAndShow(createEnv({ language: "es", configured: true }));
   assert.ok(text(card(es, "profiles")).includes("no lo protegen"));
-  assert.ok(text(card(es, "data")).includes("nombres de los jugadores"));
+  assert.ok(text(card(es, "data")).includes("nombres de quienes jugaron"));
   assert.ok(text(card(es, "about")).includes("GPL, versión 2 o posterior"));
 });
 
@@ -1037,6 +1041,7 @@ test("sync: every state renders (connecting, signed in, syncing, error, reconnec
   const now = Date.now();
   const user = { name: "Ana Pérez", email: "ana@example.com", picture: "", sub: "1" };
   const sync = () => card(env, "sync");
+  pick(env, "google");
   // connecting
   auth.set({ status: "signing_in" });
   assert.strictEqual(sync().getAttribute("data-card"), "sync");
@@ -1096,8 +1101,8 @@ test("sync: sign out and sign out with revoke call Auth, and the card goes back 
   action(card(env, "sync"), "signout").click();
   await settle();
   assert.deepStrictEqual(auth.calls, ["signOut"]);
-  assert.ok(action(card(env, "sync"), "signin"));
-  assert.ok(env.doc.activeElement === action(card(env, "sync"), "signin"), "focus goes to the button that replaced the one used");
+  const device = q(card(env, "sync"), "[data-where=\"device\"]");
+  assert.ok(device.checked && env.doc.activeElement === device, "back to only this device, with the focus there");
   auth.set({ status: "signed_in", user: { name: "Ana", email: "", picture: "", sub: "1" } });
   action(card(env, "sync"), "revoke").click();
   await settle();
@@ -1140,6 +1145,137 @@ test("sync: the card listens to Auth only while the screen is visible", () => {
   assert.strictEqual(auth.listeners.length, 1, "no double subscription");
   env.Ludus.router.show("home");
   assert.strictEqual(auth.listeners.length, 0);
+});
+
+// ---------- the iPhone app: iCloud ----------
+
+function iphone({ on = true } = {}) {
+  const env = createEnv({ language: "en" });
+  const cloud = { on, text: null, emit() {} };
+  const answer = (extra) => Promise.resolve(cloud.on ? Object.assign({ ok: true }, extra && extra()) : { ok: false, error: "icloud-off" });
+  env.sandbox.LudusNative = {
+    google: {},
+    icloud: {
+      status: () => answer(() => ({ exists: cloud.text !== null })),
+      connect: () => answer(),
+      read: () => answer(() => ({ primary: cloud.text === null ? null : { id: "1", text: cloud.text }, extras: [], upload: "done" })),
+      write: (value) => { cloud.text = value; return answer(); },
+      remove: () => { cloud.text = null; return answer(); },
+      onEvent(fn) { cloud.emit = fn; },
+    },
+  };
+  return Object.assign(env, { cloud });
+}
+
+test("iCloud: picking it only explains; the button turns it on; off, full and up to date are said; the focus is never lost", async () => {
+  const env = mountAndShow(iphone({ on: false }));
+  const { cloud, el, doc } = env;
+  env.Ludus.Auth.start();
+  deepEq(qa(el, "[data-where]").map((node) => node.getAttribute("data-where")), ["device", "icloud"], "no Google without its client id");
+  pick(env, "icloud");
+  assert.ok(doc.activeElement === q(el, "[data-where=\"icloud\"]"), "arrow keys keep working on the choice");
+  assert.strictEqual(cloud.text, null);
+  action(el, "icloud-use").click();
+  await settle();
+  assert.ok(text(q(el, "[data-msg=\"link\"] [role=\"alert\"]")).includes("iCloud is off on this iPhone. Open Settings"));
+  assert.ok(text(q(el, "[data-where=\"device\"]").parentNode).includes("In use"));
+  cloud.on = true;
+  action(el, "icloud-use").focus();
+  action(el, "icloud-use").click();
+  await settle();
+  assert.ok(cloud.text, "saved");
+  assert.strictEqual(q(el, ".account-icloud-status").getAttribute("data-status"), "pending");
+  cloud.emit({ type: "upload", state: "done" });
+  assert.ok(text(q(el, ".account-icloud-status")).includes("Up to date in iCloud: just now"));
+  assert.ok(card(env, "sync").contains(doc.activeElement), "the button went away, the focus stayed in the card");
+  assert.ok(text(card(env, "profiles")).includes("Kept in iCloud"));
+  cloud.emit({ type: "upload", state: "quota" });
+  assert.ok(text(q(el, "[data-error=\"icloud-quota\"]")).includes("Your iCloud is full"));
+  assert.ok(text(action(el, "sync")).includes("Try again"));
+  assert.strictEqual(qa(el, ".btn-primary").length, 1);
+});
+
+test("iCloud: leaving asks about the copy; closing the question changes nothing, keep keeps, delete deletes", async () => {
+  const env = mountAndShow(iphone());
+  const { cloud, el } = env;
+  const use = async () => { pick(env, "icloud"); action(el, "icloud-use").click(); await settle(); };
+  const leave = async (selector) => { pick(env, "device"); action(el, "to-device").click(); q(modalOf(env), selector).click(); env.advance(400); await settle(); };
+  await use();
+  await leave(".modal-close");
+  assert.strictEqual(env.Ludus.Auth.state().cloud, "icloud");
+  await leave(".btn-secondary");
+  assert.ok(cloud.text && env.Ludus.Auth.user() === null);
+  await use();
+  await leave(".btn-danger");
+  assert.strictEqual(cloud.text, null);
+  assert.ok(text(q(el, "[data-msg=\"link\"]")).includes("kept only on this iPhone"));
+  assert.ok(env.doc.activeElement === q(el, "[data-msg=\"link\"]"));
+  assert.strictEqual(env.Ludus.Profile.list().length, 1);
+});
+
+test("iCloud: a new install with a copy asks once, on a calm screen", async () => {
+  const old = mountAndShow(iphone());
+  old.Ludus.Profile.rename(old.Ludus.Profile.active().id, "Ana");
+  old.Ludus.Profile.recordRound(roundRecord(1));
+  await old.Ludus.Auth.useICloud();
+  const env = iphone();
+  env.cloud.text = old.cloud.text;
+  env.Ludus.Profile.ensureActive();
+  env.Ludus.Screens.account.mount(env.el);
+  env.Ludus.Auth.start();
+  await settle();
+  assert.strictEqual(modalOf(env), null, "not before there is a screen to ask on");
+  env.Ludus.router.show("home");
+  assert.ok(text(modalOf(env)).includes("We found your progress in iCloud"));
+  modalButton(env, "primary").click();
+  env.advance(400);
+  await settle();
+  deepEq(env.Ludus.Profile.list().map((entry) => entry.name), ["Ana"]);
+  assert.strictEqual(env.Ludus.Profile.stats().totalPositions, 1);
+});
+
+test("iCloud: leaving before its copy came down does not say that the progress is on this iPhone", async () => {
+  const old = mountAndShow(iphone());
+  old.Ludus.Profile.recordRound(roundRecord(1));
+  await old.Ludus.Auth.useICloud();
+  const env = mountAndShow(iphone());
+  env.Ludus.Profile.recordRound(roundRecord(2));
+  env.cloud.text = old.cloud.text;
+  pick(env, "icloud");
+  action(env.el, "icloud-use").click();
+  await settle();
+  assert.strictEqual(env.Ludus.Auth.state().linkRequired, true);
+  pick(env, "device");
+  action(env.el, "to-device").click();
+  assert.ok(text(modalOf(env)).includes("may hold progress that is not on this iPhone yet"), text(modalOf(env)));
+  assert.ok(!text(modalOf(env)).includes("Your progress stays"));
+});
+
+test("iCloud: the question about the copy, asked late: an earlier choice stands, and two histories go to the choice of profile", async () => {
+  const old = mountAndShow(iphone());
+  old.Ludus.Profile.recordRound(roundRecord(1));
+  await old.Ludus.Auth.useICloud();
+  const late = async () => {
+    const env = iphone();
+    env.cloud.text = old.cloud.text;
+    env.Ludus.Profile.ensureActive();
+    env.Ludus.Screens.account.mount(env.el);
+    env.Ludus.Auth.start();
+    await settle(); // found while there was no calm screen to ask on
+    env.Ludus.Profile.recordRound(roundRecord(2));
+    return env;
+  };
+  const chosen = await late();
+  await chosen.Ludus.Auth.useICloud();
+  chosen.Ludus.router.show("home");
+  assert.strictEqual(modalOf(chosen), null, "iCloud is already in use: nothing to ask, and no button that turns it off");
+  const played = await late();
+  played.Ludus.router.show("home");
+  modalButton(played, "primary").click();
+  played.advance(400);
+  await settle();
+  assert.strictEqual(played.Ludus.router.current(), "account");
+  assert.ok(q(played.el, "[data-link=\"required\"]"), "it shows what to choose instead of an error");
 });
 
 // ---------- install, about, language ----------
@@ -1285,10 +1421,10 @@ test("degradation: without Profile, without Auth, without the kit and with Auth 
     assert.strictEqual(text(q(noProfile.el, "h1")), "Profiles and data");
     assert.ok(text(card(noProfile, "profiles")).includes("not available"));
     assert.ok(text(card(noProfile, "data")).includes("not available"));
-    assert.ok(card(noProfile, "about") && card(noProfile, "install") && card(noProfile, "sync-off"));
+    assert.ok(card(noProfile, "about") && card(noProfile, "install") && card(noProfile, "sync"));
 
     const noAuth = mountAndShow(createEnv({ language: "en", configured: true, skip: ["js/auth.js"] }));
-    assert.ok(card(noAuth, "sync-off"), "no Auth module: the quiet card, not a dead button");
+    assert.ok(card(noAuth, "sync") && !action(noAuth.el, "signin"), "no Auth module: the quiet card, not a dead button");
 
     const noKit = createEnv({ language: "en", skip: ["js/ui/kit.js"] });
     noKit.Ludus.Profile.ensureActive();
@@ -1308,6 +1444,7 @@ test("degradation: without Profile, without Auth, without the kit and with Auth 
     throwing.Ludus.Auth = auth;
     mountAndShow(throwing);
     assert.ok(card(throwing, "sync"), "the sync card falls back to the signed-out view");
+    pick(throwing, "google");
     assert.ok(action(card(throwing, "sync"), "signin"));
   } finally {
     console.error = originalError;

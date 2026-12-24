@@ -223,7 +223,7 @@ async function appliesFlow(browser) {
   await page.waitForFunction(() => document.querySelector("#game-layout") && !document.querySelector("#game-layout").classList.contains("hidden"));
   const rail = page.locator("#solo-clock-rail");
   assert.ok((await rail.getAttribute("class")).includes("is-untimed"), "the play clock is untimed");
-  assert.match(await rail.getAttribute("aria-label"), /No time limit/, "and it says so to a screen reader");
+  assert.match(await rail.getAttribute("aria-label"), /no time limit/, "and it says so to a screen reader");
   const squareColor = await page.locator("#board .square.light").first().evaluate((el) => getComputedStyle(el).backgroundColor);
   assert.strictEqual(squareColor, await light("ocean"), "the real board wears the chosen theme");
   step("the untimed clock and the theme reach the real play screen");

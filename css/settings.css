@@ -279,6 +279,7 @@
   cursor: pointer;
   list-style: none;
 }
+.settings-advanced-summary:hover { color: var(--color-accent); }
 .settings-advanced-summary::-webkit-details-marker { display: none; }
 .settings-advanced-summary .ui-icon { flex: none; color: var(--color-text-muted); transition: transform var(--dur-2) var(--ease-out); }
 .settings-advanced[open] .settings-advanced-summary .ui-icon { transform: rotate(180deg); }
@@ -330,8 +331,8 @@
 .settings-case-head { padding-right: var(--space-4); text-align: left; font-weight: 400; }
 .settings-case-title { display: block; color: var(--color-text); font-size: var(--text-base); font-weight: 650; line-height: 1.3; text-wrap: pretty; }
 .settings-case-detail { display: block; margin-top: 2px; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.4; font-variant-numeric: tabular-nums; }
-/* 6.5rem, not 8.5rem: with the text size at 130% on a 320px phone the wider minimum pushed the table 37px past the screen (QA VIS-011 / A11Y-006); the badge sits under the points there. */
-.settings-case-result { min-width: 6.5rem; }
+/* Wide enough for "Gran jugada" on one line, but never over 36vw: with the text size at 130% on a 320px phone a fixed 8.5rem pushed the table 37px past the screen (QA VIS-011 / A11Y-006); the badge sits under the points there. */
+.settings-case-result { min-width: min(7.75rem, 36vw); }
 .settings-result {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

@@ -248,7 +248,7 @@
 }
 .museum-event-title:focus { outline: none; }
 .museum-event-text { max-width: 62ch; margin: 0; font-size: var(--text-md); line-height: 1.7; text-wrap: pretty; }
-.museum-more { justify-self: start; margin-left: calc(var(--space-3) * -1); color: var(--color-accent); }
+.museum-more { justify-self: start; min-height: var(--hit); margin-left: calc(var(--space-3) * -1); color: var(--color-accent); }
 .museum-more .ui-icon { transition: transform var(--dur-2) var(--ease-out); }
 .museum-more[aria-expanded="true"] .ui-icon { transform: rotate(180deg); }
 .museum-more-panel { display: grid; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-hairline); }

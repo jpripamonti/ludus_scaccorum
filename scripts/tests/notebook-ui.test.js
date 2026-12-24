@@ -664,12 +664,25 @@ test("weak spots: the themes of the open cards, each trains only its own cards; 
   assert.strictEqual(call.title, "Repaso: Pieza colgada");
   assert.strictEqual(call.positions.length, 5);
   assert.ok(call.positions.every((p) => p.tags.includes("hangs_piece")));
-  // "Show cards" filters the list by that theme and opens the extra filters.
+  // "Show cards" filters the list by that theme, with the filters folded and the theme as a chip that takes it off.
   const secondTag = q(items[1], ".notebook-weak-train").getAttribute("data-tag");
   q(items[1], ".notebook-weak-filter").click();
   assert.strictEqual(q(env.el, "#notebook-f-tag").value, secondTag);
   assert.strictEqual(all(env.el, ".notebook-card").length >= 1, true);
-  assert.strictEqual(q(env.el, ".notebook-more").hasAttribute("open"), true);
+  assert.strictEqual(q(env.el, ".notebook-more").hasAttribute("open"), false);
+  const filterChip = () => q(env.el, ".notebook-tag-filter");
+  assert.strictEqual(filterChip().hidden, false);
+  assert.strictEqual(filterChip().getAttribute("aria-label"), `Quitar el tema: ${text(q(items[1], ".notebook-weak-name"))}`);
+  assert.strictEqual(q(env.el, ".notebook-clear").hidden, true, "one way to take it off is enough");
+  filterChip().click();
+  assert.strictEqual(q(env.el, "#notebook-f-tag").value, "all");
+  assert.strictEqual(filterChip().hidden, true);
+  assert.strictEqual(all(env.el, ".notebook-card").length, 6);
+  // The number of the headline, for the home screen and the tab's badge, follows the size the person chose.
+  assert.strictEqual(nb(env).todayCount(33), 10);
+  q(env.el, '.notebook-size-seg [data-size="5"]').click();
+  assert.strictEqual(nb(env).todayCount(33), 5);
+  assert.strictEqual(nb(env).todayCount(3), 3);
   // The lesson.
   const chip = all(env.el, ".notebook-tag").find((c) => c.tagName === "BUTTON");
   assert.ok(chip, "a theme with a lesson is a button");
@@ -1234,7 +1247,8 @@ test("presets from another screen: a theme, a status; unknown themes are ignored
   open(env, { tag: "fork_available" });
   assert.strictEqual(cardEls(env.el).length, 2);
   assert.strictEqual(q(env.el, "#notebook-f-tag").value, "fork_available");
-  assert.strictEqual(q(env.el, ".notebook-more").hasAttribute("open"), true);
+  assert.strictEqual(q(env.el, ".notebook-more").hasAttribute("open"), false, "folded: the positions stay in view");
+  assert.strictEqual(q(env.el, ".notebook-tag-filter").hidden, false, "and the theme is a chip");
   env.Ludus.router.show("home");
   env.Ludus.router.show("notebook", { tag: "no_such_theme", status: "cleared" });
   assert.strictEqual(nb(env)._state.filters.tag, "fork_available", "an unknown theme changes nothing");

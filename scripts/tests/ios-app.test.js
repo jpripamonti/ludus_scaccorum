@@ -57,7 +57,8 @@ const ROOT = path.resolve(__dirname, "..", "..");
   win.window = win;
   ["texts.js", "native.js"].forEach((name) => vm.runInNewContext(fs.readFileSync(path.join(ROOT, "ios", name), "utf8"), win));
 
-  assert.strictEqual(win.LUDUS_CONFIG.googleClientId, "", "no Google sign-in in the app");
+  assert.strictEqual(win.LUDUS_CONFIG.googleClientId, "", "the website's Google client id is not used in the app");
+  assert.strictEqual(win.LudusNative.icloud, undefined, "a build without the iCloud permission does not offer it");
   assert.strictEqual(win.LUDUS_CONFIG.features.daily, true, "the rest of config.js is kept");
   assert.ok(/^https:\/\//.test(win.LUDUS_CONFIG.publicUrl));
 
@@ -77,22 +78,30 @@ const ROOT = path.resolve(__dirname, "..", "..");
     });
   });
   const WEB_WORDS = /navegador|browser|google|pestaña|\btab\b|la página|the page/i;
-  // Never shown in the app: sign-in and sync, the install card, the website's own update notice.
-  const NOT_IN_APP = /^(account\.(sync|link|install|profile\.synced)|auth\.|pwa\.)/;
+  // Never shown in the app: the install card, the website's own update notice, Google's browser window.
+  const NOT_IN_APP = /^(account\.install|pwa\.|auth\.error\.(popup-blocked|gis-load-failed))/;
+  // The choice of where progress is kept: these may name Google (the app offers Google Drive once it has a client id).
+  const CLOUD = /^(account\.(sync|link|where|icloud|cloud|profile\.synced)|auth\.)/;
+  const BROWSER_WORDS = /navegador|browser|pestaña|\btab\b|la página|the page/i;
+  const words = (key) => (CLOUD.test(key) ? BROWSER_WORDS : WEB_WORDS);
   const tokens = (text) => (text.match(/\{\w+\}/g) || []).sort().join();
   ["es", "en"].forEach((lang) => {
-    Object.keys(web[lang]).filter((key) => WEB_WORDS.test(web[lang][key]) && !NOT_IN_APP.test(key)).forEach((key) => {
+    Object.keys(web[lang]).filter((key) => words(key).test(web[lang][key]) && !NOT_IN_APP.test(key)).forEach((key) => {
       assert.ok(texts[lang][key], `ios/texts.js (${lang}) needs its own "${key}": ${web[lang][key]}`);
     });
     Object.keys(texts[lang]).forEach((key) => {
       assert.ok(web[lang][key], `"${key}" (${lang}) is still a text of the website`);
       assert.strictEqual(tokens(texts[lang][key]), tokens(web[lang][key]), `"${key}" (${lang}) keeps its tokens`);
-      assert.ok(!WEB_WORDS.test(texts[lang][key]), `"${key}" (${lang}) does not talk about the browser`);
+      assert.ok(!words(key).test(texts[lang][key]), `"${key}" (${lang}) does not talk about the browser`);
     });
   });
-  // The app has no sync: no text it can show may promise it.
+  // The iPhone is touched: these texts name the keyboard or the mouse on the website, and must not in the app.
+  ["es", "en"].forEach((lang) => ["classics.replay.start.hint", "museum.room.hint"].forEach((key) => {
+    assert.ok(texts[lang][key] && !/teclado|cursor|keyboard|hover/i.test(texts[lang][key]), `"${key}" (${lang}) has a touch wording`);
+  }));
+  // Sync is a choice, and not every build has it: no other text may promise it.
   ["es", "en"].forEach((lang) => {
-    Object.keys(web[lang]).filter((key) => !NOT_IN_APP.test(key)).forEach((key) => {
+    Object.keys(web[lang]).filter((key) => !NOT_IN_APP.test(key) && !CLOUD.test(key)).forEach((key) => {
       const shown = texts[lang][key] || web[lang][key];
       assert.ok(!/sincroniz|\bsync/i.test(shown), `"${key}" (${lang}) promises sync in the iPhone app: ${shown}`);
     });
@@ -120,6 +129,28 @@ const ROOT = path.resolve(__dirname, "..", "..");
 
   assert.strictEqual(win.navigator.vibrate(10), true);
   assert.strictEqual(JSON.stringify(posted.pop()), JSON.stringify({ type: "haptic", pattern: [10] }));
+
+  // ---------- clouds ----------
+  const asked = [];
+  win.webkit.messageHandlers.ludusCloud = { postMessage: (message) => { asked.push(JSON.parse(JSON.stringify(message))); return Promise.resolve({ ok: true }); } };
+  await win.LudusNative.google.signIn("id", "");
+  await win.LudusNative.google.signOut(true);
+  assert.deepStrictEqual(asked.splice(0), [{ type: "google", method: "signIn", clientId: "id", hint: "" }, { type: "google", method: "signOut", revoke: true }]);
+  win.LUDUS_ICLOUD = true;
+  win.LUDUS_CONFIG = { googleClientId: "web", googleIosClientId: "ios" };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, "ios", "native.js"), "utf8"), win);
+  assert.strictEqual(win.LUDUS_CONFIG.googleClientId, "ios", "the app signs in with its own client id");
+  await win.LudusNative.icloud.write("{}", "abc");
+  assert.deepStrictEqual(asked, [{ type: "icloud", method: "write", text: "{}", id: "abc" }]);
+  let event = null;
+  win.LudusNative.icloud.emit({ type: "early" });
+  win.LudusNative.icloud.onEvent((value) => { event = value; });
+  win.LudusNative.icloud.emit({ type: "changed" });
+  assert.strictEqual(event.type, "changed");
+  // The entitlement and the choice hang from the same switch, off unless the build turns it on.
+  const project = fs.readFileSync(path.join(ROOT, "ios/App/App.xcodeproj/project.pbxproj"), "utf8");
+  assert.strictEqual(project.match(/CODE_SIGN_ENTITLEMENTS = "\$\(LUDUS_ENTITLEMENTS_\$\(LUDUS_ICLOUD\)\)";/g).length, 2);
+  assert.ok(!/LUDUS_ICLOUD = /.test(project));
 
   let shared = null;
   shareResult = (data) => { shared = data; return Promise.resolve(); };

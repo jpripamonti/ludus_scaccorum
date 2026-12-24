@@ -335,7 +335,7 @@ function screenEl(hidden = true) {
   assert.strictEqual(home.classList.contains("hidden"), true);
   assert.strictEqual(notebook.classList.contains("hidden"), false);
   assert.deepStrictEqual(changes[1], { id: "notebook", prev: "home" });
-  assert.strictEqual(dom.document.title, "Black Pawn - Mistake Training", "untitled screens fall back to the app title");
+  assert.strictEqual(dom.document.title, "Black Pawn - Mistake training", "untitled screens fall back to the app title");
 
   // Unknown ids change nothing.
   const before = changes.length;
@@ -692,8 +692,7 @@ async function routerHistoryTests() {
     };
     return { history, location, addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); }, entries, at: () => index, fire };
   }
-  function makeRouter(extra = {}) {
-    const win = fakeWindow();
+  function makeRouter(extra = {}, win = fakeWindow()) {
     const dom = createFakeDom();
     const { L } = makeCore({ env: { document: dom.document, history: win.history, location: win.location, addEventListener: win.addEventListener, setTimeout, clearTimeout } });
     const log = [];
@@ -735,6 +734,27 @@ async function routerHistoryTests() {
     L.router.show("classics");
     assert.strictEqual(win.entries.length, before, "the untagged entry is adopted");
     assert.strictEqual(win.history.state.ludus.id, "classics");
+  }
+
+  {
+    // A reload on a screen: the page starts on Home and the shell goes back to the screen of the hash. No entry is added.
+    const win = fakeWindow("http://app.test/#/classics/some-game");
+    win.history.replaceState({ ludus: { id: "classics", seq: 2 } }, "");
+    const { L, screen } = makeRouter({}, win);
+    ["home", "classics", "notebook"].forEach((id) => screen(id));
+    L.router.show("home");
+    L.router.show("classics");
+    assert.strictEqual(win.entries.length, 1, "the reloaded screen keeps the entry it had");
+    assert.strictEqual(win.history.state.ludus.id, "classics");
+    L.router.show("home");
+    L.router.show("classics");
+    assert.strictEqual(win.entries.length, 3, "from then on every screen is an entry of its own");
+    // A page opened from a link has no entry of ours: Home stays behind the screen.
+    const opened = makeRouter({}, fakeWindow("http://app.test/#/classics"));
+    ["home", "classics"].forEach((id) => opened.screen(id));
+    opened.L.router.show("home");
+    opened.L.router.show("classics");
+    assert.strictEqual(opened.win.entries.length, 2);
   }
 
   {
@@ -837,6 +857,83 @@ async function routerHistoryTests() {
     assert.strictEqual(win.entries.length, length);
     assert.strictEqual(win.history.state.ludus.sub.step, 2);
     // A second Back while a question is open does not stack questions.
+  }
+
+  {
+    // Dialogs: Back closes the top one and the screen stays; closing one any other way leaves no entry to press Back on.
+    const subs = [];
+    const { L, win, log, screen } = makeRouter({ notebook: { onSub: (sub) => subs.push(sub) } });
+    ["home", "notebook", "museum"].forEach((id) => screen(id));
+    const settle = async () => { for (let i = 0; i < 4; i += 1) await tick(); };
+    const open = [];
+    const dialog = (name, stays) => {
+      const entry = { name };
+      entry.close = () => {
+        if (!open.includes(entry)) return;
+        open.splice(open.indexOf(entry), 1);
+        entry.release();
+      };
+      open.push(entry);
+      entry.release = L.router.openOverlay(() => { if (stays) return false; entry.close(); return true; });
+      return entry;
+    };
+    const names = () => open.map((entry) => entry.name).join();
+    L.router.show("home");
+    L.router.show("notebook");
+    log.length = 0;
+    dialog("a");
+    dialog("b");
+    assert.strictEqual(win.at(), 3);
+    win.history.back();
+    await settle();
+    assert.strictEqual(names(), "a", "nested dialogs close one at a time");
+    win.history.back();
+    await settle();
+    assert.strictEqual(names(), "");
+    assert.strictEqual(L.router.current(), "notebook");
+    win.history.forward();
+    await settle();
+    assert.strictEqual(win.at(), 1, "Forward into a closed dialog comes back");
+    assert.deepStrictEqual([log.length, subs.length], [0, 0], "the screen was never told anything");
+
+    // Closed by its button.
+    dialog("c").close();
+    await settle();
+    assert.strictEqual(win.at(), 1, "no dead entry");
+    // One closes and another opens at once: the entry is reused.
+    dialog("d").close();
+    const e = dialog("e");
+    await settle();
+    assert.strictEqual(win.at(), 2);
+    e.close();
+    await settle();
+    assert.strictEqual(win.at(), 1);
+    // A dialog that must stay stays, and still has its entry.
+    const f = dialog("f", true);
+    win.history.back();
+    await settle();
+    assert.deepStrictEqual([names(), win.at(), L.router.current()], ["f", 2, "notebook"]);
+    f.close();
+    await settle();
+    assert.strictEqual(win.at(), 1);
+
+    // A link in the dialog: its screen takes over the entry, at once or while the step back is on its way.
+    for (const wait of [0, 1]) {
+      dialog("g").close();
+      if (wait) await new Promise((resolve) => setTimeout(resolve, 0));
+      L.router.show("museum");
+      await settle();
+      assert.strictEqual(L.router.current(), "museum");
+      assert.strictEqual(win.history.state.ludus.id, "museum");
+      assert.strictEqual(win.at(), 2);
+      win.history.back();
+      await settle();
+      assert.strictEqual(L.router.current(), "notebook");
+      assert.strictEqual(win.at(), 1);
+    }
+    win.history.back();
+    await settle();
+    assert.strictEqual(L.router.current(), "home", "one Back per screen");
   }
 
   {

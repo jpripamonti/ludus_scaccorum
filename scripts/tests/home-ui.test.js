@@ -302,18 +302,21 @@ test("hub: once someone has played, the red button is today's challenge", async 
 });
 
 test("hub: challenge done and mistakes due, the review is the main action, without its answer", async () => {
-  for (const [language, title, start, line] of [
-    ["es", "Tenés 33 posiciones para repasar", "Repasar 10 ahora", "Desafío de hoy: 87% de precisión · racha de 1 día"],
-    ["en", "You have 33 positions to review", "Review 10 now", "Today's challenge: 87% accuracy · 1-day streak"],
+  for (const [language, title, start, line, all] of [
+    ["es", "Tenés 10 posiciones para repasar", "Repasar 10 ahora", "Desafío de hoy: 87% de precisión · racha de 1 día", "En total esperan 33"],
+    ["en", "You have 10 positions to review", "Review 10 now", "Today's challenge: 87% accuracy · 1-day streak", "33 are waiting in all"],
   ]) {
     const env = createEnv({ language });
     const { Ludus } = env;
     const sessions = playable(env);
     stubProfile(Ludus, { streak: 1, total: 44, due: 33, dailyDone: true, dailyStreak: 1 });
     Ludus.Profile.notebook.due = (now, limit) => cards.slice(0, limit);
-    Ludus.Screens.notebook = { helpers: { positionFromCard: (card) => ({ id: `notebook:${card.id}`, fen: card.fen, cardId: card.id }) } };
+    Ludus.Screens.notebook = { helpers: { positionFromCard: (card) => ({ id: `notebook:${card.id}`, fen: card.fen, cardId: card.id }) }, todayCount: (due) => Math.min(due, 10) };
+    Ludus.i18n.register({ es: { "notebook.due.session": "En total esperan {due}, sin apuro." }, en: { "notebook.due.session": "{due} are waiting in all. No rush." } });
     const root = await render(env);
-    assert.strictEqual(text(findAll(root, byClass("home-daily-title"))[0]), title);
+    assert.strictEqual(text(findAll(root, byClass("home-daily-title"))[0]), title, "today's number, as in the notebook");
+    assert.ok(text(findAll(root, byClass("home-daily-note"))[1]).includes(all), "the total is secondary");
+    assert.ok(text(findAll(root, byClass("home-mode-count"))[0]).startsWith("10"), "the badge too");
     assert.strictEqual(primaries(root).length, 1, "one red action");
     assert.strictEqual(text(primaries(root)[0]), start);
     assert.strictEqual(text(findAll(root, byClass("home-daily-note"))[0]), line, "the finished challenge is one line");

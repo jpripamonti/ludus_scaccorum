@@ -16,9 +16,10 @@
     }
   }
 
-  // Google refuses its sign-in inside an app's web view, so the app has none; shared links must point to the website.
+  // Google refuses its sign-in inside an app's web view: the app signs in natively, with its own client id (none, no
+  // Google). Shared links must point to the website.
   root.LUDUS_CONFIG = Object.assign({}, root.LUDUS_CONFIG, {
-    googleClientId: "",
+    googleClientId: (root.LUDUS_CONFIG && root.LUDUS_CONFIG.googleIosClientId) || "",
     platform: "ios",
     publicUrl: "https://jpripamonti.github.io/ludus_scaccorum/",
     texts: root.LUDUS_IOS_TEXTS || {},
@@ -87,4 +88,29 @@
       });
     },
   };
+
+  // ---------- Clouds: js/auth.js decides, the native side answers (a promise per request) ----------
+
+  const ask = (type, method, extra) => root.webkit.messageHandlers.ludusCloud.postMessage(Object.assign({ type, method }, extra));
+
+  root.LudusNative.google = {
+    signIn: (clientId, hint) => ask("google", "signIn", { clientId, hint: hint || "" }),
+    refresh: (clientId) => ask("google", "refresh", { clientId }),
+    signOut: (revoke) => ask("google", "signOut", { revoke: Boolean(revoke) }),
+  };
+
+  // Only in a build with the iCloud permission (the native side sets LUDUS_ICLOUD before the page starts).
+  if (root.LUDUS_ICLOUD === true) {
+    let listener = null;
+    root.LudusNative.icloud = {
+      status: () => ask("icloud", "status"),
+      connect: () => ask("icloud", "connect"),
+      read: () => ask("icloud", "read"),
+      write: (text, id) => ask("icloud", "write", { text, id }),
+      resolve: (id) => ask("icloud", "resolve", { id }),
+      remove: () => ask("icloud", "remove"),
+      onEvent(fn) { listener = fn; },
+      emit(event) { if (listener) listener(event); },
+    };
+  }
 })(window);

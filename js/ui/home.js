@@ -123,6 +123,8 @@
       "home.mode.review.title": "Repasar tus errores",
       "home.mode.review.due.one": "1 posición te espera. Repasarla hoy es lo que más rinde.",
       "home.mode.review.due": "{n} posiciones te esperan. Repasarlas hoy es lo que más rinde.",
+      "home.mode.review.today": "{n} posiciones para hoy.",
+      "home.mode.review.today.one": "1 posición para hoy.",
       "home.mode.review.clear": "Estás al día. Tu cuaderno guarda {n} posiciones para más adelante.",
       "home.mode.review.clear.one": "Estás al día. Tu cuaderno guarda 1 posición para más adelante.",
       "home.mode.review.empty": "Todavía no hay errores para repasar. Jugá unas posiciones y los vamos guardando acá para que vuelvas a ellos.",
@@ -265,6 +267,8 @@
       "home.mode.review.title": "Review your mistakes",
       "home.mode.review.due.one": "1 position is waiting. Reviewing it today pays off the most.",
       "home.mode.review.due": "{n} positions are waiting. Reviewing them today pays off the most.",
+      "home.mode.review.today": "{n} positions for today.",
+      "home.mode.review.today.one": "1 position for today.",
       "home.mode.review.clear": "You are up to date. Your notebook keeps {n} positions for later.",
       "home.mode.review.clear.one": "You are up to date. Your notebook keeps 1 position for later.",
       "home.mode.review.empty": "No mistakes to review yet. Play a few positions and we will save them here so you can come back to them.",
@@ -915,7 +919,12 @@
 
   // Easy positions with one clear idea (take the piece that was left there), for someone who has not played yet.
   const FIRST_POSITIONS = [["kasparov-topalov-1999", 74], ["lasker-bauer-1889", 66], ["tal-larsen-1965", 50]];
-  const REVIEW_SIZE = 10;
+
+  // How many positions today's review has: the number the notebook opens with.
+  function todayCount(due) {
+    const notebook = L().Screens && L().Screens.notebook;
+    return notebook && typeof notebook.todayCount === "function" ? notebook.todayCount(due) : due;
+  }
 
   function firstPosition(dateKey) {
     const [gameId, ply] = FIRST_POSITIONS[Number(dateKey.slice(-2)) % FIRST_POSITIONS.length];
@@ -943,7 +952,7 @@
     const notebook = L().Screens && L().Screens.notebook;
     const build = notebook && notebook.helpers && notebook.helpers.positionFromCard;
     if (!build) return go("notebook");
-    const cards = Profile.notebook.due(undefined, REVIEW_SIZE);
+    const cards = Profile.notebook.due(undefined, todayCount(Profile.notebook.counts().due));
     if (!cards.length) return go("notebook");
     return startSession({ kind: "review", title: t("notebook.session.review"), mode: "solo", positions: cards.map((card) => build(card, { chess: L().chess })) });
   }
@@ -1047,15 +1056,16 @@
 
     if (kind === "review") {
       const due = data.counts.due;
-      const size = Math.min(due, REVIEW_SIZE);
+      const size = todayCount(due);
       const [card] = L().Profile.notebook.due(undefined, 1);
       const line = known ? t("home.daily.line", { accuracy: Math.round(status.accuracy) }) : t("home.daily.line.noAccuracy");
       return heroSection({
         kind,
-        title: tCount("home.review.title", due),
+        title: tCount("home.review.title", size),
         board: card ? heroBoard(card.fen, t("home.review.board")) : null,
         body: card ? t("home.review.first", { side: t(`ui.side.${sideOfFen(card.fen)}`) }) : "",
-        notes: [["check", streakN > 0 ? `${line} · ${tCount("home.daily.line.streak", streakN)}` : line]],
+        notes: [["check", streakN > 0 ? `${line} · ${tCount("home.daily.line.streak", streakN)}` : line]]
+          .concat(due > size ? [["book", t("notebook.due.session", { due: formatNumber(due) })]] : []),
         button: { key: "review-start", icon: "play", label: tCount("home.review.start", size) },
       });
     }
@@ -1129,8 +1139,11 @@
     const ui = L().ui;
     const due = data.counts.due;
     const total = data.counts.total;
-    const reviewBody = due > 0
-      ? (due === 1 ? t("home.mode.review.due.one") : t("home.mode.review.due", { n: due }))
+    const today = todayCount(due);
+    const reviewBody = due > today
+      ? `${tCount("home.mode.review.today", today)} ${t("notebook.due.session", { due: formatNumber(due) })}`
+      : due > 0
+        ? (due === 1 ? t("home.mode.review.due.one") : t("home.mode.review.due", { n: due }))
       : total > 0
         ? (total === 1 ? t("home.mode.review.clear.one") : t("home.mode.review.clear", { n: total }))
         : t("home.mode.review.empty");
@@ -1166,7 +1179,7 @@
         disabled: total === 0,
         onClick: () => go("notebook"),
         extra: due > 0
-          ? h("span", { class: "home-mode-count" }, h("span", { class: "badge badge-count", "aria-hidden": "true" }, due > 99 ? "99+" : String(due)), h("span", { class: "sr-only" }, t("home.mode.review.badge")))
+          ? h("span", { class: "home-mode-count" }, h("span", { class: "badge badge-count", "aria-hidden": "true" }, today > 99 ? "99+" : String(today)), h("span", { class: "sr-only" }, t("home.mode.review.badge")))
           : null,
       }),
       modeCard({

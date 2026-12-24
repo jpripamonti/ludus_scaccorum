@@ -7,7 +7,7 @@
 //   NODE_PATH=/opt/node22/lib/node_modules node scripts/e2e/navigation.js
 //
 // Environment (all optional): LUDUS_URL (default http://127.0.0.1:5010/), LUDUS_E2E_ONLY (history | guard |
-// wizard | resume | clock | downloads | museum), LUDUS_CHROMIUM, LUDUS_E2E_SHOTS (screenshot directory).
+// wizard | resume | clock | downloads | museum | dialogs), LUDUS_CHROMIUM, LUDUS_E2E_SHOTS (screenshot directory).
 //
 //   history    the browser's Back and Forward move between the screens of the app (UX-001);
 //   guard      Back in the middle of a game asks; "keep playing" stays, "leave" goes on, and the finished game
@@ -20,6 +20,7 @@
 //              and a hanging download can be cancelled (UX-006, UX-009, UX-010, UX-012).
 //   museum     the museum's tabs are entries of the history: Back and Forward (a phone's Back gesture) walk through them before they leave
 //              the screen, the tab title and the address follow, a typed address and a cold start on a tab behave (polish PD-4).
+//   dialogs    Back closes the sheet or dialog on top and nothing else; closed any other way it leaves no entry behind.
 //
 // Every scenario fails on a console error, an uncaught page error or a failed request of the app's own files.
 // Exits 0 on success, 1 on the first failed assertion, 2 if Playwright is missing.
@@ -407,6 +408,77 @@ async function downloadsScenario(browser) {
   }
 }
 
+// ---------- Back closes the dialog on top ----------
+
+async function dialogsScenario(browser) {
+  console.log("scenario: dialogs");
+  const { context, page, problems } = await newSession(browser, { phone: true });
+  const dialogs = page.locator(".modal-backdrop:not(.is-closing)");
+  // Open means the focus is inside too: a key pressed before that does not reach the dialog.
+  const isOpen = (n) => page.waitForFunction((count) => {
+    const open = document.querySelectorAll(".modal-backdrop:not(.is-closing)");
+    return open.length === count && (!count || open[count - 1].contains(document.activeElement));
+  }, n);
+  const onScreen = (id) => page.waitForFunction((name) => Ludus.router.current() === name, id);
+  const settle = () => page.waitForTimeout(250);
+  try {
+    await boot(page);
+    await evalIn(page, "Ludus.router.show('classics')");
+    await onScreen("classics");
+    await page.evaluate(() => window.scrollTo(0, 500));
+    const more = page.locator(".sh-more");
+
+    step("Back closes the sheet and leaves the screen where it was");
+    await more.click();
+    await isOpen(1);
+    await page.goBack();
+    await isOpen(0);
+    assert.strictEqual(await screenOf(page), "classics");
+    assert.strictEqual(await page.evaluate(() => Math.round(window.scrollY)), 500);
+
+    step("closed by Escape or its button it leaves nothing to press Back on");
+    for (const closeIt of [() => page.keyboard.press("Escape"), () => page.locator(".modal-close").click()]) {
+      await more.click();
+      await isOpen(1);
+      await closeIt();
+      await isOpen(0);
+      await settle();
+      assert.strictEqual(await page.evaluate(() => Math.round(window.scrollY)), 500);
+      assert.strictEqual(await page.evaluate(() => history.state.ludus.overlay), undefined);
+    }
+
+    step("a link of the sheet changes the screen, and Back returns from it");
+    await more.click();
+    await isOpen(1);
+    await dialogs.locator(".sh-more-item").last().click();
+    await onScreen("account");
+    await settle();
+    assert.strictEqual(await screenOf(page), "account");
+    await page.goBack();
+    await onScreen("classics");
+    await isOpen(0);
+
+    step("a question over a dialog: Back answers no, one dialog at a time");
+    await page.evaluate(() => { Ludus.ui.modal({ title: "One", body: "one" }); });
+    await isOpen(1);
+    await page.evaluate(() => {
+      Ludus.ui.confirm({ title: "Sure?", body: "two" }).then((answer) => { window.__answer = answer; });
+    });
+    await isOpen(2);
+    await page.goBack();
+    await isOpen(1);
+    assert.strictEqual(await page.evaluate(() => window.__answer), false);
+    await page.goBack();
+    await isOpen(0);
+    assert.strictEqual(await screenOf(page), "classics");
+    await page.goBack();
+    await onScreen("home");
+    check("dialogs", problems);
+  } finally {
+    await context.close();
+  }
+}
+
 // ---------- polish PD-4: the museum's tabs are history entries ----------
 
 async function museumScenario(browser) {
@@ -525,7 +597,7 @@ async function museumScenario(browser) {
 (async () => {
   const browser = await launchBrowser();
   try {
-    const scenarios = { history: historyScenario, guard: guardScenario, wizard: wizardScenario, resume: resumeScenario, clock: clockScenario, downloads: downloadsScenario, museum: museumScenario };
+    const scenarios = { history: historyScenario, guard: guardScenario, wizard: wizardScenario, resume: resumeScenario, clock: clockScenario, downloads: downloadsScenario, museum: museumScenario, dialogs: dialogsScenario };
     for (const [name, run] of Object.entries(scenarios)) {
       if (!ONLY || ONLY === name) await run(browser);
     }

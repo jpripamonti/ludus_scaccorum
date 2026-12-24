@@ -300,6 +300,9 @@ function layoutProbe(options) {
     // The phone's sheet, opened over the board on purpose: the way back must be on screen.
     const handle = document.querySelector("#coach-expand");
     if (!isShown(handle) || handle.getBoundingClientRect().top < 0 || handle.getBoundingClientRect().bottom > vh) issues.push("the way back to the board is not on screen");
+  } else if (isShown(document.querySelector("#consent-overlay")) && document.querySelector("#game-layout").dataset.phase === "thinking") {
+    // The clock sleeps behind the leave question: the position must not be there to be studied.
+    if (isShown(board)) issues.push("the board is shown behind the leave question");
   } else if (!isShown(board)) {
     issues.push("the board is not shown");
   } else {
@@ -780,6 +783,9 @@ async function classicScenario(browser) {
     step("exploring the board: the E key, the best move on demand, the way back");
     await page.locator(".co-line").nth(1).click();
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.keyboard.press("e");
+    assert.strictEqual(await page.evaluate(() => STATE.resultView.analysisMode), false, "with a line open, E goes back to the position");
+    assert.strictEqual(await page.locator("#result-analysis-btn").isVisible(), true, "and the board can be explored again");
     await page.keyboard.press("e");
     assert.strictEqual(await page.evaluate(() => STATE.resultView.analysisMode), true, "E explores the board");
     await page.locator(".co-line").nth(0).click();

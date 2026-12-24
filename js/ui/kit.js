@@ -4,7 +4,7 @@
 // these functions emit are defined in css/system.css.
 //
 //   Ludus.ui.icon(name, { size, title, className })      inline SVG, 24px grid, stroke icons
-//   Ludus.ui.toast(message, { kind, duration, action, persistent, focus })  kind: info|success|warn|error|achievement|levelup; queue of 3
+//   Ludus.ui.toast(message, { kind, duration, action, persistent, focus })  kind: info|success|warn|error|achievement|levelup; one at a time
 //   Ludus.ui.modal({ title, body, actions, onClose, dismissible, size, variant })
 //   Ludus.ui.confirm({ title, body, confirmLabel, cancelLabel, danger }) -> Promise<boolean>
 //   Ludus.ui.sheet(opts)                                 modal that is a bottom sheet on phones
@@ -865,7 +865,6 @@
 
   // ---------- Toasts ----------
 
-  const TOAST_MAX_VISIBLE = 3;
   const TOAST_DEFAULT_MS = 5200;
   // A toast that offers an action ("Undo", "Reload") is a chance to do something, not just a message: it stays long
   // enough to be reached (WCAG 2.2.1), or until dismissed.
@@ -945,7 +944,7 @@
   }
 
   function pumpToasts() {
-    while (toastState.queue.length && toastState.visible.length < TOAST_MAX_VISIBLE) {
+    while (toastState.queue.length && !toastState.visible.length) {
       showToast(toastState.queue.shift());
     }
   }
@@ -1007,7 +1006,8 @@
 
   // message: plain text. kind: info | success | warn | error. duration in ms
   // (0 = stays until dismissed; errors default to a longer time). Hovering or
-  // focusing a toast pauses its timer. At most three show at once; the rest wait.
+  // focusing a toast pauses its timer. One shows at a time and the rest wait, except that an error or a warning takes the
+  // place of a message without an action, and one that stays until dismissed steps aside and comes back after the others.
   // A toast with an `action` stays 12 s by default (an explicit shorter duration is raised to 12 s: nobody can press
   // "Undo" that fast from a keyboard), `persistent: true` keeps any toast until it is dismissed, and `focus: true`
   // (for a toast that answers the person's own keystroke, like "Undo") moves the focus to the action and gives it back
@@ -1038,8 +1038,18 @@
       el: null,
     };
     if (!getDoc()) return { id: record.id, dismiss() {}, el: null };
-    if (toastState.visible.length >= TOAST_MAX_VISIBLE) toastState.queue.push(record);
-    else showToast(record);
+    const urgent = kind === "error" || kind === "warn";
+    if (urgent) toastState.queue.unshift(record);
+    else toastState.queue.push(record);
+    const shown = toastState.visible[0];
+    if (shown && !shown.duration) {
+      toastState.visible.length = 0;
+      shown.el.remove();
+      toastState.queue.push(shown);
+    } else if (shown && urgent && !shown.action) {
+      removeToast(shown, true);
+    }
+    pumpToasts();
     return {
       id: record.id,
       get el() {
@@ -1155,6 +1165,7 @@
     const previous = doc.activeElement || null;
     let closed = false;
     let inerted = [];
+    let releaseBack = () => {};
 
     const handle = { el: null, close: (result) => close(result === undefined ? "close" : result), closed: closedPromise };
 
@@ -1249,6 +1260,7 @@
       closed = true;
       const index = modalState.stack.indexOf(record);
       if (index !== -1) modalState.stack.splice(index, 1);
+      releaseBack();
       inerted.forEach((el) => {
         if (typeof el.removeAttribute === "function") el.removeAttribute("inert");
       });
@@ -1282,6 +1294,14 @@
     lockScroll(doc);
     inerted = inertSiblings(doc, backdrop);
     // Toast stack stays interactive above the dialog, but it is not inerted.
+    // The browser's Back closes the dialog as its X does; one that cannot be dismissed stays.
+    const router = L().router;
+    if (router && typeof router.openOverlay === "function") {
+      releaseBack = router.openOverlay(() => {
+        if (dismissible) close("dismiss");
+        return dismissible;
+      });
+    }
 
     // Initial focus: the requested element, an [data-autofocus] action, the
     // first field/control of the body, else the dialog itself.

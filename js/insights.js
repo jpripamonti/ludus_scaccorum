@@ -272,7 +272,45 @@
       "insight.good.check.few": "{best} da jaque y deja solo {n} respuestas legales.",
       "insight.good.check": "{best} da jaque: el rival tiene que resolverlo antes de hacer otra cosa.",
       "insight.good.castle": "{best} saca al rey de la columna e y acerca la torre al centro.",
-      "insight.good.development": "{best} pone en juego {pieceDef}, que seguía en su casilla inicial.",
+      "insight.good.development": "{best} pone en juego {pieceDef} desde su casilla inicial.",
+
+      // Quieter reasons, for a move none of the above explains.
+      "insight.good.threat.several": "{best} amenaza a la vez {targets}.",
+      "insight.good.trade.queen": "{best} cambia la dama por las dos torres: {reply} y {next}.",
+      "insight.good.trade.defender": "{best} captura {pieceDef} de {sq}, que defendía {targetDef} de {sq2}: el motor sigue con {next}.",
+      "insight.good.trade.pin": "Si el rival recaptura con {reply}, {next} clava {pinnedDef} de {sq} contra el rey.",
+      "insight.good.trade.tempo": "Si el rival recaptura con {reply}, {next} ataca la dama en {sq}.",
+      "insight.good.trade.passed": "Si el rival recaptura con {reply}, te queda un peón pasado en {sq}.",
+      "insight.good.trade.rim": "Si el rival recaptura con {reply}, su caballo queda en el borde del tablero, donde controla menos casillas.",
+      "insight.good.passed.new": "{best} te deja un peón pasado en {sq}: ningún peón rival puede frenarlo.",
+      "insight.good.passed": "{best} avanza el peón pasado: queda a {n} pasos de coronar.",
+      "insight.good.passed.last": "{best} avanza el peón pasado: queda a un paso de coronar.",
+      "insight.good.blockade": "{best} pone {pieceDef} delante del peón pasado de {sq} y le cierra el paso.",
+      "insight.good.king.passed": "{best} lleva al rey hacia tu peón pasado de {sq}: en la línea del motor llega a {sq2}.",
+      "insight.good.defense.capture": "{best} captura con tu {piece} de {sq}, que se podía perder.",
+      "insight.good.defense.attacker": "{best} captura {targetDef} que atacaba tu {piece} de {sq}.",
+      "insight.good.unpin": "{best} termina con la clavada: tu {piece} de {sq} ya se puede mover sin dejar al rey en jaque.",
+      "insight.good.prevent.pin": "{best} le quita al alfil rival la casilla {sq}, desde donde podía clavar tu caballo de {sq2}.",
+      "insight.good.prevent.check": "{best} evita el jaque {reply}.",
+      "insight.good.rooks.seventh": "{best} pone tus dos torres en la séptima fila.",
+      "insight.good.rooks.connected": "{best} conecta las torres: ya no hay piezas entre ellas.",
+      "insight.good.file": "{best} abre la columna {file}, donde está tu {piece} de {sq}.",
+      "insight.good.file.next": "{best} abre la columna {file}, y la línea del motor la ocupa con {next}.",
+      "insight.good.break.file": "{best} prepara {next}, que deja la columna {file} sin peones propios para tu torre de {sq}.",
+      "insight.good.break": "{best} ataca el peón de {sq}, y la línea del motor lo captura con {next}.",
+      "insight.good.shield": "{best} ataca el peón de {sq}, que cubre al rey rival.",
+      "insight.good.kingside.bishop": "{best} ataca el alfil de {sq}, que está al lado del rey rival y lo cubre.",
+      "insight.good.march": "{best} prepara {next}, que ataca {targetDef} de {sq}.",
+      "insight.good.support": "{best} apoya la casilla {sq}: la línea del motor sigue con {next}.",
+      "insight.good.clears": "{best} deja libre la casilla {sq} para {pieceDef}: la línea del motor sigue con {next}.",
+      "insight.good.opens": "{best} le abre el camino a tu {piece} de {sq}: la línea del motor sigue con {next}.",
+      "insight.good.prepares": "{best} prepara {next}, que es como sigue la línea del motor.",
+      "insight.good.outpost": "{best} pone {pieceDef} en {sq}: lo protege un peón y ningún peón rival puede atacarlo ahí.",
+      "insight.good.undouble": "{best} deshace tus peones doblados de la columna {file}.",
+      "insight.good.center.attack": "{best} pone un peón en el centro y ataca el peón de {sq}.",
+      "insight.good.center.pair": "{best} te deja dos peones juntos en el centro, en {sq} y {sq2}.",
+      "insight.good.center": "{best} pone un peón en el centro del tablero.",
+      "insight.good.mobility": "Con {best}, {pieceDef} pasa de alcanzar {n} casillas a alcanzar {n2}, sin contar las que ataca un peón rival.",
 
       "insight.tag.hangs_piece": "Pieza colgada",
       "insight.tag.missed_capture": "Captura perdida",
@@ -394,6 +432,44 @@
       "insight.good.check": "{best} gives check: your opponent has to deal with it before anything else.",
       "insight.good.castle": "{best} takes the king off the e-file and brings the rook toward the center.",
       "insight.good.development": "{best} brings {pieceDef} into play from its starting square.",
+
+      // Quieter reasons, for a move none of the above explains.
+      "insight.good.threat.several": "{best} threatens {targets} at once.",
+      "insight.good.trade.queen": "{best} trades the queen for both rooks: {reply} and {next}.",
+      "insight.good.trade.defender": "{best} captures {pieceDef} on {sq}, which defended {targetDef} on {sq2}: the engine continues {next}.",
+      "insight.good.trade.pin": "If your opponent recaptures with {reply}, {next} pins {pinnedDef} on {sq} against the king.",
+      "insight.good.trade.tempo": "If your opponent recaptures with {reply}, {next} attacks the queen on {sq}.",
+      "insight.good.trade.passed": "If your opponent recaptures with {reply}, you get a passed pawn on {sq}.",
+      "insight.good.trade.rim": "If your opponent recaptures with {reply}, their knight ends up on the edge of the board, where it controls fewer squares.",
+      "insight.good.passed.new": "{best} gives you a passed pawn on {sq}: no enemy pawn can stop it.",
+      "insight.good.passed": "{best} pushes the passed pawn: it is now {n} steps from promoting.",
+      "insight.good.passed.last": "{best} pushes the passed pawn: it is now one step from promoting.",
+      "insight.good.blockade": "{best} puts {pieceDef} in front of the passed pawn on {sq} and blocks its way.",
+      "insight.good.king.passed": "{best} heads the king toward your passed pawn on {sq}: in the engine's line it reaches {sq2}.",
+      "insight.good.defense.capture": "{best} captures with your {piece} on {sq}, which could be lost.",
+      "insight.good.defense.attacker": "{best} captures {targetDef} that was attacking your {piece} on {sq}.",
+      "insight.good.unpin": "{best} ends the pin: your {piece} on {sq} can now move without leaving the king in check.",
+      "insight.good.prevent.pin": "{best} takes the {sq} square away from the enemy bishop, which could have pinned your knight on {sq2} from there.",
+      "insight.good.prevent.check": "{best} prevents the check {reply}.",
+      "insight.good.rooks.seventh": "{best} puts both your rooks on the seventh rank.",
+      "insight.good.rooks.connected": "{best} connects the rooks: there are no pieces left between them.",
+      "insight.good.file": "{best} opens the {file}-file, where your {piece} stands on {sq}.",
+      "insight.good.file.next": "{best} opens the {file}-file, and the engine's line occupies it with {next}.",
+      "insight.good.break.file": "{best} prepares {next}, which clears your own pawns off the {file}-file for your rook on {sq}.",
+      "insight.good.break": "{best} attacks the pawn on {sq}, and the engine's line captures it with {next}.",
+      "insight.good.shield": "{best} attacks the pawn on {sq}, which shelters the enemy king.",
+      "insight.good.kingside.bishop": "{best} attacks the bishop on {sq}, which stands next to the enemy king and shelters it.",
+      "insight.good.march": "{best} prepares {next}, which attacks {targetDef} on {sq}.",
+      "insight.good.support": "{best} supports the {sq} square: the engine's line continues {next}.",
+      "insight.good.clears": "{best} frees the {sq} square for {pieceDef}: the engine's line continues {next}.",
+      "insight.good.opens": "{best} opens the way for your {piece} on {sq}: the engine's line continues {next}.",
+      "insight.good.prepares": "{best} prepares {next}, which is how the engine's line continues.",
+      "insight.good.outpost": "{best} puts {pieceDef} on {sq}: a pawn protects it and no enemy pawn can attack it there.",
+      "insight.good.undouble": "{best} undoes your doubled pawns on the {file}-file.",
+      "insight.good.center.attack": "{best} puts a pawn in the center and attacks the pawn on {sq}.",
+      "insight.good.center.pair": "{best} gives you two pawns side by side in the center, on {sq} and {sq2}.",
+      "insight.good.center": "{best} puts a pawn in the center of the board.",
+      "insight.good.mobility": "With {best}, {pieceDef} goes from reaching {n} squares to reaching {n2}, not counting those an enemy pawn attacks.",
 
       "insight.tag.hangs_piece": "Hanging piece",
       "insight.tag.missed_capture": "Missed capture",
@@ -1926,7 +2002,11 @@
       // A piece that was already in danger and stays there is left, not offered.
       const left = offered.idx !== move.toIdx && realLoss(threatOn(move.root, offered.idx, move.color));
       const [reply, next] = followUp(move);
-      const taken = reply && reply.move.to === offered.idx;
+      const hit = Boolean(reply) && reply.move.to === offered.idx;
+      // The line trades it for a piece worth as much, although something cheaper could take it: that cheaper capture is the offer.
+      const traded = hit && next && next.move.to === offered.idx && offered.firstIdx !== reply.move.from
+        && seeValue(reply.move.piece) >= SEE_VALUE[offered.piece];
+      const taken = hit && !traded;
       const raw = {
         piece: offered.piece, sq: offered.sq,
         by: taken ? typeOf(reply.move.piece) : offered.by, sq2: sqOf(taken ? reply.move.from : offered.firstIdx),
@@ -1946,6 +2026,401 @@
     const back = evidence.deep && !evidence.mate && evidence.end >= 0;
     add("sacrifice_best", back ? "insight.good.sacrifice.back" : "insight.good.sacrifice", { best: move.san, n: given });
     return true;
+  }
+
+  // ---- Quieter reasons: tried only when nothing above explains the move ----
+
+  const MOBILITY_MAX_BEFORE = 4; // more squares: said of a piece that had few ...
+  const MOBILITY_MIN_GAIN = 4; // ... and gets clearly more
+
+  // The engine's line after `move`, up to seven plies: [{ pos (before the move), move, san, own }]. Index 0 is the reply.
+  function lineSteps(move) {
+    return memo(move, "steps", () => {
+      const out = [];
+      let pos = move.after;
+      for (const uci of (move.pv || []).slice(1, TRACE_PLIES)) {
+        const next = findLegalMove(pos.generateMoves(), uci);
+        if (!next) break;
+        out.push({ pos, move: next, san: chessApi().moveToSan(pos, next), own: pos.turn === move.color });
+        pos = pos.clone();
+        pos.makeMove(next);
+      }
+      return out;
+    });
+  }
+
+  // Can `color`, to move, really win `need` units by capturing what stands on `idx`?
+  // The exchange count proposes it and the captures that follow anywhere on the board confirm it.
+  function winsOn(pos, color, idx, need) {
+    if (!threatOn(pos, idx, other(color))) return false;
+    const view = pos.turn === color ? pos : passTurn(pos);
+    if (!view) return false;
+    const base = balanceFor(view.board, color);
+    return view.generateMoves().some((entry) => {
+      if (entry.to !== idx || !view.board[idx]) return false;
+      const next = view.clone();
+      next.makeMove(entry);
+      qsNodes = 0;
+      return settledFor(next, color) - base >= need;
+    });
+  }
+
+  const pawnsOnFile = (cells, col, color) => {
+    let count = 0;
+    for (let r = 0; r < 8; r += 1) if (cells[r * 8 + col] === (color === "w" ? "P" : "p")) count += 1;
+    return count;
+  };
+
+  // `color`'s pieces that cannot leave the line between their king and an enemy slider: [{ idx, by }].
+  function pinnedPieces(cells, color) {
+    const king = cells.indexOf(color === "w" ? "K" : "k");
+    const out = [];
+    ROOK_DIRS.concat(BISHOP_DIRS).forEach(([dr, df]) => {
+      const front = firstPieceOnRay(cells, king, dr, df);
+      if (front < 0 || colorOf(cells[front]) !== color) return;
+      const by = firstPieceOnRay(cells, front, dr, df);
+      if (by < 0 || colorOf(cells[by]) === color) return;
+      if (slidingDirs(typeOf(cells[by])).some(([r, f]) => r === dr && f === df)) out.push({ idx: front, by });
+    });
+    return out;
+  }
+
+  // Is `mid` strictly between `a` and `b` on a rank, file or diagonal?
+  function between(a, mid, b) {
+    const dr = Math.sign((b >> 3) - (a >> 3));
+    const df = Math.sign((b & 7) - (a & 7));
+    let r = (a >> 3) + dr;
+    let f = (a & 7) + df;
+    while (r >= 0 && r < 8 && f >= 0 && f < 8 && r * 8 + f !== b) {
+      if (r * 8 + f === mid) return true;
+      r += dr;
+      f += df;
+    }
+    return false;
+  }
+
+  const kingDistance = (a, b) => Math.max(Math.abs((a >> 3) - (b >> 3)), Math.abs((a & 7) - (b & 7)));
+
+  // Squares a piece can go to without stepping onto one an enemy pawn attacks.
+  function freeSquares(cells, idx) {
+    const color = colorOf(cells[idx]);
+    const enemyPawn = color === "w" ? "p" : "P";
+    return attackedSquares(cells, idx).filter((to) => !(cells[to] && colorOf(cells[to]) === color)
+      && !attackersOf(cells, to, other(color)).some((from) => cells[from] === enemyPawn)).length;
+  }
+
+  // A capture that the engine's line answers with a recapture: what the trade achieves.
+  function tradeReason(move, add) {
+    const steps = lineSteps(move);
+    const [reply, next] = steps;
+    if (!move.capture || !reply || reply.move.to !== move.toIdx) return false;
+    const { color, toIdx } = move;
+    const raw = { best: move.san, reply: reply.san };
+    const cells = move.root.board;
+    if (next && move.piece === "Q" && move.captured === "R" && typeOf(reply.move.piece) === "R" && next.move.to === toIdx) {
+      add("good_capture", "insight.good.trade.queen", Object.assign(raw, { next: next.san }));
+      return true;
+    }
+    if (next && next.move.capture && next.move.to !== toIdx && cells[next.move.to] && next.pos.board[next.move.to] === cells[next.move.to]
+      && attackedSquares(cells, move.capturedIdx).includes(next.move.to)) {
+      add("good_capture", "insight.good.trade.defender", {
+        best: move.san, piece: move.captured, sq: sqOf(move.capturedIdx), target: typeOf(cells[next.move.to]), sq2: sqOf(next.move.to), next: next.san,
+      });
+      return true;
+    }
+    const recapturer = typeOf(reply.move.piece);
+    if (next && next.move.to !== toIdx) {
+      const then = next.pos.clone();
+      then.makeMove(next.move);
+      const pin = pinnedPieces(then.board, other(color)).find((entry) => entry.idx === toIdx && entry.by === next.move.to);
+      if (pin && recapturer !== "P") {
+        add("pin_or_skewer", "insight.good.trade.pin", Object.assign(raw, { next: next.san, pinned: recapturer, sq: sqOf(toIdx) }));
+        return true;
+      }
+      const risk = destSafety(then, next.move.to, color).see;
+      if (recapturer === "Q" && typeOf(next.move.piece) !== "Q" && attackedSquares(then.board, next.move.to).includes(toIdx) && !(risk > seeValue(next.pos.board[next.move.to]))) {
+        add("good_threat", "insight.good.trade.tempo", Object.assign(raw, { next: next.san, sq: sqOf(toIdx) }));
+        return true;
+      }
+    }
+    const settled = reply.pos.clone();
+    settled.makeMove(reply.move);
+    const old = passedPawnIndices(cells, color);
+    const fresh = passedPawnIndices(settled.board, color).find((idx) => !old.includes(idx) && !threatOn(settled, idx, color));
+    if (fresh !== undefined) {
+      add("good_move", "insight.good.trade.passed", Object.assign(raw, { sq: sqOf(fresh) }));
+      return true;
+    }
+    if (recapturer === "N" && [0, 7].includes(toIdx & 7) && ![0, 7].includes(reply.move.from & 7)) {
+      add("good_move", "insight.good.trade.rim", raw);
+      return true;
+    }
+    return false;
+  }
+
+  // Does the piece on `from` defend `idx`, directly or lined up behind an own piece that does?
+  function guards(cells, from, idx) {
+    const seen = attackedSquares(cells, from);
+    if (seen.includes(idx)) return true;
+    return slidingDirs(typeOf(cells[from])).some(([dr, df]) => {
+      const front = firstPieceOnRay(cells, from, dr, df);
+      return front >= 0 && colorOf(cells[front]) === colorOf(cells[from]) && firstPieceOnRay(cells, front, dr, df) === idx
+        && slidingDirs(typeOf(cells[front])).some(([r, f]) => r === dr && f === df);
+    });
+  }
+
+  // A pawn that could be lost and no longer can: moved, exchanged, defended, or its attacker captured.
+  function pawnDefense(move, add) {
+    const { root, after, color } = move;
+    const enemy = other(color);
+    if (root.inCheck(color) || move.check) return false;
+    const pawn = color === "w" ? "P" : "p";
+    for (let idx = 0; idx < 64; idx += 1) {
+      if (root.board[idx] !== pawn || !winsOn(root, enemy, idx, 1)) continue;
+      const moved = idx === move.fromIdx;
+      if (moved ? !move.capture && destThreat(move) : winsOn(after, enemy, idx, 1)) continue;
+      const raw = { best: move.san, piece: "P", sq: sqOf(idx) };
+      if (moved) add("good_defense", move.capture ? "insight.good.defense.capture" : "insight.good.defense.moved", raw);
+      else if (move.capture && attackersOf(root.board, idx, enemy).includes(move.capturedIdx)) {
+        add("good_defense", "insight.good.defense.attacker", Object.assign(raw, { target: move.captured }));
+      } else if (guards(after.board, move.toIdx, idx) && !guards(root.board, move.fromIdx, idx)) {
+        add("good_defense", "insight.good.defense", raw);
+      } else continue;
+      return true;
+    }
+    return false;
+  }
+
+  // What the move prepares: a later move of the engine's own line that this one makes possible or supports.
+  function planReason(move, add, alone) {
+    const { root, after, color, fromIdx, toIdx } = move;
+    const view = passTurn(after);
+    if (!view) return false;
+    const cells = after.board;
+    const enemyPawn = color === "w" ? "p" : "P";
+    const before = root.generateMoves();
+    const now = view.generateMoves();
+    const has = (list, wanted) => list.some((entry) => entry.from === wanted.from && entry.to === wanted.to);
+    const steps = lineSteps(move);
+    let origin = toIdx; // where the moved piece stands along the line
+    for (let i = 1; i < steps.length; i += 2) {
+      const { pos, move: next, san } = steps[i];
+      const target = pos.board[next.to];
+      const type = typeOf(next.piece);
+      const same = next.from === origin && pos.board[origin] === cells[toIdx];
+      // The piece that moves next has stood there all along, and so has what it captures.
+      const steady = cells[next.from] === next.piece && (!target || cells[next.to] === target);
+      const enabled = steady && !next.enPassant && !has(before, next) && has(now, next);
+      const raw = { best: move.san, next: san };
+      const stays = origin === toIdx && pos.board[toIdx] === cells[toIdx];
+      if (move.piece === "P" && same) {
+        if (target === enemyPawn && enabled && attackedSquares(cells, toIdx).includes(next.to)) {
+          const col = next.from & 7;
+          const then = pos.clone();
+          then.makeMove(next);
+          const rook = then.board.findIndex((piece, idx) => piece === (color === "w" ? "R" : "r") && (idx & 7) === col);
+          if (rook >= 0 && !pawnsOnFile(then.board, col, color)) {
+            add("open_file", "insight.good.break.file", Object.assign(raw, { file: FILE_LETTERS[col], sq: sqOf(rook) }));
+          } else add("good_threat", "insight.good.break", Object.assign(raw, { sq: sqOf(next.to) }));
+          return true;
+        }
+        if (!next.capture && !target && !next.promotion) {
+          const then = pos.clone();
+          then.makeMove(next);
+          const hit = attackedSquares(then.board, next.to).find((idx) => then.board[idx] && colorOf(then.board[idx]) !== color
+            && !["P", "K"].includes(typeOf(then.board[idx])) && root.board[idx] === then.board[idx]);
+          if (hit !== undefined && destSafety(then, next.to, color).see === null) {
+            add("good_threat", "insight.good.march", Object.assign(raw, { target: typeOf(then.board[hit]), sq: sqOf(hit) }));
+            return true;
+          }
+        }
+      }
+      if (alone && i <= 3 && !same && steady) {
+        if (enabled && next.to === fromIdx && !target && !next.castle) {
+          add("good_move", "insight.good.clears", Object.assign(raw, { sq: sqOf(fromIdx), piece: type }));
+          return true;
+        }
+        if (enabled && ["B", "R", "Q"].includes(type) && between(next.from, fromIdx, next.to)) {
+          add("good_move", "insight.good.opens", Object.assign(raw, { piece: type, sq: sqOf(next.from) }));
+          return true;
+        }
+        // A pawn push, or a piece that settles next to the pawn just moved, on a square this move now covers.
+        const covers = stays && !target && attackersOf(pos.board, next.to, other(color)).length > 0 && attackedSquares(cells, toIdx).includes(next.to) && attackedSquares(pos.board, toIdx).includes(next.to)
+          && !attackedSquares(root.board, fromIdx).includes(next.to);
+        if (covers && (type === "P" || (move.piece === "P" && i === 1 && type !== "K"))) {
+          add("good_move", "insight.good.support", Object.assign(raw, { sq: sqOf(next.to) }));
+          return true;
+        }
+      }
+      if (alone && i === 1 && enabled && type !== "K" && (target || /[+#]$/.test(san))) {
+        const direct = view.clone();
+        direct.makeMove(next);
+        if (target || direct.inCheck(direct.turn)) {
+          add("good_move", "insight.good.prepares", raw);
+          return true;
+        }
+      }
+      if (same) origin = next.to;
+    }
+    return false;
+  }
+
+  // Something the opponent could do before the move and cannot do after it.
+  function preventReason(move, add) {
+    const { root, after, color } = move;
+    const enemy = other(color);
+    const view = passTurn(root);
+    if (!view || move.check || move.capture) return false;
+    const cells = root.board;
+    const later = after.generateMoves();
+    const coveredByPawn = (board, idx) => attackersOf(board, idx, color).some((from) => typeOf(board[from]) === "P");
+    for (const entry of view.generateMoves()) {
+      const type = typeOf(entry.piece);
+      if ((type !== "B" && type !== "Q") || cells[entry.to]) continue;
+      const then = view.clone();
+      then.makeMove(entry);
+      const safety = destSafety(then, entry.to, enemy);
+      if (safety.see !== null && safety.see > 0) continue;
+      if (type === "B" && move.piece === "P" && !coveredByPawn(cells, entry.to) && attackedSquares(after.board, move.toIdx).includes(entry.to)) {
+        const pin = pinnedPieces(then.board, color).find((item) => item.by === entry.to && typeOf(cells[item.idx]) === "N");
+        if (pin && !pinnedPieces(cells, color).some((item) => item.idx === pin.idx)) {
+          add("good_defense", "insight.good.prevent.pin", { best: move.san, sq: sqOf(entry.to), sq2: sqOf(pin.idx) });
+          return true;
+        }
+      }
+      const king = cells.indexOf(color === "w" ? "K" : "k");
+      if (type === "Q" && move.piece !== "K" && kingDistance(entry.to, king) === 1 && then.inCheck(color)
+        && !legalAttackers(then, entry.to, color, attackersOf(then.board, entry.to, color)).length
+        && !later.some((item) => item.from === entry.from && item.to === entry.to)) {
+        add("good_defense", "insight.good.prevent.check", { best: move.san, reply: chessApi().moveToSan(view, entry) });
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Reasons that take more looking for: the pawns, the plan of the line, the rooks. Most telling first.
+  function quietReasons(ctx, move, add) {
+    const { mover, phase } = ctx;
+    const enemy = other(mover);
+    const { root, after, fromIdx, toIdx } = move;
+    const old = root.board;
+    const cells = after.board;
+    const best = move.san;
+    const steps = lineSteps(move);
+    const enemyPawn = mover === "w" ? "p" : "P";
+    const enemyKing = cells.indexOf(mover === "w" ? "k" : "K");
+    const solid = !destThreat(move);
+    const rank = relativeRank(mover, toIdx);
+
+    // A piece given up on its new square although something else is won for it.
+    if (!move.capture && steps.length >= 2 && steps[0].move.to === toIdx && destLoss(move) >= SACRIFICE_MIN) {
+      add("good_offer", "insight.good.offer.taken", {
+        piece: move.onTo, sq: move.to, by: typeOf(steps[0].move.piece), sq2: sqOf(steps[0].move.from), reply: steps[0].san, next: steps[1].san,
+      });
+      return;
+    }
+    tradeReason(move, add);
+
+    if (!move.capture && !move.check) {
+      const targets = [];
+      cells.forEach((piece, idx) => {
+        if (piece === enemyPawn && !threatOn(root, idx, enemy) && winsOn(after, mover, idx, 1)) targets.push({ p: "P", sq: sqOf(idx) });
+      });
+      if (targets.length === 1) add("good_threat", "insight.good.threat", { best, target: "P", sq: targets[0].sq });
+      else if (targets.length) add("good_threat", "insight.good.threat.several", { best, targets: targets.slice(0, 3) });
+    }
+    pawnDefense(move, add);
+
+    // (a pawn pinned along its own file could move all the same)
+    const pin = root.inCheck(mover) ? null : pinnedPieces(old, mover).find((entry) => entry.idx !== fromIdx
+      && !(typeOf(old[entry.idx]) === "P" && (entry.idx & 7) === (entry.by & 7)) && cells[entry.idx] === old[entry.idx]
+      && entry.by !== move.capturedIdx && !pinnedPieces(cells, mover).some((later) => later.idx === entry.idx));
+    if (pin) add("good_defense", "insight.good.unpin", { best, piece: typeOf(old[pin.idx]), sq: sqOf(pin.idx) });
+
+    const passed = passedPawnIndices(old, mover);
+    if (move.piece === "P" && solid) {
+      const isPassed = passedPawnIndices(cells, mover).includes(toIdx);
+      if (isPassed && !passed.includes(fromIdx)) add("good_move", "insight.good.passed.new", { best, sq: move.to });
+      else if (isPassed && !move.capture && rank >= 5 && rank <= 7) {
+        add("good_move", rank === 7 ? "insight.good.passed.last" : "insight.good.passed", { best, n: 8 - rank });
+      }
+    }
+    if (!["P", "K"].includes(move.piece) && solid) {
+      const front = passedPawnIndices(cells, enemy).find((idx) => idx + (enemy === "w" ? -8 : 8) === toIdx && relativeRank(enemy, idx) >= 4);
+      if (front !== undefined) add("good_defense", "insight.good.blockade", { best, piece: move.piece, sq: sqOf(front) });
+    }
+    if (move.piece === "K" && phase === "endgame" && !move.castle) {
+      let king = toIdx;
+      steps.forEach((step) => {
+        if (step.own && step.move.from === king) king = step.move.to;
+      });
+      const last = steps.length ? steps[steps.length - 1].pos.board : cells;
+      const goal = passed.find((idx) => last[idx] === old[idx] && kingDistance(fromIdx, idx) > 1 && kingDistance(king, idx) === 1);
+      if (goal !== undefined && king !== toIdx) add("endgame_technique", "insight.good.king.passed", { best, sq: sqOf(goal), sq2: sqOf(king) });
+    }
+
+    // Rooks and files.
+    const rook = mover === "w" ? "R" : "r";
+    if (move.piece === "R" && solid && rank === 7 && relativeRank(mover, fromIdx) !== 7
+      && cells.filter((piece, idx) => piece === rook && relativeRank(mover, idx) === 7).length === 2) {
+      add("good_move", "insight.good.rooks.seventh", { best });
+    }
+    if (move.piece === "P" && move.capture) {
+      const col = fromIdx & 7;
+      const settled = steps.length && steps[0].move.to === toIdx ? (steps[1] ? steps[1].pos.board : null) : cells;
+      if (settled && !fileIsOpen(old, col) && fileIsOpen(settled, col)) {
+        const heavy = settled.findIndex((piece, idx) => piece && colorOf(piece) === mover && ["R", "Q"].includes(typeOf(piece)) && (idx & 7) === col);
+        const later = steps.slice(0, 4).find((step) => step.own && ["R", "Q"].includes(typeOf(step.move.piece)) && (step.move.to & 7) === col);
+        if (heavy >= 0) add("open_file", "insight.good.file", { best, file: FILE_LETTERS[col], piece: typeOf(settled[heavy]), sq: sqOf(heavy) });
+        else if (later) add("open_file", "insight.good.file.next", { best, file: FILE_LETTERS[col], next: later.san });
+      }
+      if (pawnsOnFile(old, col, mover) === 2 && pawnsOnFile(cells, toIdx & 7, mover) === 1) {
+        add("good_move", "insight.good.undouble", { best, file: FILE_LETTERS[col] });
+      }
+    }
+
+    if (phase === "middlegame" && root.fullmove <= 20 && !move.capture && ["N", "B"].includes(move.piece) && HOME_MINORS[mover].includes(fromIdx)
+      && [1, 6].includes(fromIdx & 7) === (move.piece === "N")) {
+      add("development", "insight.good.development", { best, piece: move.piece });
+    }
+    planReason(move, add, !ctx.count());
+
+    // Against the king.
+    if (phase !== "endgame" && !move.capture && solid) {
+      const hits = attackedSquares(cells, toIdx);
+      const shield = (idx) => Math.abs((idx & 7) - (enemyKing & 7)) <= 1
+        && [1, 2].includes(((idx >> 3) - (enemyKing >> 3)) * (enemy === "w" ? -1 : 1));
+      const pawn = move.piece === "P" ? hits.find((idx) => cells[idx] === enemyPawn && shield(idx)) : undefined;
+      if (pawn !== undefined) add("good_threat", "insight.good.shield", { best, sq: sqOf(pawn) });
+      const guard = move.piece === "B" ? hits.find((idx) => cells[idx] === (enemy === "w" ? "B" : "b") && kingDistance(idx, enemyKing) === 1
+        && shield(idx)) : undefined;
+      if (guard !== undefined) add("good_threat", "insight.good.kingside.bishop", { best, sq: sqOf(guard) });
+    }
+    preventReason(move, add);
+
+    // Squares, center, development.
+    if (move.piece === "B" && isOutpost(move)) add("outpost", "insight.good.outpost", { best, piece: "B", sq: move.to });
+    if (move.piece === "P" && !move.capture && phase === "opening" && solid && [27, 28, 35, 36].includes(toIdx)) {
+      const target = attackedSquares(cells, toIdx).find((idx) => cells[idx] === enemyPawn);
+      const partner = toIdx + ((toIdx & 7) === 3 ? 1 : -1);
+      if (target !== undefined && !ctx.count()) add("good_move", "insight.good.center.attack", { best, sq: sqOf(target) });
+      else if (cells[partner] === cells[toIdx]) {
+        add("good_move", "insight.good.center.pair", { best, sq: sqOf(Math.min(toIdx, partner)), sq2: sqOf(Math.max(toIdx, partner)) });
+      } else add("good_move", "insight.good.center", { best });
+    }
+    if (phase !== "endgame" && move.piece !== "R" && !move.castle) {
+      const home = mover === "w" ? 56 : 0;
+      const rooks = cells.map((piece, idx) => (piece === rook && idx >= home && idx < home + 8 ? idx : -1)).filter((idx) => idx >= 0);
+      if (rooks.length === 2 && firstPieceOnRay(cells, rooks[0], 0, 1) === rooks[1] && between(rooks[0], fromIdx, rooks[1])) {
+        add("good_move", "insight.good.rooks.connected", { best });
+      }
+    }
+    if (["N", "B", "R"].includes(move.piece) && !move.capture && solid && !pinnedPieces(cells, mover).some((entry) => entry.idx === toIdx)) {
+      const n = freeSquares(old, fromIdx);
+      const n2 = freeSquares(cells, toIdx);
+      if (n <= MOBILITY_MAX_BEFORE && n2 >= n + MOBILITY_MIN_GAIN) add("good_move", "insight.good.mobility", { best, piece: move.piece, n, n2 });
+    }
   }
 
   // Reasons for `move`, the best one or one as good, most telling first. Only facts
@@ -1995,7 +2470,9 @@
         .filter((entry) => entry.piece !== "P"
           && !realLoss(threatOn(move.after, entry.idx === move.fromIdx ? move.toIdx : entry.idx, mover)))
         .sort((a, b) => b.loss - a.loss)[0];
-      if (saved) {
+      if (saved && saved.idx !== move.fromIdx && move.capture && attackersOf(chess.board, saved.idx, opponent).includes(move.capturedIdx)) {
+        add("good_defense", "insight.good.defense.attacker", { best: move.san, target: move.captured, piece: saved.piece, sq: saved.sq });
+      } else if (saved) {
         add("good_defense", saved.idx === move.fromIdx ? "insight.good.defense.moved" : "insight.good.defense",
           { best: move.san, piece: saved.piece, sq: saved.sq });
       }
@@ -2017,6 +2494,7 @@
     } else if (phase === "opening" && !move.capture && ["N", "B"].includes(move.piece) && HOME_MINORS[mover].includes(move.fromIdx)) {
       add("development", "insight.good.development", { best: move.san, piece: move.piece });
     }
+    if (!out.length && !(mate && !mate.forMover)) quietReasons(Object.assign({ count: () => out.length }, ctx), move, add);
     return out;
   }
 

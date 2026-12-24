@@ -9,6 +9,10 @@ window.LUDUS_CONFIG = {
   // "Sign in" button stays hidden. It is a public identifier, not a secret.
   googleClientId: "1005130766759-9suqprteviosas4thdcv9ec824mpekp2.apps.googleusercontent.com",
 
+  // The same for the iPhone app: an OAuth client id of type "iOS" from the same Google Cloud project
+  // (docs/GOOGLE_SIGNIN.md, "iPhone app"). Empty: the app does not offer Google Drive.
+  googleIosClientId: "",
+
   // Feature flags. Every flag defaults to true when omitted; set one to false
   // to hide that area of the app.
   features: {

@@ -414,7 +414,7 @@ test("parseFen rejects malformed placements", () => {
   assert.strictEqual(ui.parseFen(START_FEN).pieces.length, 32);
 });
 
-test("toast: roles, kinds, queue of three, dismiss, action, pause on hover", () => {
+test("toast: roles, kinds, one at a time, dismiss, action, pause on hover", () => {
   const { ui, doc, advance } = createEnv();
   const info = ui.toast("Guardado", { kind: "success", duration: 1000 });
   const stack = doc.body.children.find((c) => c.classList.contains("toast-stack"));
@@ -427,17 +427,26 @@ test("toast: roles, kinds, queue of three, dismiss, action, pause on hover", () 
   assert.strictEqual(politeList.children.length, 1);
   assert.ok(info.el.textContent.includes("Guardado"));
   assert.ok(info.el.textContent.includes("Listo"), "the kind is also written in words (no colour-only meaning)");
-  ui.toast("Falló", { kind: "error", duration: 0 });
-  assert.strictEqual(alertList.children.length, 1, "errors go to the assertive region");
 
-  // Queue: at most 3 visible.
-  ui.toast("uno", { duration: 0 });
-  ui.toast("dos", { duration: 0 });
-  assert.strictEqual(ui._state.toast.visible.length, 3);
-  assert.strictEqual(ui._state.toast.queue.length, 1, "the fourth toast waits");
-  advance(1400);
-  assert.strictEqual(ui._state.toast.visible.length, 3, "the waiting toast took the freed slot");
-  assert.strictEqual(ui._state.toast.queue.length, 0);
+  // One at a time: the next one waits, an error does not.
+  const shown = () => ui._state.toast.visible.map((record) => record.message).join();
+  ui.toast("uno", { duration: 1000 });
+  assert.strictEqual(shown(), "Guardado");
+  ui.toast("Falló", { kind: "error", duration: 1000 });
+  assert.strictEqual(shown(), "Falló", "an error takes the place of a plain message");
+  assert.strictEqual(alertList.children.length, 1, "errors go to the assertive region");
+  assert.strictEqual(politeList.children.length, 0);
+  advance(1300);
+  assert.strictEqual(shown(), "uno", "the waiting toast took the freed slot");
+  advance(1300);
+  assert.strictEqual(shown(), "");
+  // One that stays until dismissed does not hold the others back: it returns after them.
+  ui.toast("Versión nueva", { duration: 0, action: { label: "Recargar" } });
+  ui.toast("dos", { duration: 1000 });
+  assert.strictEqual(shown(), "dos");
+  advance(1300);
+  assert.strictEqual(shown(), "Versión nueva");
+  assert.strictEqual(politeList.children.length, 1);
   ui.clearToasts();
   assert.strictEqual(ui._state.toast.visible.length, 0);
 
@@ -463,15 +472,13 @@ test("toast: roles, kinds, queue of three, dismiss, action, pause on hover", () 
   assert.strictEqual(ui._state.toast.visible.length, 0);
   // dismiss() through the handle also works for queued toasts.
   ui.clearToasts();
-  const a = ui.toast("a", { duration: 0 });
-  ui.toast("b", { duration: 0 });
-  ui.toast("c", { duration: 0 });
-  const queued = ui.toast("d", { duration: 0 });
+  const a = ui.toast("a");
+  const queued = ui.toast("b");
   assert.strictEqual(ui._state.toast.queue.length, 1);
   queued.dismiss();
   assert.strictEqual(ui._state.toast.queue.length, 0);
   a.dismiss();
-  assert.strictEqual(ui._state.toast.visible.length, 2);
+  assert.strictEqual(ui._state.toast.visible.length, 0);
   ui.clearToasts();
 });
 
@@ -479,18 +486,21 @@ test("toast: an action toast is reachable from the keyboard (time, persistence, 
   const { ui, doc, advance } = createEnv();
   // Time: the default with an action is 12 s, a shorter explicit duration is raised, 0 and persistent keep it.
   const plain = ui.toast("Listo");
+  advance(5500);
+  assert.strictEqual(ui._state.toast.visible.length, 0, "a plain toast goes at 5.2 s");
   const withAction = ui.toast("Borrado", { action: { label: "Deshacer", onClick() {} } });
   advance(6000);
-  assert.strictEqual(ui._state.toast.visible.length, 1, "the plain toast went at 5.2 s, the action one is still there");
+  assert.strictEqual(ui._state.toast.visible.length, 1, "the action one is still there");
   advance(6100);
   assert.strictEqual(ui._state.toast.visible.length, 0, "and it goes after 12 s");
   assert.ok(plain && withAction);
   const persistent = ui.toast("Quedate", { persistent: true });
   const zero = ui.toast("Quedate también", { duration: 0, action: { label: "Deshacer" } });
   advance(600000);
-  assert.strictEqual(ui._state.toast.visible.length, 2, "persistent: true and duration: 0 stay until dismissed");
+  assert.strictEqual(ui._state.toast.visible.length + ui._state.toast.queue.length, 2, "persistent: true and duration: 0 stay until dismissed");
   persistent.dismiss();
   zero.dismiss();
+  assert.strictEqual(ui._state.toast.visible.length + ui._state.toast.queue.length, 0);
 
   // Focus: opt-in; it goes to the action and comes back to the trigger when the toast is gone.
   const trigger = doc.createElement("button");
@@ -544,11 +554,11 @@ test("modal: describedBy accepts true, an id, an element or a list; an alertdial
 test("toast: the achievement and level-up kinds app.js uses have their own look and stay polite", () => {
   const { ui } = createEnv();
   const a = ui.toast("Logro desbloqueado: Primer paso", { kind: "achievement", duration: 0 });
+  assert.strictEqual(a.el.parentNode.getAttribute("aria-live"), "polite", "celebrations never interrupt");
   const l = ui.toast("Subiste de nivel", { kind: "levelup", duration: 0 });
   assert.strictEqual(a.el.getAttribute("data-kind"), "achievement");
   assert.ok(a.el.classList.contains("toast-achievement") && l.el.classList.contains("toast-levelup"));
   assert.ok(a.el.textContent.includes("Logro."), "the kind is spoken too");
-  assert.strictEqual(a.el.parentNode.getAttribute("aria-live"), "polite", "celebrations never interrupt");
   ui.clearToasts();
 });
 
