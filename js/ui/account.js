@@ -1320,6 +1320,14 @@
       return false;
     }
     const fileName = exportFileName(which === "all" ? "all" : "one", name, Date.now());
+    const native = root.LudusNative; // the iPhone app: its web view cannot download, the share sheet saves the file
+    if (native && typeof native.shareFile === "function") {
+      native.shareFile(fileName, text).catch((error) => {
+        logError("[Ludus.Screens.account] sharing the file failed", error);
+        setMessage("data", "error", t("account.export.error"));
+      });
+      return true;
+    }
     if (!downloadText(fileName, text)) {
       setMessage("data", "error", t("account.export.error"));
       return false;
@@ -2108,8 +2116,9 @@
     };
     state.profilesEl = build(buildProfiles, "profiles");
     state.dataEl = build(buildData, "data");
-    state.syncEl = build(buildSync, "sync");
-    state.installEl = build(buildInstall, "install");
+    const inApp = Boolean(L().config && L().config.platform === "ios"); // the iPhone app: no Google sync, already installed
+    state.syncEl = inApp ? null : build(buildSync, "sync");
+    state.installEl = inApp ? null : build(buildInstall, "install");
     state.aboutEl = build(buildAbout, "about");
     el.appendChild(h("div", { class: "page account-page" },
       h("header", { class: "account-head" },

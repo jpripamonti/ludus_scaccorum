@@ -91,3 +91,9 @@ Operational requirement: if the fonts are ever replaced or loaded from a remote 
 - Source: `https://github.com/lichess-org/chess-openings` (ECO code, name and moves of each line), downloaded 2026-11-02.
 - License: public domain (CC0). The dataset's README says: "As a collection of facts, this data set is in the public domain". No attribution is required; it is credited here anyway.
 - What the app does with it: names the opening of each downloaded game by the deepest dataset position it reached (positions are matched by board, side to move, castling and en passant, so move orders that transpose find the same name), finds where the game left the book, and lists the book moves from a position in the coach. The names are shown as published (English).
+
+## Capacitor (iPhone app only)
+
+- Not part of the website: Xcode downloads it (Swift package `capacitor-swift-pm`, version pinned in `ios/App/CapApp-SPM/Package.swift`) and links it into the iPhone app.
+- Upstream repository: `https://github.com/ionic-team/capacitor`
+- License: MIT, copyright Drifty Co. The package also contains Apache Cordova code, under the Apache License 2.0.

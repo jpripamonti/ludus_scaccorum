@@ -8110,7 +8110,9 @@ async function shareSummary() {
   const text = coach.shareText(model, STATE.language);
   let url = "";
   try {
-    url = `${window.location.origin}${window.location.pathname}`;
+    // The iPhone app runs from an address only it can open: it shares the website's (ios/native.js).
+    const core = window.Ludus;
+    url = (core && core.config && core.config.publicUrl) || `${window.location.origin}${window.location.pathname}`;
   } catch (error) {
     url = "";
   }

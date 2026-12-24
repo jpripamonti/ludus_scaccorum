@@ -12,6 +12,7 @@ README.md covers features and layout; this file only holds what the code does no
   not a dependency). Not part of `npm test`.
 - After editing any deployed file (`js/`, `css/`, `assets/`, `vendor/`, `app.js`, `styles.css`, `config.js`,
   `manifest.json`, `sw.js`, `index.html`) run `node scripts/generate-version.js`, or CI fails on the stale hash.
+- iPhone app: `node scripts/build-ios.js` after any web change, then build `ios/App/App.xcodeproj` (scheme `App`).
 
 ## Where things live
 
@@ -19,7 +20,7 @@ README.md covers features and layout; this file only holds what the code does no
   `scripts/tests/openings.test.js` fails when the generated file is stale.
 
 - Design and contracts: `docs/ARCHITECTURE.md`; scoring: `docs/SCORING.md`; classic games data:
-  `docs/CLASSICS_DATA.md`; Google sign-in setup: `docs/GOOGLE_SIGNIN.md`.
+  `docs/CLASSICS_DATA.md`; Google sign-in setup: `docs/GOOGLE_SIGNIN.md`; iPhone app: `docs/IOS_APP.md`.
 - Open work: `PENDING.md`. Known unfixed findings: `docs/KNOWN_ISSUES.md`. Old audit reports: `docs/reports/`.
 
 ## Rules

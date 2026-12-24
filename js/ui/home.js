@@ -785,7 +785,7 @@
           h("li", null, t("ld.footer.version", { version })),
           h("li", null, t("ld.footer.license")),
           h("li", null, t("ld.footer.engine")),
-          h("li", null, h("a", { href: "THIRD_PARTY_NOTICES.md", target: "_blank", rel: "noopener" }, t("ld.footer.notices"), h("span", { class: "sr-only" }, ` ${t("ld.footer.newTab")}`)))),
+          h("li", null, h("a", { href: `${(L().config && L().config.publicUrl) || ""}THIRD_PARTY_NOTICES.md`, target: "_blank", rel: "noopener" }, t("ld.footer.notices"), h("span", { class: "sr-only" }, ` ${t("ld.footer.newTab")}`)))),
         h("div", { class: "ld-footer-lang" }, h("span", { class: "ld-footer-lang-label" }, t("ld.footer.language")), footerLanguageSwitch())));
 
     [steps, sources, privacy, finalCta, footer].forEach((node) => body.appendChild(node));

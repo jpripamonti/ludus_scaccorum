@@ -1,0 +1,5 @@
+# Written by scripts/build-ios.js from the files the website publishes
+App/App/public/
+App/build/
+DerivedData/
+xcuserdata/

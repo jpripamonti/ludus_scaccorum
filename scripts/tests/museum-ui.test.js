@@ -872,7 +872,12 @@ test("notation: the reading room and the timeline's related curiosities draw quo
   const carousel = () => findAll(root(), byClass("rd-carousel"))[0];
   // Walks the room to the Berlin Defence fact, which quotes "2.Cf3 Cc6 3.Ab5 Cf6" in its Spanish text.
   const showBerlin = () => {
-    for (let i = 0; i < 140 && carousel().getAttribute("data-fact") !== "openings-berlin-wall"; i += 1) q(root(), ".rd-next").click();
+    // At least one step, even when the shuffle starts on it: only moving on fills the live region.
+    let steps = 0;
+    do {
+      q(root(), ".rd-next").click();
+      steps += 1;
+    } while (steps < 280 && carousel().getAttribute("data-fact") !== "openings-berlin-wall");
     assert.strictEqual(carousel().getAttribute("data-fact"), "openings-berlin-wall");
   };
   showBerlin();
