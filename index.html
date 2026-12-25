@@ -190,6 +190,7 @@
               <p id="wizard-clock-note" class="wizard-status" data-i18n="wizard.step3.clockNote">Vale solo para esta sesión. Tu tiempo de siempre se cambia en Ajustes.</p>
 
               <p id="analysis-status" class="wizard-status" data-i18n="wizard.step3.analysisPrompt">Al empezar, descargamos tus partidas y buscamos tus errores. Puede tardar un minuto o más.</p>
+              <button id="wizard-fresh-games-btn" type="button" class="wizard-text-btn hidden" data-i18n="wizard.step3.freshGames">Buscar partidas nuevas</button>
               <p id="analysis-metrics" class="status-line hidden" data-i18n="analysis.metrics.zero">Totales: 0 | Analizadas: 0 | Detectadas: 0</p>
               <div id="analysis-progress-wrap" class="progress hidden" aria-live="polite">
                 <div class="progress-track">
@@ -421,10 +422,10 @@
     <div class="consent-overlay-panel">
       <p id="consent-overlay-title" class="consent-overlay-title">Consultar partidas públicas</p>
       <p id="consent-overlay-body" class="consent-overlay-body"></p>
-      <label id="consent-overlay-username-label" for="consent-overlay-username-input" class="consent-overlay-username-label">Volvé a escribir el usuario para confirmar</label>
-      <input id="consent-overlay-username-input" type="text" class="consent-overlay-username-input" autocomplete="off"
-        autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="consent-overlay-error" />
-      <p id="consent-overlay-error" class="wizard-error hidden" aria-live="polite"></p>
+      <details id="consent-overlay-more" class="consent-overlay-more hidden">
+        <summary id="consent-overlay-more-label">Más detalles</summary>
+        <p id="consent-overlay-more-body" class="consent-overlay-body"></p>
+      </details>
       <div class="consent-overlay-actions">
         <button id="consent-overlay-cancel" type="button" class="wizard-secondary-btn">Cancelar</button>
         <button id="consent-overlay-accept" type="button" class="consent-overlay-accept-btn">Aceptar</button>

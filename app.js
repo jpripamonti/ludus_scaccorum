@@ -71,6 +71,7 @@ const analysisElapsedEl = document.getElementById("analysis-elapsed");
 const analysisCancelBtn = document.getElementById("analysis-cancel-btn");
 const wizardSwitchPlatformBtn = document.getElementById("wizard-switch-platform-btn");
 const wizardClearCacheBtn = document.getElementById("wizard-clear-cache-btn");
+const wizardFreshGamesBtn = document.getElementById("wizard-fresh-games-btn");
 const wizardClearCacheStatusEl = document.getElementById("wizard-clear-cache-status");
 const wizardSummaryEl = document.getElementById("wizard-summary");
 const wizardSummaryBoxEl = document.getElementById("wizard-summary-box");
@@ -145,9 +146,9 @@ const consentOverlayTitleEl = document.getElementById("consent-overlay-title");
 const consentOverlayBodyEl = document.getElementById("consent-overlay-body");
 const consentOverlayAcceptBtn = document.getElementById("consent-overlay-accept");
 const consentOverlayCancelBtn = document.getElementById("consent-overlay-cancel");
-const consentOverlayUsernameLabelEl = document.getElementById("consent-overlay-username-label");
-const consentOverlayUsernameInputEl = document.getElementById("consent-overlay-username-input");
-const consentOverlayErrorEl = document.getElementById("consent-overlay-error");
+const consentOverlayMoreEl = document.getElementById("consent-overlay-more");
+const consentOverlayMoreLabelEl = document.getElementById("consent-overlay-more-label");
+const consentOverlayMoreBodyEl = document.getElementById("consent-overlay-more-body");
 const revealBestBtn = document.getElementById("reveal-best-btn");
 const revealGameBtn = document.getElementById("reveal-game-btn");
 const resultAnalysisBtn = document.getElementById("result-analysis-btn");
@@ -247,6 +248,8 @@ const ENGINE_WAIT_CEILING_MS = 75000;
 const ENGINE_FILE_URL = "vendor/stockfish-18-lite-single.wasm";
 // What a first-ever session gets: no clock (the instructions come first), see firstRunUntimed().
 const FIRST_RUN_STORAGE_KEY = "ludus.firstRun.v1";
+// The note of the first session with a clock ("play without a clock") was already shown: see offersClockNote().
+const CLOCK_NOTE_STORAGE_KEY = "ludus.clockNote.v1";
 // The last username typed per provider, kept in this browser only (forgotten with the saved games).
 const LAST_USER_STORAGE_KEY = "ludus.lastUser.v1";
 // A session in progress, kept for this tab only (in the iPhone app, for a day): opening the app again offers to go on.
@@ -366,6 +369,9 @@ const TRANSLATIONS = {
     "wizard.step3.timerCustom": "Segundos (5 a 360)",
     "wizard.step3.sessionSummary": "Resumen de la sesión",
     "wizard.step3.analysisPrompt": "Al empezar, descargamos tus partidas y buscamos tus errores. Puede tardar un minuto o más.",
+    "wizard.step3.savedPrompt": "Usamos las partidas que descargaste {when} y buscamos tus errores. Puede tardar un minuto o más.",
+    "wizard.step3.freshGames": "Buscar partidas nuevas",
+    "wizard.step3.useSaved": "Usar las que ya descargaste",
     "wizard.step3.clockNote": "Vale solo para esta sesión. Tu tiempo de siempre se cambia en Ajustes.",
     "wizard.step3.noLimit": "Sin reloj",
     "wizard.step3.noLimitHint": "En esta sesión pensás todo lo que quieras.",
@@ -458,17 +464,17 @@ const TRANSLATIONS = {
     "download.cancelled": "Cancelaste la descarga. No guardamos nada.",
     "download.cancelledSearch": "Cancelaste la búsqueda.",
     "download.lastUser": "Usuario recordado en este navegador. Se borra con «Borrar datos guardados de partidas».",
-    "privacy.remoteFetchConfirm": "Vamos a pedirle a {provider} las partidas públicas de {user}. El pedido sale directo de tu navegador a ese sitio: esta app no tiene servidor propio. Guardamos esas partidas, lo que el análisis encontró en ellas y tu usuario en este navegador hasta 7 días para no descargarlas ni analizarlas de nuevo; podés borrarlas con «Borrar datos guardados de partidas». Si entrenás con ellas, tu perfil también guarda los nombres de quienes jugaron y el enlace de cada partida; eso lo borrás desde Perfiles y datos. En una computadora compartida, otra persona podría verlas. ¿Continuar?",
+    "privacy.remoteFetchConfirm": "Vamos a pedirle a {provider} las partidas públicas de {user}. Quedan guardadas en este navegador hasta 7 días, junto con tu usuario y lo que encuentre el análisis.",
+    "privacy.remoteFetchMore": "El pedido sale directo de tu navegador a ese sitio: esta app no tiene servidor propio. Podés borrar las partidas cuando quieras con «Borrar datos guardados de partidas». Si entrenás con ellas, tu perfil también guarda los nombres de quienes jugaron y el enlace de cada partida; eso lo borrás desde Perfiles y datos. En una computadora compartida, otra persona podría verlas.",
+    "privacy.remoteFetchMoreLabel": "Más detalles",
     "privacy.remoteFetchCancelled": "Consulta cancelada. No se enviaron datos a {provider}.",
     "privacy.remoteFetchTitle": "Consultar partidas públicas",
-    "privacy.remoteFetchAccept": "Aceptar",
+    "privacy.remoteFetchAccept": "Descargar partidas",
     "privacy.remoteFetchCancel": "Cancelar",
-    "privacy.remoteFetchUsernameLabel": "Volvé a escribir el usuario para confirmar",
-    "privacy.remoteFetchUsernameMismatch": "El usuario no coincide. Escribilo exactamente igual para confirmar.",
     "provider.usingCachedBase": "Usamos la base guardada de {provider} para {user}: {games} {games?partida|partidas}.",
     "provider.throttleWait": "Esperá {seconds} {seconds?segundo|segundos} antes de descargar de nuevo, así no sobrecargamos el servicio.",
     "provider.throttleHourly": "Ya se descargaron partidas {max} veces en la última hora. Probá de nuevo en {minutes?1 minuto|unos {minutes} minutos}.",
-    "provider.usingStaleCachedBase": "No pudimos actualizar la base. Usamos la última guardada de {provider} para {user}: {games} {games?partida|partidas}.",
+    "provider.usingStaleCachedBase": "No pudimos buscar partidas nuevas. Usamos las últimas guardadas de {provider} para {user}: {games} {games?partida|partidas}.",
     "time.classical": "Clásico",
     "time.rapid": "Rápido",
     "time.daily": "Diario",
@@ -539,7 +545,7 @@ const TRANSLATIONS = {
     "analysis.status.failed": "Algo salió mal al analizar tus partidas. Probá de nuevo.",
     "analysis.status.roundError": "No pudimos evaluar la jugada. Intentá de nuevo; si se repite, recargá la página.",
     "provider.readyToDownload": "Listo. Tocá «Siguiente»: las partidas se descargan recién cuando empieza la sesión.",
-    "provider.baseReady": "Base lista para {username}.{warning}",
+    "provider.baseReady": "Usamos las partidas de {username} que descargaste {when}.{warning}",
     "provider.sourceLoaded": "Fuente: {provider} ({username}) | {games} {games?partida cargada|partidas cargadas}.{warning}",
     "provider.modeChangedRedownload": "Cambiaste el modo. Las partidas se descargarán de nuevo al empezar.",
     "provider.enterLichessContinue": "Ingresá un usuario de Lichess para continuar.",
@@ -656,6 +662,9 @@ const TRANSLATIONS = {
     "wizard.step3.timerCustom": "Seconds (5 to 360)",
     "wizard.step3.sessionSummary": "Session summary",
     "wizard.step3.analysisPrompt": "When you start, we download your games and look for your mistakes. It can take a minute or more.",
+    "wizard.step3.savedPrompt": "We use the games you downloaded {when} and look for your mistakes. It can take a minute or more.",
+    "wizard.step3.freshGames": "Get new games",
+    "wizard.step3.useSaved": "Use the ones already downloaded",
     "wizard.step3.clockNote": "For this session only. Your usual time is changed in Settings.",
     "wizard.step3.noLimit": "No clock",
     "wizard.step3.noLimitHint": "In this session you can think as long as you like.",
@@ -748,17 +757,17 @@ const TRANSLATIONS = {
     "download.cancelled": "You canceled the download. Nothing was saved.",
     "download.cancelledSearch": "You canceled the search.",
     "download.lastUser": "Username remembered in this browser. It is removed with “Clear saved game data”.",
-    "privacy.remoteFetchConfirm": "We are going to ask {provider} for the public games of {user}. The request goes straight from your browser to that site: this app has no server of its own. We keep those games, what the analysis found in them and your username in this browser for up to 7 days so we do not download or analyze them again; you can delete them with “Clear saved game data”. If you train with them, your profile also keeps the players' names and the link to each game; you can delete that from Profiles and data. On a shared computer, someone else could see them. Continue?",
+    "privacy.remoteFetchConfirm": "We are going to ask {provider} for the public games of {user}. They are kept in this browser for up to 7 days, along with your username and what the analysis finds.",
+    "privacy.remoteFetchMore": "The request goes straight from your browser to that site: this app has no server of its own. You can delete the games whenever you like with “Clear saved game data”. If you train with them, your profile also keeps the players' names and the link to each game; you can delete that from Profiles and data. On a shared computer, someone else could see them.",
+    "privacy.remoteFetchMoreLabel": "More details",
     "privacy.remoteFetchCancelled": "Request canceled. No data was sent to {provider}.",
     "privacy.remoteFetchTitle": "Fetch public games",
-    "privacy.remoteFetchAccept": "Accept",
+    "privacy.remoteFetchAccept": "Download games",
     "privacy.remoteFetchCancel": "Cancel",
-    "privacy.remoteFetchUsernameLabel": "Retype the username to confirm",
-    "privacy.remoteFetchUsernameMismatch": "The username does not match. Type it exactly to confirm.",
     "provider.usingCachedBase": "Using the saved {provider} base for {user}: {games} {games?game|games}.",
     "provider.throttleWait": "Please wait {seconds} {seconds?second|seconds} before downloading again, so we do not overload the service.",
     "provider.throttleHourly": "Games were already downloaded {max} times in the last hour. Try again in about {minutes} {minutes?minute|minutes}.",
-    "provider.usingStaleCachedBase": "Could not refresh the base. Using the last saved {provider} base for {user}: {games} {games?game|games}.",
+    "provider.usingStaleCachedBase": "We could not get new games. Using the last saved {provider} games of {user}: {games} {games?game|games}.",
     "time.classical": "Classical",
     "time.rapid": "Rapid",
     "time.daily": "Daily",
@@ -829,7 +838,7 @@ const TRANSLATIONS = {
     "analysis.status.failed": "Something went wrong while analyzing your games. Try again.",
     "analysis.status.roundError": "We could not evaluate the move. Try again; if it keeps happening, reload the page.",
     "provider.readyToDownload": "Looks good. Tap “Next”: games are only downloaded when the session starts.",
-    "provider.baseReady": "Base ready for {username}.{warning}",
+    "provider.baseReady": "We use the games of {username} that you downloaded {when}.{warning}",
     "provider.sourceLoaded": "Source: {provider} ({username}) | {games} {games?game|games} loaded.{warning}",
     "provider.modeChangedRedownload": "You changed the mode. The games will be downloaded again when you start.",
     "provider.enterLichessContinue": "Enter a Lichess username to continue.",
@@ -902,6 +911,9 @@ Ludus.i18n.register({
     "core.clock.resumed": "El reloj sigue: te quedan {seconds} segundos.",
     "core.clock.resumed.one": "El reloj sigue: te queda 1 segundo.",
     "core.firstRun.note": "Tocá una pieza y después su casilla. No se puntúa nada hasta que muevas. Esta primera sesión no tiene reloj.",
+    "core.clockNote.offer": "Esta sesión tiene reloj: {time} por posición. Si se acaba el tiempo, sumás 0 puntos.",
+    "core.clockNote.button": "Jugar sin reloj",
+    "core.clockNote.off": "Listo, sin reloj. Lo volvés a poner en Ajustes.",
     "core.unsaved.blocked": "Esta sesión no se guardó: el navegador no deja guardar datos en este sitio (¿una pestaña privada?). Tu progreso se pierde al cerrar la pestaña.",
     "core.unsaved.quota": "Es posible que esta sesión no se haya guardado: el almacenamiento del navegador está lleno. Descargá una copia desde Perfiles y datos y liberá espacio para seguir guardando.",
     "core.resume.title": "Sesión interrumpida",
@@ -986,6 +998,9 @@ Ludus.i18n.register({
     "core.clock.resumed": "The clock is running again: {seconds} seconds left.",
     "core.clock.resumed.one": "The clock is running again: 1 second left.",
     "core.firstRun.note": "Tap a piece, then its square. Nothing is scored until you move. This first session has no clock.",
+    "core.clockNote.offer": "This session has a clock: {time} per position. If time runs out, you score 0 points.",
+    "core.clockNote.button": "Play without a clock",
+    "core.clockNote.off": "Done, no clock. You can turn it back on in Settings.",
     "core.unsaved.blocked": "This session was not saved: your browser does not let this site store data (a private tab?). Your progress is lost when you close the tab.",
     "core.unsaved.quota": "This session may not have been saved: browser storage is full. Download a copy from Profiles and data and free some space to keep saving.",
     "core.resume.title": "Interrupted session",
@@ -1352,6 +1367,8 @@ const STATE = {
     // The clock of the session the wizard is building ("timed" | "untimed"): starts from the setting, changes only this session.
     clockMode: settingsGet("clock.mode", "timed") === "untimed" ? "untimed" : "timed",
     sourceError: null,
+    // The person (see consentKey) whose games are asked for again although a copy is here, or "".
+    freshGamesFor: "",
     // Set by Ludus.game.openOwnGamesSetup({ openings }) from the openings screen: the session trains only the person's
     // moves of the opening phase (moves 1..OPENING_MAX_MOVE), of one family and colour when given. null: every move.
     openings: null,
@@ -2705,6 +2722,7 @@ function renderThinkingPanel() {
       backupEngine: isUsingFallbackEngine(),
     });
     prependFirstRunNote();
+    prependClockNote();
   } catch (error) {
     console.error("[Ludus] the position card failed to draw", error);
     coachThinkingEl.textContent = "";
@@ -2719,6 +2737,55 @@ function prependFirstRunNote() {
   if (!util || typeof util.h !== "function" || typeof coachThinkingEl.insertBefore !== "function") return;
   const note = util.h("p", { class: "t-small co-first-run", role: "note" }, t("core.firstRun.note"));
   coachThinkingEl.insertBefore(note, coachThinkingEl.firstChild || null);
+}
+
+// The first session with a clock says so and offers to play without one: the very first session has none, so this is
+// where a newcomer meets the countdown.
+function offersClockNote() {
+  if (isUntimedSession() || isDuelMode()) return false;
+  try {
+    return !Ludus.storage.get(CLOCK_NOTE_STORAGE_KEY, 0);
+  } catch (error) {
+    return false;
+  }
+}
+
+function markClockNoteSeen() {
+  try {
+    Ludus.storage.set(CLOCK_NOTE_STORAGE_KEY, 1);
+  } catch (error) {
+    // Only costs the note once more.
+  }
+}
+
+function prependClockNote() {
+  const shown = STATE.session && STATE.index === 0 ? STATE.session.clockNote : "";
+  const util = ludusModule("util");
+  if (!shown || !coachThinkingEl || !util || typeof util.h !== "function" || typeof coachThinkingEl.insertBefore !== "function") return;
+  const note = shown === "offer"
+    ? util.h("div", { class: "t-small co-first-run co-clock-note", role: "note" },
+      util.h("p", null, t("core.clockNote.offer", { time: formatTurnTime(STATE.turnTimeSeconds) })),
+      util.h("button", { class: "btn btn-secondary", type: "button", onclick: playWithoutClock }, t("core.clockNote.button")))
+    : util.h("p", { class: "t-small co-first-run", role: "note", tabindex: "-1" }, t("core.clockNote.off"));
+  coachThinkingEl.insertBefore(note, coachThinkingEl.firstChild || null);
+}
+
+// The clock of the round on screen stops at once, and the next sessions have none either (it is the person's setting).
+function playWithoutClock() {
+  if (!STATE.session || STATE.roundSubmitted || STATE.isResolvingRound || roundClockExpired()) return;
+  stopRoundTimer();
+  STATE.clockMode = "untimed";
+  STATE.timer.durationMs = 0;
+  STATE.timer.deadlineMs = 0;
+  STATE.session.clockNote = "off";
+  markClockNoteSeen();
+  const settings = ludusModule("Settings");
+  if (settings && typeof settings.set === "function") settings.set("clock.mode", "untimed");
+  resetClockPaint();
+  updateRoundTimerUi();
+  renderThinkingPanel();
+  const note = coachThinkingEl && coachThinkingEl.firstChild;
+  if (note && typeof note.focus === "function") note.focus({ preventScroll: true });
 }
 
 // The next button says what comes after this result, and the legend says what the
@@ -3619,6 +3686,8 @@ function resetSetupWizard({ mode = null, statusMessage = "", skipModeStep = fals
   STATE.setupWizard.clockMode = settingsGet("clock.mode", "timed") === "untimed" || isFirstRun() ? "untimed" : "timed";
   setWizardTurnTimeSeconds(settingsGet("clock.seconds", DEFAULT_TURN_TIME_SECONDS));
   STATE.setupWizard.sourceError = null;
+  STATE.setupWizard.freshGamesFor = "";
+  forgetSavedGamesLookup();
   clearWizardStepError();
   clearWizardSourceError();
   syncWizardToLegacyInputs();
@@ -3666,6 +3735,7 @@ const wizardFormControlEls = [
   wizardRetryDownloadBtn,
   wizardSwitchPlatformBtn,
   wizardClearCacheBtn,
+  wizardFreshGamesBtn,
   ...wizardSizeChipEls,
   ...wizardTimerChipEls,
   sessionSizeEl,
@@ -3767,17 +3837,75 @@ function updateAnalyzeButtonState() {
   return readiness;
 }
 
+// The games a session would use without asking the provider again: the ones already in this page, or the saved copy
+// (looked up in the background whenever the platform, the username or the number of games needed changes).
+let savedGamesLookup = { key: "", copy: null };
+
+function forgetSavedGamesLookup() {
+  savedGamesLookup = { key: "", copy: null };
+}
+
+function lookUpSavedGames() {
+  const { platform, username } = collectWizardConfig();
+  if (!username || !remoteUsernameIsValid(username, platform)) {
+    forgetSavedGamesLookup();
+    return;
+  }
+  const settings = platform === "chesscom" ? getChessComFetchSettings() : getLichessFetchSettings();
+  const cacheKey = remoteBaseCacheKey(platform, username, settings);
+  const key = `${cacheKey}|${settings.maxGames}`;
+  if (savedGamesLookup.key === key) return;
+  const lookup = { key, copy: null };
+  savedGamesLookup = lookup;
+  void readCachedRemotePgn(cacheKey, { minRequested: settings.maxGames }).then((entry) => {
+    if (!entry || savedGamesLookup !== lookup) return;
+    lookup.copy = { ...entry.source, text: "", fetchedAt: entry.fetchedAt };
+    refreshOnlineStatus();
+    paintSavedGames();
+  });
+}
+
+function gamesAlreadyHere() {
+  return hasAnyPgnSource(true) ? STATE.remotePgnSources[0] : savedGamesLookup.copy;
+}
+
+// "Get new games" was chosen for the person the wizard points at: the copy that is here is not used.
+function freshGamesWanted() {
+  return STATE.setupWizard.freshGamesFor === consentKey(getRemoteProviderModeFromUi(), getConfiguredRemoteUsername());
+}
+
+function downloadedWhen(copy) {
+  return Ludus.util.formatRelativeDays(copy.fetchedAt, STATE.language);
+}
+
+function analysisPromptText() {
+  const copy = freshGamesWanted() ? null : gamesAlreadyHere();
+  return copy ? t("wizard.step3.savedPrompt", { when: downloadedWhen(copy) }) : t("wizard.step3.analysisPrompt");
+}
+
+// The last step says which games the session uses, and offers the other choice when there is a copy here.
+function paintSavedGames() {
+  if (STATE.ui.setupAnalyzing) return;
+  if (wizardFreshGamesBtn) {
+    const key = freshGamesWanted() ? "wizard.step3.useSaved" : "wizard.step3.freshGames";
+    wizardFreshGamesBtn.classList.toggle("hidden", !gamesAlreadyHere());
+    wizardFreshGamesBtn.setAttribute("data-i18n", key);
+    wizardFreshGamesBtn.textContent = t(key);
+  }
+  if (analysisStatusEl && STATE.setupWizard.step === 3) analysisStatusEl.textContent = analysisPromptText();
+}
+
 // The line under the username field says what is true of it NOW: empty, impossible for this platform,
 // a base that is already there, or fine. (An error in the alert silences it: see showWizardSourceError.)
 function refreshOnlineStatus() {
   if (!onlineStatusEl || STATE.ui.setupAnalyzing || STATE.setupWizard.sourceError) return;
   const config = collectWizardConfig();
-  const remote = hasAnyPgnSource(true) ? STATE.remotePgnSources[0] : null;
+  const remote = freshGamesWanted() ? null : gamesAlreadyHere();
   if (!config.username) {
     onlineStatusEl.textContent = t("wizard.step2.enterUsername");
   } else if (remote?.username) {
     const warning = remoteWarningText(remote);
-    onlineStatusEl.textContent = t("provider.baseReady", { username: remote.username, warning: warning ? ` ${warning}` : "" });
+    onlineStatusEl.textContent = t("provider.baseReady", { username: remote.username, when: downloadedWhen(remote), warning: warning ? ` ${warning}` : "" });
   } else if (!remoteUsernameIsValid(config.username, config.platform)) {
     onlineStatusEl.textContent = usernameRuleText(config.platform);
   } else {
@@ -3790,7 +3918,9 @@ function updatePgnSelectionUi() {
   const hasRemote = hasAnyPgnSource(true);
   const remote = hasRemote ? STATE.remotePgnSources[0] : null;
 
+  lookUpSavedGames();
   refreshOnlineStatus();
+  paintSavedGames();
 
   if (configFilesStatusEl) {
     if (hasRemote && remote?.username) {
@@ -3935,6 +4065,8 @@ function openOwnGamesSetup(options = {}) {
     STATE.setupWizard.platform = opts.provider;
     const username = normalizeRemoteUsername(opts.username);
     if (username && remoteUsernameIsValid(username, opts.provider) && onlineUserInputEl) onlineUserInputEl.value = username;
+  } else {
+    preselectLastPlatform();
   }
   // Opening the wizard is the first sign of someone meaning to play, so the
   // engine download starts here and usually finishes while they fill it in.
@@ -4164,6 +4296,19 @@ function cachedBaseCovers(entry, minRequested) {
   const requested = Number(source.requestedMax);
   if (!Number.isFinite(requested)) return false;
   return requested >= minRequested || Number(source.games) < requested;
+}
+
+// Where the games of one person on one site are kept (settings: getLichessFetchSettings / getChessComFetchSettings).
+function remoteBaseCacheKey(provider, username, settings) {
+  const classes = provider === "chesscom"
+    ? { preferredSlowClasses: settings.preferredSlowClasses }
+    : { preferredPerf: settings.preferredPerf };
+  return remotePgnCacheKey(provider, username, cacheSignature({
+    provider,
+    ...classes,
+    fallbackBlitz: settings.fallbackBlitz,
+    fallbackBullet: settings.fallbackBullet,
+  }));
 }
 
 async function readCachedRemotePgn(cacheKey, options = {}) {
@@ -4517,7 +4662,8 @@ function recordRemoteFetch() {
 // download cannot make the session train somebody else's games.
 function installRemotePgnSource(source, options = {}) {
   if (!remoteSourceMatchesUi(source)) return false;
-  STATE.remotePgnSources = [{ ...source }];
+  STATE.remotePgnSources = [{ fetchedAt: Date.now(), ...source }];
+  STATE.setupWizard.freshGamesFor = "";
   setSourceMode(source.provider);
   updatePgnSelectionUi();
   if (onlineStatusEl && options.messageKey) {
@@ -4526,6 +4672,8 @@ function installRemotePgnSource(source, options = {}) {
       user: source.username,
       games: source.games || countPgnGames(source.text),
     });
+    // New games were wanted and these are the old ones: said where it is seen, not only in a step left behind.
+    if (options.messageKey === "provider.usingStaleCachedBase") showToast(onlineStatusEl.textContent, { kind: "warn", duration: 9000 });
   }
   return true;
 }
@@ -4547,24 +4695,16 @@ function showConfirmModal(options = {}) {
   consentModalOpen = true;
   syncRoundClockPause();
 
-  const retypeText = typeof options.retypeText === "string" ? options.retypeText.trim() : "";
-  const needsRetype = retypeText !== "";
-
   if (consentOverlayTitleEl) consentOverlayTitleEl.textContent = options.title || "";
   if (consentOverlayBodyEl) consentOverlayBodyEl.textContent = options.body || "";
   consentOverlayAcceptBtn.textContent = options.acceptLabel || "";
   consentOverlayCancelBtn.textContent = options.cancelLabel || "";
-  if (consentOverlayUsernameLabelEl) {
-    consentOverlayUsernameLabelEl.textContent = options.retypeLabel || "";
-    consentOverlayUsernameLabelEl.classList.toggle("hidden", !needsRetype);
-  }
-  if (consentOverlayUsernameInputEl) {
-    consentOverlayUsernameInputEl.value = "";
-    consentOverlayUsernameInputEl.classList.toggle("hidden", !needsRetype);
-  }
-  if (consentOverlayErrorEl) {
-    consentOverlayErrorEl.textContent = "";
-    consentOverlayErrorEl.classList.add("hidden");
+  // The small print, folded: options.moreLabel and options.more.
+  if (consentOverlayMoreEl) {
+    consentOverlayMoreEl.classList.toggle("hidden", !options.more);
+    consentOverlayMoreEl.open = false;
+    if (consentOverlayMoreLabelEl) consentOverlayMoreLabelEl.textContent = options.moreLabel || "";
+    if (consentOverlayMoreBodyEl) consentOverlayMoreBodyEl.textContent = options.more || "";
   }
 
   consentOverlayEl.classList.remove("hidden");
@@ -4572,7 +4712,7 @@ function showConfirmModal(options = {}) {
   return new Promise((resolve) => {
     const previouslyFocusedEl = document.activeElement;
     const focusables = () => [
-      needsRetype ? consentOverlayUsernameInputEl : null,
+      options.more ? consentOverlayMoreLabelEl : null,
       consentOverlayCancelBtn,
       consentOverlayAcceptBtn,
     ].filter((el) => el && typeof el.focus === "function");
@@ -4592,30 +4732,12 @@ function showConfirmModal(options = {}) {
       focusWizardCancelIfLost();
       resolve(accepted);
     };
-    const onAccept = () => {
-      if (needsRetype) {
-        const typed = (consentOverlayUsernameInputEl?.value || "").trim().toLowerCase();
-        if (typed !== retypeText.toLowerCase()) {
-          if (consentOverlayErrorEl) {
-            consentOverlayErrorEl.textContent = options.mismatchMessage || "";
-            consentOverlayErrorEl.classList.remove("hidden");
-          }
-          if (consentOverlayUsernameInputEl) consentOverlayUsernameInputEl.focus();
-          return;
-        }
-      }
-      cleanup(true);
-    };
+    const onAccept = () => cleanup(true);
     const onCancel = () => cleanup(false);
     const onKeyDown = (event) => {
       if (event.key === "Escape") {
         event.preventDefault();
         onCancel();
-        return;
-      }
-      if (event.key === "Enter" && needsRetype && event.target === consentOverlayUsernameInputEl) {
-        event.preventDefault();
-        onAccept();
         return;
       }
       if (event.key !== "Tab") return;
@@ -4636,9 +4758,7 @@ function showConfirmModal(options = {}) {
     consentOverlayCancelBtn.addEventListener("click", onCancel);
     consentOverlayEl.addEventListener("keydown", onKeyDown);
 
-    const initialFocusEl = needsRetype && consentOverlayUsernameInputEl
-      ? consentOverlayUsernameInputEl
-      : consentOverlayCancelBtn;
+    const initialFocusEl = consentOverlayCancelBtn;
     requestAnimationFrame(() => {
       if (initialFocusEl && typeof initialFocusEl.focus === "function") initialFocusEl.focus();
     });
@@ -4662,9 +4782,8 @@ function confirmRemoteFetchConsent(provider, username) {
     }),
     acceptLabel: t("privacy.remoteFetchAccept"),
     cancelLabel: t("privacy.remoteFetchCancel"),
-    retypeText: String(username || ""),
-    retypeLabel: t("privacy.remoteFetchUsernameLabel"),
-    mismatchMessage: t("privacy.remoteFetchUsernameMismatch"),
+    moreLabel: t("privacy.remoteFetchMoreLabel"),
+    more: t("privacy.remoteFetchMore"),
   }).then((accepted) => {
     if (accepted) STATE.remoteConsent[key] = true;
     return accepted;
@@ -8056,6 +8175,7 @@ function renderSoloRoundOutcome(base, position, evaluation) {
 // session is kept for a reload.
 function afterRoundSettled() {
   if (STATE.session && STATE.session.firstRun) markFirstRunDone();
+  if (STATE.session && STATE.session.clockNote) markClockNoteSeen();
   if (sessionIsOnLastPosition()) {
     finishSession();
     clearSessionProgress();
@@ -9053,6 +9173,8 @@ async function startSession(config = {}) {
     positions: positions.length,
     completed: false,
     firstRun,
+    // "offer" while the first session with a clock shows its note, "off" once the clock was taken away there.
+    clockNote: !(cfg.options && cfg.options.clock) && offersClockNote() ? "offer" : "",
     records: [],
     record: null,
     // What the closing summary is made of: the answers, in order, and what they earned.
@@ -9169,7 +9291,7 @@ function refreshLocalizedUi() {
   if (!document.body.classList.contains("playing-mode")) {
     const readiness = validateWizardStep(STATE.setupWizard.step);
     if (analysisStatusEl && !STATE.ui.setupAnalyzing) {
-      const readyMessage = STATE.setupWizard.step === 3 ? t("wizard.step3.analysisPrompt") : t("wizard.status.currentStep");
+      const readyMessage = STATE.setupWizard.step === 3 ? analysisPromptText() : t("wizard.status.currentStep");
       analysisStatusEl.textContent = readiness.valid ? readyMessage : readiness.reason;
     }
   }
@@ -9285,7 +9407,7 @@ function pgnIncludesPlayer(text, username) {
   return new RegExp(String.raw`^\[(?:White|Black)\s+"${escapeRegExp(username)}"\]`, "im").test(String(text || ""));
 }
 
-// The last username per provider, kept in this browser only (and forgotten with the saved games): someone who
+// The last username per provider (and in `last`, the provider used last), kept in this browser only (and forgotten with the saved games): someone who
 // trains on their own games comes back to the same name. Not kept when the person asked not to keep downloads.
 function readLastUsers() {
   try {
@@ -9299,7 +9421,7 @@ function readLastUsers() {
 function rememberLastUsername(provider, username) {
   if (loadNoPersistDownloadsPreference() || !remoteUsernameIsValid(String(username || ""), provider)) return;
   try {
-    Ludus.storage.set(LAST_USER_STORAGE_KEY, { ...readLastUsers(), [provider]: String(username) });
+    Ludus.storage.set(LAST_USER_STORAGE_KEY, { ...readLastUsers(), [provider]: String(username), last: provider });
   } catch (error) {
     // A convenience only.
   }
@@ -9313,7 +9435,18 @@ function forgetLastUsernames() {
   }
 }
 
-// Puts the remembered username in an empty field (the consent step still asks to type it again).
+// Opens the wizard on the site the person used last (or the only one with a remembered name), unless a name is typed already.
+function preselectLastPlatform() {
+  if (!onlineUserInputEl || String(onlineUserInputEl.value || "").trim()) return;
+  const users = readLastUsers();
+  const known = ["lichess", "chesscom"].filter((provider) => typeof users[provider] === "string" && users[provider]);
+  const platform = known.includes(users.last) ? users.last : known.length === 1 ? known[0] : "";
+  if (!platform) return;
+  setSourceMode(platform);
+  STATE.setupWizard.platform = platform;
+}
+
+// Puts the remembered username in an empty field.
 function prefillLastUsername() {
   if (!onlineUserInputEl || String(onlineUserInputEl.value || "").trim()) return;
   const last = readLastUsers()[getRemoteProviderModeFromUi()];
@@ -9328,8 +9461,12 @@ function prefillLastUsername() {
 // { finished: true, result } when it is over already (a saved base was used, or the download must not go on, with
 // the reason in STATE.setupWizard.downloadFailure), or { finished: false } to go on to the network.
 async function beginRemoteDownload(provider, rawUser, cacheKey, settings) {
-  const cached = await readCachedRemotePgn(cacheKey, { minRequested: settings.maxGames });
-  if (cached) return { finished: true, result: installRemotePgnSource(cached.source, { messageKey: "provider.usingCachedBase" }) };
+  const cached = freshGamesWanted() ? null : await readCachedRemotePgn(cacheKey, { minRequested: settings.maxGames });
+  if (cached) {
+    const installed = installRemotePgnSource({ ...cached.source, fetchedAt: cached.fetchedAt }, { messageKey: "provider.usingCachedBase" });
+    if (installed) rememberLastUsername(provider, rawUser);
+    return { finished: true, result: installed };
+  }
 
   const block = remoteFetchThrottleBlock(provider);
   if (block) {
@@ -9381,12 +9518,7 @@ async function fetchLichessPgn() {
   const oneYearMs = 365 * 24 * 60 * 60 * 1000;
   const sinceMs = nowMs - oneYearMs;
   const preferredLabel = joinPreferredTimeClasses(settings.preferredPerf);
-  const cacheKey = remotePgnCacheKey(provider, rawUser, cacheSignature({
-    provider,
-    preferredPerf: settings.preferredPerf,
-    fallbackBlitz: settings.fallbackBlitz,
-    fallbackBullet: settings.fallbackBullet,
-  }));
+  const cacheKey = remoteBaseCacheKey(provider, rawUser, settings);
 
   const start = await beginRemoteDownload(provider, rawUser, cacheKey, settings);
   if (start.finished) return start.result;
@@ -9499,7 +9631,7 @@ async function fetchLichessPgn() {
     // preference: the base still lives in STATE for this session (via
     // installRemotePgnSource above), it just never reaches IndexedDB.
     if (!loadNoPersistDownloadsPreference()) {
-      void writeCachedRemotePgn(cacheKey, source);
+      void writeCachedRemotePgn(cacheKey, source).then(forgetSavedGamesLookup);
     }
     if (!installed) return false;
     rememberLastUsername(provider, rawUser);
@@ -9511,7 +9643,7 @@ async function fetchLichessPgn() {
     if (error instanceof RemoteFetchError && error.code === "rateLimited") recordRemoteCooldown(provider, error.params.retryAfterMs);
     if (remoteErrorIsTransient(error)) {
       const stale = await readCachedRemotePgn(cacheKey, { allowStale: true, minRequested: settings.maxGames });
-      if (stale) return installRemotePgnSource(stale.source, { messageKey: "provider.usingStaleCachedBase" });
+      if (stale) return installRemotePgnSource({ ...stale.source, fetchedAt: stale.fetchedAt }, { messageKey: "provider.usingStaleCachedBase" });
     }
     setDownloadFailure(remoteErrorView(error, provider, rawUser));
     return false;
@@ -9562,12 +9694,7 @@ async function fetchChessComPgn() {
 
   const settings = getChessComFetchSettings();
   const preferredLabel = joinPreferredTimeClasses(settings.preferredSlowClasses);
-  const cacheKey = remotePgnCacheKey(provider, rawUser, cacheSignature({
-    provider,
-    preferredSlowClasses: settings.preferredSlowClasses,
-    fallbackBlitz: settings.fallbackBlitz,
-    fallbackBullet: settings.fallbackBullet,
-  }));
+  const cacheKey = remoteBaseCacheKey(provider, rawUser, settings);
 
   const start = await beginRemoteDownload(provider, rawUser, cacheKey, settings);
   if (start.finished) return start.result;
@@ -9754,7 +9881,7 @@ async function fetchChessComPgn() {
     // preference: the base still lives in STATE for this session (via
     // installRemotePgnSource above), it just never reaches IndexedDB.
     if (!loadNoPersistDownloadsPreference()) {
-      void writeCachedRemotePgn(cacheKey, source);
+      void writeCachedRemotePgn(cacheKey, source).then(forgetSavedGamesLookup);
     }
     if (!installed) return false;
     rememberLastUsername(provider, rawUser);
@@ -9776,7 +9903,7 @@ async function fetchChessComPgn() {
     if (error instanceof RemoteFetchError && error.code === "rateLimited") recordRemoteCooldown(provider, error.params.retryAfterMs);
     if (remoteErrorIsTransient(error)) {
       const stale = await readCachedRemotePgn(cacheKey, { allowStale: true, minRequested: settings.maxGames });
-      if (stale) return installRemotePgnSource(stale.source, { messageKey: "provider.usingStaleCachedBase" });
+      if (stale) return installRemotePgnSource({ ...stale.source, fetchedAt: stale.fetchedAt }, { messageKey: "provider.usingStaleCachedBase" });
     }
     setDownloadFailure(remoteErrorView(error, provider, rawUser));
     return false;
@@ -9913,7 +10040,7 @@ function isUsingFallbackEngine() {
 // provider if needed. Returns false (after already reporting the error or
 // bailing out silently on a stale session) when the pipeline should stop.
 async function ensurePgnSourceAvailable(sessionToken) {
-  if (hasAnyPgnSource(true)) return true;
+  if (hasAnyPgnSource(true) && !freshGamesWanted()) return true;
   const requestedUser = getConfiguredRemoteUsername();
   const requestedProvider = STATE.sourceMode;
   analysisStatusEl.textContent = t("analysis.status.prepareBase", { provider: providerLabel(STATE.sourceMode) });
@@ -10322,7 +10449,7 @@ if (wizardNextBtn) {
     clearFieldInvalid(sessionSizeEl, "analysis-status");
     goToWizardStep(current + 1);
     // The line of the last step says what "Start session" will do (not that "the next step" comes).
-    if (analysisStatusEl && current + 1 === 3) analysisStatusEl.textContent = t("wizard.step3.analysisPrompt");
+    paintSavedGames();
   });
 }
 
@@ -10534,6 +10661,13 @@ if (wizardSwitchPlatformBtn) {
   });
 }
 
+if (wizardFreshGamesBtn) {
+  wizardFreshGamesBtn.addEventListener("click", () => {
+    STATE.setupWizard.freshGamesFor = freshGamesWanted() ? "" : consentKey(getRemoteProviderModeFromUi(), getConfiguredRemoteUsername());
+    updatePgnSelectionUi();
+  });
+}
+
 if (wizardClearCacheBtn) {
   let clearCacheArmed = false;
   let clearCacheArmTimer = null;
@@ -10566,7 +10700,10 @@ if (wizardClearCacheBtn) {
     setClearCacheArmed(false);
     // The saved games and the remembered usernames go together.
     forgetLastUsernames();
+    clearRemotePgnSources();
     void clearAllRemotePgnCache().then(() => {
+      forgetSavedGamesLookup();
+      updatePgnSelectionUi();
       if (wizardClearCacheStatusEl) {
         wizardClearCacheStatusEl.textContent = t("wizard.step2.clearCacheDone");
         wizardClearCacheStatusEl.classList.remove("hidden");

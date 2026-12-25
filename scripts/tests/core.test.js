@@ -2677,16 +2677,16 @@ test("SEC-007/SEC-014: the consent is for a provider AND a username, and fails c
   const { env, dom } = t;
   const overlay = dom.document.getElementById("consent-overlay");
   const accept = dom.document.getElementById("consent-overlay-accept");
-  const input = dom.document.getElementById("consent-overlay-username-input");
   let shown = 0;
-  // Accepts each dialog the way a person would (types the name again, presses accept).
-  const answer = (user) => { input.value = user; accept.dispatch("click"); };
+  // One press accepts: nothing has to be typed again.
+  const answer = () => accept.dispatch("click");
   const ask = async (provider, user) => {
     const pending = env.context.confirmRemoteFetchConsent(provider, user);
     shown += 1;
     await delay(5);
-    answer(user);
-    return pending;
+    answer();
+    // A dialog that asks for more than the press never answers: a failure, not a silent end of this file.
+    return Promise.race([pending, delay(300).then(() => "still asking")]);
   };
   assert.strictEqual(await ask("lichess", "Ana"), true);
   assert.strictEqual(shown, 1);
@@ -2698,7 +2698,7 @@ test("SEC-007/SEC-014: the consent is for a provider AND a username, and fails c
   const other = env.context.confirmRemoteFetchConsent("lichess", "SomeoneElse");
   await delay(5);
   assert.strictEqual(overlay.classList.contains("hidden"), false, "another username opens the dialog again");
-  answer("SomeoneElse");
+  answer();
   assert.strictEqual(await other, true);
   const site = env.context.confirmRemoteFetchConsent("chesscom", "Ana");
   await delay(5);
@@ -3315,7 +3315,12 @@ test("RC-4: the consent dialog says everything the landing's privacy card says i
     t.env.context.showConfirmModal = async (options) => { asked = options; return false; };
     await t.env.context.confirmRemoteFetchConsent("lichess", "magnus");
     assert.ok(asked, "the dialog is asked");
-    const body = asked.body;
+    // The short text alone has the facts of the choice: who is asked, for whom, what is kept and for how long.
+    assert.ok(/magnus/.test(asked.body) && /Lichess/.test(asked.body) && (language === "en" ? /up to 7 days/ : /hasta 7 días/).test(asked.body), asked.body);
+    assert.ok(asked.body.length < 220, `it is short: ${asked.body.length}`);
+    assert.strictEqual(asked.acceptLabel, language === "en" ? "Download games" : "Descargar partidas", "the button says what it does");
+    // The rest is one press away, in the same dialog.
+    const body = `${asked.body} ${asked.more}`;
     // What it always said: who is asked, from where, how long the games are kept, how to delete them, the shared computer.
     assert.ok(/magnus/.test(body) && /Lichess/.test(body));
     assert.ok(language === "en" ? /up to 7 days/.test(body) && /Clear saved game data/.test(body) && /shared computer/.test(body) : /hasta 7 días/.test(body) && /Borrar datos guardados de partidas/.test(body) && /computadora compartida/.test(body));
@@ -3323,7 +3328,6 @@ test("RC-4: the consent dialog says everything the landing's privacy card says i
     assert.ok(language === "en"
       ? /players' names/.test(body) && /link to each game/.test(body) && /Profiles and data/.test(body)
       : /nombres de quienes jugaron/.test(body) && /enlace de cada partida/.test(body) && /Perfiles y datos/.test(body), `the profile's part is named: ${body}`);
-    assert.ok(body.trim().endsWith(language === "en" ? "Continue?" : "¿Continuar?"), "the question stays last");
   }
 });
 

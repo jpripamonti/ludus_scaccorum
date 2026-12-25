@@ -1445,7 +1445,6 @@ body:has(.modal-backdrop:not(.is-closing)) .toast-stack:not(:has(.toast-list[rol
 }
 .consent-overlay-title { font-weight: 650; }
 .consent-overlay-body { font-size: var(--text-md); line-height: var(--lh-normal); }
-.consent-overlay-username-input { background: var(--color-surface-2); font-size: var(--text-md); }
 
 /* ── Keyframes ── */
 @keyframes ui-spin { to { transform: rotate(360deg); } }

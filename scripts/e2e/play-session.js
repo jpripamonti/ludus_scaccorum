@@ -409,11 +409,12 @@ async function firstRunScenario(browser) {
     assert.strictEqual(await evalState(page, 'Ludus.storage.get("ludus.firstRun.v1", 0)'), 1, "the first answered round ends the first run");
     await page.evaluate(() => Ludus.game.abort());
 
-    step("the next session is timed again and has no note");
+    step("the next session is timed: it says so once and offers to play without a clock");
     await page.evaluate(() => Ludus.game.startSession({ kind: "classic", title: "Second", positions: window.__positions.slice(0, 1) }));
     assert.match(await page.locator("#solo-clock-value").textContent(), /^\d\d:\d\d$/);
-    assert.strictEqual(await page.locator("#coach-thinking .co-first-run").count(), 0);
-    await page.evaluate(() => Ludus.game.abort());
+    await page.locator("#coach-thinking .co-clock-note button").click();
+    assert.strictEqual(await page.locator("#solo-clock-value").textContent(), "∞");
+    await page.evaluate(() => { Ludus.game.abort(); Ludus.Settings.set("clock.mode", "timed"); });
 
     checkProblems("first run", problems);
   } finally {
@@ -487,10 +488,9 @@ async function ownGamesScenario(browser) {
     });
     await page.locator("#analyze-btn").click();
     // RC-4: the consent says what the profile keeps of the person's own games, like the landing's privacy card.
-    await page.locator("#consent-overlay-username-input").waitFor({ state: "visible" });
-    const consentText = await page.locator("#consent-overlay-body").textContent();
+    await page.locator("#consent-overlay-more").waitFor({ state: "visible" });
+    const consentText = await page.locator("#consent-overlay-more-body").textContent();
     assert.ok(/players' names and the link to each game/.test(consentText) && /Profiles and data/.test(consentText), `the consent names what the profile keeps: "${consentText}"`);
-    await page.locator("#consent-overlay-username-input").fill("TestUser");
     await page.locator("#consent-overlay-accept").click();
     await page.waitForFunction(() => Ludus.router.current() === "game", null, { timeout: 120000 });
     assert.ok(lichessRequests >= 1, "the games came from the (intercepted) provider request");

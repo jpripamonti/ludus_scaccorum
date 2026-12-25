@@ -1129,7 +1129,6 @@ async function ownFlow(browser, vp) {
     await page.locator("#session-size").fill("2");
     await page.locator("#session-size").dispatchEvent("input");
     await page.locator("#analyze-btn").click();
-    await page.locator("#consent-overlay-username-input").fill("TestUser");
     await page.locator("#consent-overlay-accept").click();
     await page.waitForFunction(() => Ludus.router.current() === "game", null, { timeout: 120000 });
     await waitPhase(page, "thinking");
@@ -2161,7 +2160,6 @@ async function focusKeptScenario(browser) {
     await page.locator("#online-user-input").fill("TestUser");
     await page.locator("#wizard-next-btn").click();
     await page.locator("#analyze-btn").click();
-    await page.locator("#consent-overlay-username-input").fill("TestUser");
     await page.locator("#consent-overlay-accept").click();
     await focusIs("analysis-cancel-btn");
     if (release) release();

@@ -361,10 +361,7 @@ async function downloadsScenario(browser) {
       // The download asks for the person's consent once per provider and username.
       const consent = page.locator("#consent-overlay-accept");
       const asked = await consent.waitFor({ state: "visible", timeout: 2000 }).then(() => true, () => false);
-      if (asked) {
-        await page.locator("#consent-overlay-username-input").fill(user);
-        await consent.click();
-      }
+      if (asked) await consent.click();
     };
 
     step("a user that does not exist is said so in words, with a way out, back on the step that fixes it");

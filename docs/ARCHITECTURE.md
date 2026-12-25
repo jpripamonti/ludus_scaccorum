@@ -776,7 +776,8 @@ positions" (`canPlaySamePositions`, only in a duel on fixed positions) is an exp
 pending handle), is paused while the page is hidden (`pausedMs` is taken out of `timeSpentMs` and the deadline moves), and a move submitted after the
 deadline is scored as a timeout (`roundClockExpired`). The wizard's clock choice is local to the session being set up (`STATE.setupWizard.clockMode`,
 "Sin tiempo" chip `data-seconds="0"`); the global clock setting is only its starting value, and the first-ever session (no `ludus.firstRun.v1`, nothing
-played) is untimed and starts with a how-to-play note. `session:completed` is emitted when the LAST position is answered, not when the summary is opened.
+played) is untimed and starts with a how-to-play note. The first timed solo session shows a note that offers to turn the clock off (`ludus.clockNote.v1`).
+`session:completed` is emitted when the LAST position is answered, not when the summary is opened.
 
 **Progress that was not saved.** The shell's storage banner is hidden while playing, so the summary says it itself: its context
 (`Ludus.game.resultContext()`, `kind: "session_summary"`) carries `unsaved: boolean` and `unsavedReason: "" | "blocked" | "quota"`, derived from
@@ -794,7 +795,8 @@ now (`resumeStorageProblem`): they say that what was answered is only kept in th
 A 429 is never retried inside the request: the cooldown of the provider lives in `ludus.remoteFetchCooldown.v1` and the wizard counts it down and retries.
 The download is abortable (`#analysis-cancel-btn`, elapsed seconds in `#analysis-elapsed`). The consent is asked per `provider|username`, fails closed
 when its dialog cannot be shown, and the Chess.com archive URLs are validated against the provider's host and the username. The last username per provider
-is remembered (`ludus.lastUser.v1`, forgotten with the saved games). A mistake is a loss of WIN CHANCE (`Scoring.winPercent`), not of centipawns: candidates
+is remembered (`ludus.lastUser.v1`, with the provider used last in `last`; forgotten with the saved games). The last step of the wizard says when
+it will use games that are already here (`gamesAlreadyHere`) and offers to download again (`setupWizard.freshGamesFor`). A mistake is a loss of WIN CHANCE (`Scoring.winPercent`), not of centipawns: candidates
 are screened with a cheap search (never cached, `noCache`), confirmed with the round's own MultiPV analysis (`verifyMistakeCandidate`), and the confirmed
 analysis becomes `position.reference` (`engine.origin: "runtime"`). The verdicts are kept (`MISTAKE_VERDICT_STORE` = `verdicts` in the
 same IndexedDB as the games, database version 2, same 7 days, cleared by "Clear saved game data", only in the tab when downloads are not kept),

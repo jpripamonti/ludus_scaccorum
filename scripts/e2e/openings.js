@@ -134,8 +134,6 @@ async function main() {
     await page.locator("#session-size").fill("2");
     await page.locator("#session-size").dispatchEvent("input");
     await page.locator("#analyze-btn").click();
-    await page.locator("#consent-overlay-username-input").waitFor({ state: "visible" });
-    await page.locator("#consent-overlay-username-input").fill("TestUser");
     await page.locator("#consent-overlay-accept").click();
     await page.waitForFunction(() => Ludus.router.current() === "game", null, { timeout: 180000 });
     assert.ok(lichessRequests >= 1, "the games came from the (intercepted) provider request");
