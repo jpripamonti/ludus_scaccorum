@@ -422,7 +422,7 @@ async function dialogsScenario(browser) {
     await boot(page);
     await evalIn(page, "Ludus.router.show('classics')");
     await onScreen("classics");
-    // The page scrolls smoothly, and a dialog that opens meanwhile stops it halfway: on a slow machine it was still at 8.
+    // The page scrolls smoothly: wait until it has arrived (on GitHub's slow machine it was still at 8).
     await page.waitForFunction(() => document.documentElement.scrollHeight - window.innerHeight >= 500);
     await page.evaluate(() => window.scrollTo(0, 500));
     await page.waitForFunction(() => Math.round(window.scrollY) === 500);

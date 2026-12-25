@@ -14,4 +14,3 @@
 - [ ] App Store, riesgo por Stockfish: aun con ese acuerdo, sus autores podrían decir que las reglas de la tienda no son compatibles con la GPL y pedirle a Apple que retire la app. Decidir si se acepta el riesgo y se publica igual.
 - [ ] App Store, Unión Europea: decidir si la cuenta se declara «trader» (comerciante); los criterios están en `docs/APP_STORE.md`. Si es que sí, se publican dirección, teléfono y correo.
 - [ ] App Store, antes de enviar: elegir un usuario público de Lichess para las notas del revisor y probarlo en el iPhone; confirmar las respuestas de edad (dan 9+ por las menciones a la guerra en el museo); poner la etiqueta `ios-1.0` al commit exacto que se envía.
-- [ ] La publicación de la web ahora espera las pruebas de juego en el navegador: mirar en GitHub que la primera corrida pase, porque ahí todavía no se ejecutaron `gate.js`, `play-session.js` ni `navigation.js`.
