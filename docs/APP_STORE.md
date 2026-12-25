@@ -188,5 +188,8 @@ such passing mentions do not count.
 - Lichess: its [API documentation](https://github.com/lichess-org/api/blob/master/doc/specs/lichess-api.yaml) is open to
   third-party apps and asks for three things: one request at a time, a pause of a minute after a "too many requests" answer,
   and a `User-Agent` that names the application (the iPhone app adds `BlackPawnChess/1.0`, set in
-  `ios/App/App/capacitor.config.json`; a website cannot change the browser's). Its general terms of service refuse automated
-  reading and were not checked: a person has to read them at https://lichess.org/terms-of-service.
+  `ios/App/App/capacitor.config.json`; a website cannot change the browser's). Its [terms of service](https://lichess.org/terms-of-service)
+  (version of 2026-08-01, text supplied by the owner and read on 2026-12-25) allow personal and commercial use of its services,
+  API included, in one's own applications. Lichess may limit or withdraw that access at any time and forbids abuse of the API.
+  It also forbids engine help in a game being played: the app only receives finished games (the API's `ongoing` parameter is off
+  by default and `app.js` does not send it).
