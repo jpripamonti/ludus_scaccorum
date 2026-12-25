@@ -22,7 +22,7 @@ What to paste in App Store Connect. The app is free, with no purchases and no ad
 - Cloud wording: the descriptions below are for the version with iCloud (`docs/IOS_APP.md`), which still has to be tried on a real
   iPhone. For a version without it, use the sentence under each description.
 - Age rating: answers in "Age rating questionnaire" below.
-- Licence agreement: do not leave Apple's standard one; see "Licence agreement" below.
+- Licence agreement: leave Apple's standard one; see "Licence agreement" below.
 - EU trader status: App Store Connect asks for it; see "Trader status in the European Union" below.
 - Encryption: only the system's HTTPS (already declared in `Info.plist`).
 
@@ -43,7 +43,7 @@ El motor Stockfish analiza en tu iPhone. No hay cuentas, publicidad ni seguimien
 
 (Sin iCloud: "No hay cuentas, publicidad ni seguimiento, y tu progreso queda en tu teléfono.")
 
-Black Pawn es software libre (GPL-3.0). Es un proyecto independiente, sin afiliación con Chess.com ni Lichess.
+Black Pawn es software libre (GPL-3.0); su código está en https://github.com/jpripamonti/ludus_scaccorum. Es un proyecto independiente, sin afiliación con Chess.com ni Lichess.
 
 ## Description (English)
 
@@ -59,7 +59,7 @@ The Stockfish engine runs on your iPhone. There are no accounts, no ads and no t
 
 (Without iCloud: "There are no accounts, no ads and no tracking, and your progress stays on your phone.")
 
-Black Pawn is free software (GPL-3.0). It is an independent project, not affiliated with Chess.com or Lichess.
+Black Pawn is free software (GPL-3.0); its source code is at https://github.com/jpripamonti/ludus_scaccorum. It is an independent project, not affiliated with Chess.com or Lichess.
 
 ## Notes for the reviewer (English)
 
@@ -94,48 +94,14 @@ The engine is Stockfish 18 (GPL-3.0). The full source code of the app is at http
 
 ## Licence agreement
 
-**Draft: the owner has to approve it, and it is not legal advice.** When no agreement is given,
-[Apple's standard one](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) applies. It forbids copying,
-redistributing and modifying the app, with an exception for open-source components that does not mention redistribution. The
-app is GPL-3.0-or-later and contains Stockfish, whose authors grant those rights to everyone.
+Decided by the owner on 2026-12-25: [Apple's standard agreement](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/),
+so there is nothing to fill in. A custom one must show the developer's name, address and telephone to everyone (point 8 of
+[Apple's minimum terms](https://www.apple.com/legal/internet-services/itunes/dev/minterms/)), and the owner does not want that.
 
-Where: App Information > General Information > License Agreement > Edit > "Apply a custom EULA to all chosen countries or
-regions", then choose every country. It takes plain text only. The points follow
-[Apple's minimum terms](https://www.apple.com/legal/internet-services/itunes/dev/minterms/) (read on 2026-12-25). Point 8 of
-those terms asks for the developer's name, address, telephone and email; whatever is written there can be read by anyone from
-the app's page.
-
-```text
-BLACK PAWN CHESS - LICENCE AGREEMENT
-
-1. Parties. This agreement is between you and <developer name> ("the developer"), not with Apple. The developer, not Apple, is solely responsible for the app and its content.
-
-2. Free software. The app is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version ("the GPL"). It contains Stockfish, also under the GPL. The text of the GPL is at https://www.gnu.org/licenses/gpl-3.0.html. The complete source code, with the build instructions, is at https://github.com/jpripamonti/ludus_scaccorum; the tag "ios-" followed by the version number marks the code of each App Store version. Other components keep their own licences, listed in THIRD_PARTY_NOTICES.md in that repository.
-
-3. The copy from the App Store. You receive a non-transferable licence to use this copy on any Apple-branded product that you own or control, as permitted by the Usage Rules in the Apple Media Services Terms and Conditions; it may also be used by other accounts associated with you through Family Sharing or volume purchasing.
-
-4. The GPL prevails. Nothing in this agreement limits the rights that the GPL gives you over the app and its source code, or adds conditions to them. If a point of this agreement conflicts with the GPL, the GPL applies as far as the developer can grant it.
-
-5. Support. The developer is solely responsible for maintenance and support: https://github.com/jpripamonti/ludus_scaccorum/issues. Apple has no obligation to provide any.
-
-6. Warranty. The app is provided without warranty, as sections 15 and 16 of the GPL say, to the extent permitted by applicable law. If the app fails to conform to a warranty that applies, you may notify Apple, and Apple will refund the purchase price, if any. To the maximum extent permitted by applicable law, Apple has no other warranty obligation; any other claim, loss, liability, damage, cost or expense from a failure to conform to a warranty is the developer's responsibility.
-
-7. Claims. The developer, not Apple, is responsible for addressing any claim by you or a third party about the app or your possession or use of it, including product liability, failure to conform to a legal or regulatory requirement, and claims under consumer protection, privacy or similar law. This agreement does not limit the developer's liability to you beyond what applicable law permits.
-
-8. Intellectual property. If a third party claims that the app, or your possession and use of it, infringes its rights, the developer, not Apple, is solely responsible for the investigation, defence, settlement and discharge of that claim.
-
-9. Legal compliance. You represent and warrant that you are not located in a country subject to a U.S. Government embargo or designated by the U.S. Government as a "terrorist supporting" country, and that you are not on any U.S. Government list of prohibited or restricted parties.
-
-10. Third-party terms. You must comply with the third-party terms that apply when you use the app, for example those of Lichess or Chess.com when you download games.
-
-11. Apple as beneficiary. Apple and its subsidiaries are third-party beneficiaries of this agreement. Once you accept it, Apple has the right to enforce it against you as a third-party beneficiary.
-
-12. Contact. <developer name>, <postal address>, <telephone>, jpripamonti+blackpawn@hotmail.com.
-```
-
-- Open question that this text cannot settle: Apple's minimum terms (points 3 and 9 to 11) and the App Store's own rules may count as
-  added restrictions that the GPL does not allow. The owner can accept that for their own code, not for Stockfish, whose
-  authors could object and ask Apple to remove the app. The owner accepted that risk on 2026-12-25.
+- The standard text forbids copying and modifying the app, except as "permitted by the licensing terms governing use of any
+  open-sourced components". The app is GPL-3.0-or-later and contains Stockfish, so the description says it is free software and links the source.
+- Open question that no text here settles: the App Store's own rules may count as added restrictions that the GPL does not allow.
+  Stockfish's authors could object and ask Apple to remove the app. The owner accepted that risk on 2026-12-25.
 - The source of each published version: before sending a version, push the exact commit it was built from and tag it with the
   version number (`git tag ios-1.0 && git push origin ios-1.0`).
 
