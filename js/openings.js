@@ -1,13 +1,16 @@
 // Ludus.Openings: the names of the openings (the Lichess "chess-openings" dataset, CC0, bundled in
 // js/data/openings.data.js by scripts/build-openings.js) and what a game did with them.
 //
-//   Ludus.Openings.load()                 lazy, idempotent -> Promise<void> (the data file is ~170 KB)
+//   Ludus.Openings.load()                 lazy, idempotent -> Promise<void> (the data file is ~275 KB)
 //   Ludus.Openings.isLoaded()             -> boolean
 //   Ludus.Openings.positionKey(fen)       board, side, castling and en passant (only when a capture en passant is
 //                                         possible), so transpositions and move counters do not matter
 //   Ludus.Openings.keyHash(key)           the short hash the data file stores per position
 //   Ludus.Openings.entry(fen)             -> null (not a book position) | { named, eco, name, family }
 //   Ludus.Openings.familyOf(name)         "Italian Game: Giuoco Piano" -> "Italian Game"
+//   Ludus.Openings.displayName(name, lang) the name as the person reads it ("Defensa Siciliana: Variante Najdorf"); what
+//                                         has no Spanish name stays English. Only for the screen: the English name is
+//                                         the key everywhere (groups, the training focus, positions)
 //   Ludus.Openings.classifyGame(game)     game = { startFen?, sanMoves } -> null (not from the initial position, or
 //                                         nothing named) | { eco, name, family, ply, leftPly, leftBy }: the deepest named
 //                                         position the game reached in its first MAX_SCAN_PLY plies (ply = 0-based
@@ -83,6 +86,24 @@
     const text = String(name || "");
     const cut = text.indexOf(":");
     return (cut === -1 ? text : text.slice(0, cut)).trim();
+  }
+
+  // lang: "es" | "en" (default: the page language). A piece without a Spanish name stays in English; the moves inside a
+  // name ("with Nf3") follow the notation setting.
+  function displayName(name, lang) {
+    const text = String(name || "");
+    const i18n = root.Ludus && root.Ludus.i18n;
+    const language = lang || (i18n && typeof i18n.lang === "function" ? i18n.lang() : "en");
+    const data = rawData();
+    if (language !== "es" || !data || !data.es) return text;
+    const pick = (table, key) => (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : key);
+    const family = familyOf(text);
+    const rest = text.slice(family.length).replace(/^\s*:\s*/, "");
+    const familyName = pick(data.es.families, family);
+    const spanish = rest ? `${familyName}: ${rest.split(", ").map((part) => pick(data.es.parts, part)).join(", ")}` : familyName;
+    const chess = root.Ludus.chess;
+    if (!chess || typeof chess.localizeSan !== "function") return spanish;
+    return spanish.replace(/\b[KQRBN]x?[a-h][1-8]/g, (san) => chess.localizeSan(san, language));
   }
 
   function rawData() {
@@ -300,6 +321,7 @@
     positionKey,
     keyHash,
     familyOf,
+    displayName,
     entry,
     classifyGame,
     continuations,

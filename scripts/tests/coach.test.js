@@ -1902,6 +1902,13 @@ test("renderRound: an openings-session position names the opening and lists the 
   assert.ok(cards.findIndex((c) => /co-compare/.test(c)) < cards.findIndex((c) => /co-opening/.test(c)));
   assert.ok(cards.findIndex((c) => /co-why/.test(c)) < cards.findIndex((c) => /co-compare/.test(c)));
 
+  // With the openings module, the names are the ones it shows in the reader's language.
+  env.Ludus.Openings = { displayName: (name, lang) => `${lang}:${name}` };
+  Coach.renderRound(el, makeContext(env, [makeAnswer(env, { uci: "a2a3", san: "a3" })], { opening, source: "own" }), { lang: "es" });
+  assert.ok(text(first(el, "co-opening-name")).includes("es:Italian Game: Giuoco Piano"));
+  assert.strictEqual(text(first(el, "co-book-name")), "es:Italian Game: Classical Variation");
+  delete env.Ludus.Openings;
+
   // Out of the book: no moves, where the game left it and who did.
   Coach.renderRound(el, makeContext(env, [makeAnswer(env, { uci: "a2a3", san: "a3" })], { opening: Object.assign({}, opening, { inBook: false, leftMove: 5, leftByMe: false, continuations: [] }) }), { lang: "en" });
   const out = first(el, "co-opening");

@@ -72,10 +72,10 @@ Operational requirement: if the fonts are ever replaced or loaded from a remote 
 
 ## Opening names (Lichess chess-openings dataset)
 
-- Files shipped: `js/data/openings.data.js` (generated, about 240 KB), built by `scripts/build-openings.js` from `data/openings/{a,b,c,d,e}.tsv` (the dataset as published, 3,865 named lines, not deployed).
+- Files shipped: `js/data/openings.data.js` (generated, about 275 KB), built by `scripts/build-openings.js` from `data/openings/{a,b,c,d,e}.tsv` (the dataset as published, 3,865 named lines, not deployed).
 - Source: `https://github.com/lichess-org/chess-openings` (ECO code, name and moves of each line), downloaded 2026-11-02.
 - License: public domain (CC0). The dataset's README says: "As a collection of facts, this data set is in the public domain". No attribution is required; it is credited here anyway.
-- What the app does with it: names the opening of each downloaded game by the deepest dataset position it reached (positions are matched by board, side to move, castling and en passant, so move orders that transpose find the same name), finds where the game left the book, and lists the book moves from a position in the coach. The names are shown as published (English).
+- What the app does with it: names the opening of each downloaded game by the deepest dataset position it reached (positions are matched by board, side to move, castling and en passant, so move orders that transpose find the same name), finds where the game left the book, and lists the book moves from a position in the coach. In English the names are shown as published; in Spanish the app shows its own translation of the known ones (`data/openings/es.json`) and the published English name for the rest.
 
 ## Capacitor (iPhone app only)
 

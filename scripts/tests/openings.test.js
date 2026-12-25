@@ -163,6 +163,44 @@ test("groupByFamily: by family and colour, results, early mistakes and the move 
   assert.strictEqual(groups[1].leftMove, 0);
 });
 
+test("displayName: the name in Spanish, English for what has no Spanish name, and the stored name untouched", async () => {
+  await Openings.load();
+  const es = (name) => Openings.displayName(name, "es");
+  assert.strictEqual(es("Barnes Opening: Fool's Mate"), "Apertura Barnes: Mate del Loco");
+  assert.strictEqual(es("Italian Game"), "Partida Italiana");
+  assert.strictEqual(es("Sicilian Defense: Najdorf Variation, English Attack"), "Defensa Siciliana: Variante Najdorf, Ataque Inglés");
+  assert.strictEqual(es("King's Gambit Declined: Falkbeer Countergambit Accepted"), "Gambito de Rey declinado: Contragambito Falkbeer aceptado");
+  // Family without a Spanish name, a piece without one, and a name that is not in the dataset.
+  assert.strictEqual(es("Lemming Defense"), "Lemming Defense");
+  assert.strictEqual(es("Alekhine Defense: The Squirrel"), "Defensa Alekhine: The Squirrel");
+  assert.strictEqual(es("constructor: toString"), "constructor: toString");
+  assert.strictEqual(es(""), "");
+  // The moves inside a name are written with the reader's piece letters.
+  assert.strictEqual(es("London System, with Bd3"), "Sistema Londres, con Ad3");
+  assert.strictEqual(Openings.displayName("London System, with Bd3", "en"), "London System, with Bd3");
+  // Two openings never read the same, and the usual families all have a Spanish name.
+  const data = globalThis.Ludus.OpeningsData;
+  const seen = new Map();
+  new Set(data.names.split("\n").map((line) => {
+    const [, family, rest] = line.split("\t");
+    return rest ? `${data.families[family]}: ${rest}` : data.families[family];
+  })).forEach((name) => {
+    assert.ok(!seen.has(es(name)), `"${name}" and "${seen.get(es(name))}" are both "${es(name)}"`);
+    seen.set(es(name), name);
+  });
+  const lines = new Map();
+  data.names.split("\n").forEach((line) => {
+    const family = data.families[line.split("\t")[1]];
+    lines.set(family, (lines.get(family) || 0) + 1);
+  });
+  lines.forEach((count, family) => assert.ok(count < 15 || /^Pterodactyl/.test(family) || es(family) !== family, `${family} has no Spanish name`));
+  // One name per opening in the app: the classic games write these the same way.
+  require(path.join(repoRoot, "js", "data", "classics.data.js"));
+  const classics = new Set(globalThis.Ludus.ClassicsData.games.map((game) => game.opening.es.split(/ \(|, /)[0]));
+  ["Caro-Kann Defense", "French Defense", "Dutch Defense", "Sicilian Defense", "Ruy Lopez", "Queen's Gambit Declined", "King's Gambit Accepted", "Four Knights Game", "Old Indian Defense", "Nimzo-Indian Defense", "Semi-Slav Defense"]
+    .forEach((family) => assert.ok(classics.has(es(family)), `${family}: "${es(family)}" is not how the classic games write it`));
+});
+
 // ---------------------------------------------------------------- the game core
 
 function loadApp(indexedDB) {
@@ -257,6 +295,10 @@ test("one family and colour: only those games are searched", async () => {
   assert.strictEqual(ctx.openings.family, "Sicilian Defense");
   assert.ok(ctx.candidates.every((c) => c.gameIdx === 1), "only the Sicilian game");
   assert.deepStrictEqual(found.map(key), ["e5@6"]);
+  // The session's title says the family in the page language; the focus keeps the English key.
+  assert.strictEqual(env.run("openingDisplayName(\"Sicilian Defense\")"), "Sicilian Defense");
+  env.run("Ludus.i18n.setLanguage(\"es\", { persist: false })");
+  assert.strictEqual(env.run("openingDisplayName(\"Sicilian Defense\")"), "Defensa Siciliana");
   // A family Ana did not play with that colour: nothing to search, said in the words of the openings session.
   const none = loadApp(createFakeIndexedDB());
   none.run("STATE.setupWizard.openings = { family: \"Italian Game\", color: \"b\" }");
@@ -410,6 +452,10 @@ test("screen: the openings by colour and family, with results, early mistakes, w
     const cards = all(el, "openings-card");
     assert.deepStrictEqual(cards.map((c) => `${c.getAttribute("data-color")}|${c.getAttribute("data-family")}`), ["w|Italian Game", "b|Sicilian Defense"]);
     const italian = text(cards[0]);
+    // The names are in the page language (the data attributes and the training keep the English key).
+    assert.strictEqual(text(all(cards[0], "openings-card-title")[0]), language === "en" ? "Italian Game" : "Partida Italiana");
+    assert.ok(all(cards[0], "openings-var-name").map(text).includes(language === "en" ? "Classical Variation, Center Attack" : "Variante Clásica, Ataque del Centro"), italian);
+    assert.ok(findAll(cards[1], (node) => node.tagName === "BUTTON")[0].getAttribute("aria-label").includes(language === "en" ? "Sicilian Defense" : "Defensa Siciliana"));
     assert.ok(language === "en" ? /1 won, 0 drawn, 1 lost/.test(italian) : /1 ganadas, 0 tablas, 1 perdidas/.test(italian), italian);
     assert.ok(language === "en" ? /1 mistake in your first 12 moves/.test(italian) : /1 error en tus primeras 12 jugadas/.test(italian), italian);
     // The book ends on move 6 in one game (6.a3, Ana's) and on 13 in the other: a tie goes to the earlier move.

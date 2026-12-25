@@ -11,6 +11,8 @@
 //   positions  every position on a dataset line (the named ends and the moves leading to them), as
 //              Openings.keyHash(Openings.positionKey(fen)), followed by ".<name index in base 36>" when the
 //              position has a name; separated by spaces. Keyed by the position, so a transposition finds it.
+//   es         Spanish names from data/openings/es.json: families (the family) and parts (each piece after the ":",
+//              split at ", "), keyed by the English text. A name without a Spanish one is not listed: it stays English.
 //
 // Usage:
 //   node scripts/build-openings.js          write the data file
@@ -22,6 +24,7 @@ const path = require("path");
 const ROOT = path.resolve(__dirname, "..");
 const DATA_DIR = path.join(ROOT, "data", "openings");
 const OUT_FILE = path.join(ROOT, "js", "data", "openings.data.js");
+const SPANISH_FILE = path.join(DATA_DIR, "es.json");
 const FILES = ["a.tsv", "b.tsv", "c.tsv", "d.tsv", "e.tsv"];
 
 require(path.join(ROOT, "js", "ludus.js"));
@@ -40,6 +43,44 @@ function readLines() {
     });
   });
   return lines;
+}
+
+// "Najdorf Variation" -> "Variante Najdorf": only for the people and places listed in es.json ("eponyms").
+const SPANISH_NOUNS = {
+  Variation: "Variante", Gambit: "Gambito", Countergambit: "Contragambito", Attack: "Ataque", Counterattack: "Contraataque",
+  Defense: "Defensa", System: "Sistema", Line: "Línea", Opening: "Apertura", Trap: "Trampa",
+};
+const EPONYM_PART = new RegExp(`^(.+?)(?:'s)? (${Object.keys(SPANISH_NOUNS).join("|")})( Accepted| Declined)?$`);
+
+function spanishEponymPart(part, eponyms) {
+  const match = EPONYM_PART.exec(part);
+  if (!match) return "";
+  const [, who, noun, end] = match;
+  if (!eponyms.has(who) && !who.split("-").every((one) => eponyms.has(one))) return "";
+  // Only a gambit is "aceptado" or "declinado".
+  if (end && !/gambit$/i.test(noun)) return "";
+  return `${SPANISH_NOUNS[noun]} ${who}${end === " Accepted" ? " aceptado" : end === " Declined" ? " declinado" : ""}`;
+}
+
+// The Spanish names that the dataset uses. A key of es.json that the dataset does not have is a typo and fails the build.
+function buildSpanish(families, rests) {
+  const table = JSON.parse(fs.readFileSync(SPANISH_FILE, "utf8"));
+  const eponyms = new Set(table.eponyms);
+  const parts = Array.from(new Set(rests.flatMap((rest) => (rest ? rest.split(", ") : []))));
+  const known = { families: new Set(families), parts: new Set(parts) };
+  ["families", "parts"].forEach((kind) => Object.keys(table[kind]).forEach((name) => {
+    if (!known[kind].has(name)) throw new Error(`es.json: "${name}" is not in the dataset (${kind})`);
+  }));
+  const out = { families: {}, parts: {} };
+  families.forEach((name) => {
+    if (table.families[name]) out.families[name] = table.families[name];
+  });
+  parts.forEach((part) => {
+    const plain = /^with ((?:\.\. )?\S+)$/.exec(part);
+    const text = table.parts[part] || (plain ? `con ${plain[1]}` : spanishEponymPart(part, eponyms));
+    if (text) out.parts[part] = text;
+  });
+  return out;
 }
 
 function buildData() {
@@ -84,6 +125,7 @@ function buildData() {
     lines: lines.length,
     families,
     names: names.join("\n"),
+    es: buildSpanish(families, names.map((line) => line.split("\t")[2])),
     positions: tokens.join(" "),
   };
 }

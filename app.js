@@ -3908,7 +3908,7 @@ function openOwnGamesSetup(options = {}) {
     format: mode,
     skipModeStep,
     statusMessage: openings
-      ? (openings.family ? t("core.openings.wizardFamily", { family: openings.family, max: OPENING_MAX_MOVE }) : t("core.openings.wizard", { max: OPENING_MAX_MOVE }))
+      ? (openings.family ? t("core.openings.wizardFamily", { family: openingDisplayName(openings.family), max: OPENING_MAX_MOVE }) : t("core.openings.wizard", { max: OPENING_MAX_MOVE }))
       : t("wizard.status.modeSourceOptions"),
   });
   STATE.setupWizard.profileIds = mode === "duel" && Array.isArray(opts.profileIds)
@@ -9959,6 +9959,12 @@ async function ownOpeningsReport(choice) {
   };
 }
 
+// An opening name in the page language (Openings.displayName); the English one, the key, when that is not possible.
+function openingDisplayName(name) {
+  const openings = ludusModule("Openings");
+  return openings && typeof openings.displayName === "function" ? openings.displayName(name, Ludus.i18n.lang()) : name;
+}
+
 // What the coach shows about the opening of an openings-session position: { eco, name, family, inBook, leftMove,
 // leftByMe, continuations: [{ uci, san, eco, name }] } (Openings.bookContext), or null outside such a session.
 function openingContextFor(ctx, gameIdx, fen) {
@@ -10086,7 +10092,7 @@ function enterPlayModeWithFirstPosition(firstMistake, ctx) {
     kind: "own",
     title: ctx.openings
       ? (ctx.openings.family
-        ? t("core.session.openingsFamily", { family: ctx.openings.family, user: gameMoveAuthorName() })
+        ? t("core.session.openingsFamily", { family: openingDisplayName(ctx.openings.family), user: gameMoveAuthorName() })
         : t("core.session.openings", { user: gameMoveAuthorName() }))
       : t("core.session.own", { user: gameMoveAuthorName() }),
     mode: duel ? "duel" : "solo",

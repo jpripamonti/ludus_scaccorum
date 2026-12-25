@@ -1459,16 +1459,18 @@
   function openingCard(context, lang) {
     const opening = context && context.opening;
     if (!opening || !opening.name) return null;
+    const names = L().Openings;
+    const shownName = (name) => (names && typeof names.displayName === "function" ? names.displayName(name, langOf(lang)) : name);
     const parts = [
       eyebrow(t("coach.section.opening", {}, lang), "book"),
-      h("p", { class: "co-opening-name" }, opening.eco ? plainChip(opening.eco, "gold") : null, h("span", null, opening.name)),
+      h("p", { class: "co-opening-name" }, opening.eco ? plainChip(opening.eco, "gold") : null, h("span", null, shownName(opening.name))),
     ];
     const moves = Array.isArray(opening.continuations) ? opening.continuations : [];
     if (opening.inBook && moves.length) {
       parts.push(h("p", { class: "co-caption" }, t("coach.opening.book", {}, lang)));
       parts.push(h("ul", { class: "co-book" }, moves.map((move) => h("li", { class: "co-book-move" },
         h("span", { class: "co-book-san", "aria-label": speakSan(move.san || "", lang) }, showSan(move.san || "", lang)),
-        move.name && move.name !== opening.name ? h("span", { class: "co-book-name" }, move.name) : null))));
+        move.name && move.name !== opening.name ? h("span", { class: "co-book-name" }, shownName(move.name)) : null))));
     } else if (opening.inBook) {
       parts.push(h("p", { class: "co-caption" }, t("coach.opening.bookEnd", {}, lang)));
     } else if (opening.leftMove > 0) {

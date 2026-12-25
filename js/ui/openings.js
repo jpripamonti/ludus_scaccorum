@@ -12,7 +12,8 @@
 //   Ludus.Screens.openings.hide()      nothing runs in the background.
 //   Ludus.Screens.openings.titleKey    "openings.title", the i18n key of document.title.
 //
-// The opening names are the dataset's (English); everything around them is in the page language. Built with
+// The opening names are shown in the page language (Openings.displayName; English when there is no Spanish name), but
+// the English name of the dataset is the key: data-family and the family that "train" passes on. Built with
 // Ludus.util.h only; without the game core or the openings module it says so instead of breaking. Pure helpers are
 // exported under `helpers` for scripts/tests/openings-ui.test.js.
 (function (root, factory) {
@@ -191,11 +192,17 @@
     };
   }
 
+  // An opening name as the person reads it; the English one without the openings module.
+  function shownName(name) {
+    const openings = L().Openings;
+    return openings && typeof openings.displayName === "function" ? openings.displayName(name, lang()) : String(name || "");
+  }
+
   // A variation as the card lists it: the part after "Family: " (the family is the card's title).
   function variationLabel(name, family) {
-    const text = String(name || "");
-    const prefix = `${family}: `;
-    if (text === family) return t("openings.variation.main");
+    const text = shownName(name);
+    const prefix = `${shownName(family)}: `;
+    if (name === family) return t("openings.variation.main");
     return text.startsWith(prefix) ? text.slice(prefix.length) : text;
   }
 
@@ -212,7 +219,7 @@
       leave = t("openings.leave.never");
     }
     return {
-      title: group.family,
+      title: shownName(group.family),
       games: tCount("openings.games", group.games),
       results: t("openings.results", { w: group.wins, d: group.draws, l: group.losses }),
       resultsAria: t("openings.results.aria", { w: group.wins, d: group.draws, l: group.losses }),
@@ -422,7 +429,7 @@
           type: "button",
           class: "btn btn-secondary",
           "data-openings-train": group.family,
-          "aria-label": t("openings.train.aria", { family: group.family, color: colorWord }),
+          "aria-label": t("openings.train.aria", { family: model.title, color: colorWord }),
           "aria-describedby": id,
           onclick: () => train({ family: group.family, color: group.color }),
         }, icon("target", { size: 18 }), h("span", { class: "btn-label" }, t("openings.train")))));
