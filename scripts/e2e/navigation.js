@@ -15,7 +15,7 @@
 //   wizard     the steps of the own-games wizard are history entries (UX-001);
 //   resume     a reload in the middle of a session warns (beforeunload) and then offers to go on with what is
 //              left; leaving by the normal roads clears it (UX-002, COR-020);
-//   clock      the round clock does not run while the page is hidden (UX-003);
+//   clock      the round clock keeps running while the page is hidden;
 //   downloads  the download's failures say what failed and offer a remedy (404, rate limit with its countdown),
 //              and a hanging download can be cancelled (UX-006, UX-009, UX-010, UX-012).
 //   museum     the museum's tabs are entries of the history: Back and Forward (a phone's Back gesture) walk through them before they leave
@@ -303,16 +303,20 @@ async function clockScenario(browser) {
     await sleep(2200);
     const before = await clock();
     assert.notStrictEqual(before, "00:10");
-    step("a hidden page does not spend the round: 9 seconds away, the clock has not moved and the round is not lost");
+    step("minimising does not stop the clock: 3 seconds away are 3 seconds less");
+    const left = () => evalIn(page, "clockRemainingMs()");
+    const atHide = await left();
     await setHidden(true);
-    const atHide = await clock();
-    await sleep(9000);
-    assert.strictEqual(await clock(), atHide);
-    assert.strictEqual(await evalIn(page, "STATE.ui.phase"), "playing");
+    await sleep(3000);
     await setHidden(false);
-    await sleep(1400);
-    assert.notStrictEqual(await clock(), atHide, "and it runs again when the page comes back");
+    const back = await left();
+    assert.ok(back <= atHide - 2900, `${atHide} ms before, ${back} ms after`);
     assert.strictEqual(await evalIn(page, "STATE.ui.phase"), "playing");
+    step("away for longer than the time left: the round is a timeout");
+    await setHidden(true);
+    await sleep(back + 500);
+    await setHidden(false);
+    await page.waitForFunction(() => eval("STATE.roundSubmitted"));
     await page.evaluate(() => Ludus.game.abort());
     step("no console errors, page errors or failed requests");
     check("clock", problems);

@@ -1070,6 +1070,40 @@ test("the clock: untimed shows an infinity sign and never times out; timed count
   assertClean(t);
 });
 
+// Reported by the owner: minimising the app stopped the clock, which gave free time to think.
+test("the clock keeps running while the app is minimised, and a phone that suspended the ticks shows the truth on the way back", async () => {
+  const t = makeEnv();
+  const { Ludus, env, dom } = t;
+  const setHidden = (hidden) => {
+    dom.document.hidden = hidden;
+    dom.document.visibilityState = hidden ? "hidden" : "visible";
+    env.run("syncRoundClockPause()");
+  };
+  // The phone suspends the app: no tick happens and the wall clock moves on.
+  const away = (ms) => env.run(`clearTimeout(STATE.timer.intervalId); STATE.timer.intervalId = null; STATE.timer.deadlineMs -= ${ms}; STATE.roundStartedAt -= ${ms};`);
+  await Ludus.game.startSession({ kind: "classic", title: "Away", positions: [position(t, 0), position(t, 1)], options: { clock: { mode: "timed", seconds: 45 } } });
+  setHidden(true);
+  assert.strictEqual(state(t, "STATE.timer.paused"), false, "minimising does not pause a timed round");
+  away(20000);
+  setHidden(false);
+  assert.ok(/^00:2[45]$/.test(dom.document.getElementById("solo-clock-value").textContent), "the time left is painted at once");
+  assert.strictEqual(state(t, "STATE.timer.intervalId === null"), false, "and it goes on counting");
+  setHidden(true);
+  away(30000);
+  setHidden(false);
+  assert.strictEqual(state(t, "STATE.timer.running"), false, "longer away than the time left: the time is up");
+  assert.strictEqual(state(t, "STATE.isResolvingRound || STATE.roundSubmitted"), true, "and the round is answered as a timeout");
+  await Ludus.game.abort();
+
+  await Ludus.game.startSession({ kind: "classic", title: "Untimed", positions: [position(t, 0)], options: { clock: { mode: "untimed" } } });
+  setHidden(true);
+  assert.strictEqual(state(t, "STATE.timer.roundHiddenAt > 0"), true, "without a clock, the time away is left out of the round's time");
+  setHidden(false);
+  assert.strictEqual(state(t, "STATE.roundSubmitted"), false);
+  await Ludus.game.abort();
+  assertClean(t);
+});
+
 // ---------- duel ----------
 
 test("duel: two players are scored against the same reference in one pass, one record each", async () => {
@@ -2260,13 +2294,11 @@ test("PC-1: a plural may carry its number; the clock says '1 second', not '1 sec
   assert.strictEqual(env.run('t("core.clock.resumed.one", {}, "es")'), "El reloj sigue: te queda 1 segundo.");
   assert.strictEqual(env.run('t("core.clock.resumed", { seconds: 12 }, "es")'), "El reloj sigue: te quedan 12 segundos.");
   assert.strictEqual(env.run('t("core.clock.resumed.one", {}, "en")'), "The clock is running again: 1 second left.");
-  // The real thing: the page comes back with one second left.
+  // The real thing: a question over the board is closed with one second left.
   await t.Ludus.game.startSession({ kind: "classic", title: "Lock", positions: [position(t, 0), position(t, 1)], options: { clock: { mode: "timed", seconds: 60 } } });
-  t.dom.document.visibilityState = "hidden";
-  env.run("syncRoundClockPause()");
+  env.run("consentModalOpen = true; syncRoundClockPause()");
   env.run("STATE.timer.remainingAtPause = 1000");
-  t.dom.document.visibilityState = "visible";
-  env.run("syncRoundClockPause()");
+  env.run("consentModalOpen = false; syncRoundClockPause()");
   await delay(60);
   assert.strictEqual(state(t, 'document.getElementById("play-announce").textContent'), "The clock is running again: 1 second left.");
   await t.Ludus.game.abort();
@@ -2302,31 +2334,29 @@ test("PERF-015: the clock paints what changed and only that; it ticks once per d
   assertClean(t);
 });
 
-test("UX-003: the clock sleeps while the page is hidden and goes on from the same second; an answer past the deadline is a timeout", async () => {
+test("the clock sleeps under a question and goes on from the same second; an answer past the deadline is a timeout", async () => {
   const t = makeEnv();
-  const { env, dom, Ludus, events } = t;
+  const { env, Ludus, events } = t;
   await Ludus.game.startSession({ kind: "classic", title: "Lock", positions: [position(t, 0), position(t, 1)], options: { clock: { mode: "timed", seconds: 60 } } });
   assert.strictEqual(state(t, "STATE.timer.running"), true);
   const remainingBefore = state(t, "STATE.timer.deadlineMs - Date.now()");
-  // The phone is locked: the page is hidden, the clock pauses (no tick pending), nothing times out.
-  dom.document.visibilityState = "hidden";
-  env.run("syncRoundClockPause()");
+  // A question covers the board: the clock pauses (no tick pending), nothing times out.
+  env.run("consentModalOpen = true; syncRoundClockPause()");
   assert.strictEqual(state(t, "STATE.timer.paused"), true);
-  assert.strictEqual(state(t, "STATE.timer.intervalId === null"), true, "no tick while hidden");
+  assert.strictEqual(state(t, "STATE.timer.intervalId === null"), true, "no tick while it is open");
   // ...for 100 seconds (longer than the round): the time is not spent.
   env.run("STATE.timer.roundHiddenAt = Date.now() - 100000");
-  dom.document.visibilityState = "visible";
-  env.run("syncRoundClockPause()");
+  env.run("consentModalOpen = false; syncRoundClockPause()");
   assert.strictEqual(state(t, "STATE.timer.paused"), false);
   const remainingAfter = state(t, "STATE.timer.deadlineMs - Date.now()");
   assert.ok(Math.abs(remainingAfter - remainingBefore) < 1500, `the clock goes on from where it was (${remainingBefore} -> ${remainingAfter})`);
-  assert.ok(state(t, "STATE.timer.pausedMs") >= 99000, "the hidden time is remembered, not spent");
+  assert.ok(state(t, "STATE.timer.pausedMs") >= 99000, "the paused time is remembered, not spent");
   assert.strictEqual(events.rounds.length, 0, "no timeout was recorded");
   assert.strictEqual(state(t, "STATE.roundSubmitted"), false);
-  // The time spent on the round leaves the hidden time out.
+  // The time spent on the round leaves the paused time out.
   click(t, "e2", "e4");
   await waitForResult(t);
-  assert.ok(events.rounds[0].timeSpentMs < 5000, `timeSpentMs ignores the hidden 100 s (${events.rounds[0].timeSpentMs})`);
+  assert.ok(events.rounds[0].timeSpentMs < 5000, `timeSpentMs ignores the paused 100 s (${events.rounds[0].timeSpentMs})`);
 
   // COR-008: a move that arrives after the deadline, before the next tick has noticed, is a timeout (no points).
   await env.context.nextPosition();
@@ -3401,13 +3431,13 @@ test("the round clock sleeps while the leave question is open, also when the pag
   assert.strictEqual(await answer, false);
   assert.strictEqual(paused(), false);
   assert.ok(Math.abs(state(t, "clockRemainingMs()") - before) < 1000, "the same second");
-  // Answered with the page hidden (a pointer left on the button): it waits for the page.
+  // Answered with the page hidden: only the question stopped the clock, so it runs again at once.
   answer = env.run("confirmRestartToSetup()");
   dom.document.visibilityState = "hidden";
   env.run("syncRoundClockPause()");
   cancel();
   await answer;
-  assert.strictEqual(paused(), true);
+  assert.strictEqual(paused(), false);
   dom.document.visibilityState = "visible";
   env.run("syncRoundClockPause()");
   assert.strictEqual(paused(), false);

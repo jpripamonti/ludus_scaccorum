@@ -774,7 +774,8 @@ positions" (`canPlaySamePositions`, only in a duel on fixed positions) is an exp
 `engine.movetimeMs` now stops at 3500, the longest search a round allows.
 
 **The round clock.** It paints only when the displayed second changes (one timeout aimed at the next digit change, `STATE.timer.intervalId` is that
-pending handle), is paused while the page is hidden (`pausedMs` is taken out of `timeSpentMs` and the deadline moves), and a move submitted after the
+pending handle), keeps running while the app is minimised or the phone is locked (on the way back the real time left, or the timeout, shows at once), is paused only under
+a question that covers the board (`pausedMs` is taken out of `timeSpentMs` and the deadline moves; an untimed round also leaves out the time away), and a move submitted after the
 deadline is scored as a timeout (`roundClockExpired`). The wizard's clock choice is local to the session being set up (`STATE.setupWizard.clockMode`,
 "Sin tiempo" chip `data-seconds="0"`); the global clock setting is only its starting value, and the first-ever session (no `ludus.firstRun.v1`, nothing
 played) is untimed and starts with a how-to-play note. The first timed solo session shows a note that offers to turn the clock off (`ludus.clockNote.v1`).

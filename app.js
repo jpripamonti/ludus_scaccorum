@@ -1382,8 +1382,8 @@ const STATE = {
     openings: null,
   },
   // The round clock. intervalId is the handle of the pending tick (null when no clock is
-  // counting down: untimed, stopped, or paused while the page is hidden); the time the page
-  // spends hidden is paused, not spent (pausedMs is what a round has been paused in total).
+  // counting down: untimed, stopped, or paused under a question); pausedMs is what a round has
+  // been paused in total. Minimising the app does not pause a timed round (roundClockMustSleep).
   timer: {
     intervalId: null,
     running: false,
@@ -3261,9 +3261,7 @@ function onClockTick() {
   scheduleClockTick();
 }
 
-// A phone locked, a call, a pulled-down notification or another app in front: the time the
-// page is hidden is not time the person had to think, so the clock stops and goes on from the
-// same second when the page comes back (a round must never be scored 0 for a locked screen).
+// Freezes the round (see roundClockMustSleep) and remembers since when.
 function pauseRoundTimer() {
   const timer = STATE.timer;
   if (timer.roundHiddenAt) return;
@@ -3293,14 +3291,24 @@ function resumeRoundTimer() {
   announcePlay(t(secondsLeft === 1 ? "core.clock.resumed.one" : "core.clock.resumed", { seconds: secondsLeft }));
 }
 
-// The clock also sleeps while a question ("Back to the start?") covers the board: css/coach.css hides the pieces meanwhile.
+// The clock sleeps while a question ("Back to the start?") covers the board: css/coach.css hides the pieces meanwhile.
+// It does NOT stop when the app is minimised or the phone is locked, as in a real game: stopping would give free time to
+// think. Without a clock, the time away is only left out of the time the round is said to have taken.
 function roundClockMustSleep() {
-  return consentModalOpen || pageIsHidden();
+  return consentModalOpen || (isUntimedSession() && pageIsHidden());
 }
 
 function syncRoundClockPause() {
-  if (roundClockMustSleep()) pauseRoundTimer();
-  else resumeRoundTimer();
+  if (roundClockMustSleep()) {
+    pauseRoundTimer();
+    return;
+  }
+  resumeRoundTimer();
+  // A phone suspends the ticks of an app in the background: on the way back, show the real time left or the timeout at once.
+  if (STATE.timer.running && !pageIsHidden()) {
+    if (STATE.timer.intervalId) clearTimeout(STATE.timer.intervalId);
+    onClockTick();
+  }
 }
 
 function startRoundTimer() {
