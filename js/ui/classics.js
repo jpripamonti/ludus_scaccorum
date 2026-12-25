@@ -1249,7 +1249,7 @@
     view: "list", // list | game
     gameId: null,
     notice: "",
-    mix: { difficulty: 3, count: 10 },
+    mix: { difficulty: 1, count: 10 },
     mixAvailable: { 1: 0, 2: 0, 3: 0 },
     daily: { status: "idle", key: "", position: null, promise: null },
     cards: new Map(),
@@ -1274,7 +1274,8 @@
       stored = null;
     }
     const s = stored && typeof stored === "object" ? stored : {};
-    return { difficulty: clampChoice(s.difficulty, DIFFICULTIES, 3), count: clampChoice(s.count, MIX_COUNTS, 10) };
+    // Nobody chose yet: the easy ones, so that someone new does not start on moves only a strong player sees.
+    return { difficulty: clampChoice(s.difficulty, DIFFICULTIES, 1), count: clampChoice(s.count, MIX_COUNTS, 10) };
   }
 
   function saveMix() {

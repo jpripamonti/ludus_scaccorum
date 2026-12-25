@@ -61,7 +61,10 @@ contract is in `docs/ARCHITECTURE.md` section 14.
    inputs (PGN and notes hashes) or by another builder version.
 
 Bump `BUILDER_VERSION` in `scripts/build-classics.js` whenever the selection logic or
-the output shape changes (3: the data carries `names` and `events`; 4: `phase` comes from `Insights.gamePhase`; 5: a capture, check or promotion that is not a tactic is `forcing`, no longer `quiet`).
+the output shape changes (3: the data carries `names` and `events`; 4: `phase` comes from `Insights.gamePhase`; 5: a capture, check or promotion that is not a tactic is `forcing`, no longer `quiet`; 6: stricter difficulty labels).
+
+After changing only the difficulty rule, `--relabel` computes the labels of the committed positions again in about a
+minute, without a full rebuild: positions, texts and reference lines stay as they are.
 
 Other modes: `--check` (no engine: PGNs replay, data not stale), `--analyze` (engine sanity
 report only, needs no notes) and `--candidates` (adds a table of every protagonist move with
@@ -272,8 +275,10 @@ A change that keeps both is possible but not small: rendezvous hashing with an e
     no combination behind it, otherwise it would be a `tactic`) and `quiet` when it is none
     of those. So a `quiet` position is never a capture or a check (a test replays the SAN of
     every one), which is what its label and sentence say (builder 5, polish RD-3).
-  * difficulty rises for sacrifices, quiet only-moves and slow mates, and falls for
-    mates in one or two and for large-gap captures or checks.
+  * difficulty 1 (easy): a mate in one, a check or capture that mates in two, a capture that comes out at least a minor
+    piece ahead, or a check at least 25 win-percent better than the rest that wins as much with the next move or mates in
+    three. Any other position is at least 2, quiet, opening and endgame moves included; 3 is for sacrifices, quiet moves
+    when only that one holds, and moves the engine only prefers when it looks deeper (builder 6).
 * `Ludus.Classics` turns a stored position into a `Position` of section 9 (source
   `"classic"`, `reference.lines`, `reference.origin: "precomputed"`, `classic{gameId, ply,
   kind, difficulty, note}`, `meta` like `app.js buildMeta`). Position ids are

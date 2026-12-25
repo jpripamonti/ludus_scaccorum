@@ -378,6 +378,7 @@
 .museum-concept-body { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
 .museum-concept-text { max-width: 62ch; margin: 0; font-size: var(--text-md); line-height: 1.7; text-wrap: pretty; }
 .museum-concept-note { max-width: 62ch; margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: 1.5; }
+.museum-concept-find { max-width: 62ch; margin: 0; font-weight: 650; }
 .museum-concept-practice { display: grid; gap: var(--space-2); justify-items: start; margin-top: var(--space-1); }
 .museum-concept-practice:empty { display: none; }
 .museum-practice-games { white-space: normal; text-align: left; }

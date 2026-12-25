@@ -202,6 +202,8 @@ async function main() {
     if (unknown.length) throw new Error(`unknown concept id(s): ${unknown.join(", ")}`);
     concepts = concepts.filter((concept) => args.only.includes(concept.id));
   }
+  // The exercises of a lesson are held to the same rules as its example.
+  concepts = concepts.flatMap((concept) => [concept].concat((concept.exercises || []).map((exercise, i) => ({ id: `${concept.id} exercise ${i + 1}`, fen: exercise.fen, bestUci: exercise.bestUci }))));
   console.log(`Verifying ${concepts.length} concept(s) with Stockfish at depth ${args.depth}`);
 
   const engine = new Engine();

@@ -559,6 +559,22 @@ test("builder: static exchange finds real sacrifices and ignores plain moves", (
   assert.strictEqual(builder.seeSacrifice("8/8/8/8/8/8/8/K6k w - - 0 1", "e2e4"), false, "illegal moves are not sacrifices");
 });
 
+test("difficulty: easy is only what a beginner can see; plain quiet, opening and endgame moves are at least medium (learning-5)", () => {
+  const at = (id, ply) => data.games.find((g) => g.id === id).positions.find((p) => p.ply === ply);
+  const all = data.games.flatMap((g) => g.positions);
+  const easy = all.filter((p) => p.difficulty === 1);
+  easy.forEach((p) => assert.ok(/[x+#]/.test(p.san), `${p.fen}: ${p.san} is easy but it is neither a capture nor a check`));
+  assert.ok(easy.length >= 25, `${easy.length} easy positions: enough for a mix`);
+  assert.ok(all.filter((p) => p.difficulty === 3).length >= 40, "a strong player has hard positions to choose from");
+  // Kg3 giving up pawns, the zugzwang move, Tal's pawn storm and Short's quiet rook move were all "easy".
+  [["capablanca-tartakower-1924", "Kg3"], ["saemisch-nimzowitsch-1923", "h6"], ["tal-larsen-1965", "g4"], ["short-timman-1991", "R1d4"]].forEach(([id, san]) => {
+    const p = data.games.find((g) => g.id === id).positions.find((x) => x.san === san);
+    assert.ok(p.difficulty >= 2, `${id} ${san}`);
+  });
+  assert.strictEqual(at("opera-1858", 32).difficulty, 1, "a mate in one is easy");
+  assert.strictEqual(at("tal-larsen-1965", 50).difficulty, 1, "taking a loose rook is easy");
+});
+
 test("builder: pickPositions spreads the choice and always keeps forced ones", () => {
   const mk = (ply, score, extra) => ({ ply, score, best: 100, cls: { mateLine: false }, ...extra });
   const cands = [];

@@ -3011,6 +3011,17 @@ test("RC-1/UX-006: a failure inside the game core reaches the person as a plain 
   }
 });
 
+test("play again after an easy mix draws nothing harder (learning-5)", async () => {
+  const t = makeEnv();
+  const asked = [];
+  t.Ludus.Classics = { load: async () => {}, positions: () => [], random: (count, options) => { asked.push(options.maxDifficulty); return []; } };
+  const played = (...levels) => levels.map((difficulty, i) => ({ id: `p${i}`, classic: { gameId: `g${i}`, difficulty } }));
+  await t.env.context.drawFreshPositions(played(1, 1));
+  await t.env.context.drawFreshPositions(played(1, 2));
+  await t.env.context.drawFreshPositions([{ id: "daily" }]);
+  assert.deepStrictEqual(asked, [1, 2, 3]);
+});
+
 test("RC-2: a duel keeps as many letters of a name as a profile may have, whichever road the name comes in by", async () => {
   const t = makeEnv();
   const { env, dom, Ludus } = t;

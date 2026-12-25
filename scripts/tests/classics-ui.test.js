@@ -797,7 +797,7 @@ test("mix: difficulty and count reach Ludus.Classics.random; the choice is store
   bad.Ludus.Screens.classics.mount(bad.el);
   bad.Ludus.router.show("classics");
   await flush();
-  assert.strictEqual(q(bad.el, '.classics-mix [data-value="3"]').getAttribute("aria-pressed"), "true");
+  assert.strictEqual(q(bad.el, '.classics-mix [data-value="1"]').getAttribute("aria-pressed"), "true", "someone new starts with the easy ones");
 });
 
 test("mix: fewer positions than asked says so and uses what exists", async () => {

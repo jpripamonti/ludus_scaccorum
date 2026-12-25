@@ -280,7 +280,8 @@ Insights.analyzeChoice({ fen, userUci, bestUci, assessment, lines?, userPv?, mas
        conceptIds: string[] }          // ids into Concepts
 Insights.gamePhase(fen | Chess | cells[, fullmove]) -> "opening"|"middlegame"|"endgame"
 Insights.tagLabelKey(tag) -> i18n key
-Concepts.list() / get(id) -> { id, title:{es,en}, body:{es,en}, fen, bestUci, tags:[...] }
+Concepts.list() / get(id) -> { id, title:{es,en}, body:{es,en}, fen, bestUci, tags:[...], exercises:[{ fen, bestUci }] }
+Concepts.parts(id, lang) -> { idea, example }   // the body, split before the sentence that tells the move
 ```
 Tags are heuristics, never claims of certainty: wording must be hedged
 ("looks like", "may").
@@ -1159,7 +1160,7 @@ chance, a test keeps the number equal to `Scoring.CONSTANTS.ONLY_MOVE_GAP_PCT`) 
 **museum** (`titleKey "museum.title"`, nav label "History"): accessible tablist (roles, roving tab stop, Left / Right / Home / End, panels built
 on first use) with `timeline` (36 milestones grouped in 8 eras; each expands to the curiosities of its time and its source; era links; jump to
 a year), `curiosities` (category pills with counts, accent-blind search, 24 at a time, "surprise me": a featured card, nothing is saved),
-`school` (`Concepts.list()`, a miniBoard with the best-move arrow and the move in SAN, "mistakes it helps to avoid" from `Concepts.tags` /
+`school` (`Concepts.list()`, a miniBoard and a session with the example and its `exercises`; the arrow and the move in SAN appear on request or once that session started, "mistakes it helps to avoid" from `Concepts.tags` /
 `Insights.TAGS`, filter by tag) and `room` (`Reader.createCarousel`, created when the tab opens, destroyed when it closes or the screen hides;
 `onlyWhile` keeps it from rotating in the background). `show({ tab })` and the hash `#/museum/<tab>` open a tab. A missing module (Facts,
 Concepts, Insights, Reader, kit) turns that tab into a short notice. `document.title` follows the tab ("Escuela de ajedrez - Historia - Black Pawn");

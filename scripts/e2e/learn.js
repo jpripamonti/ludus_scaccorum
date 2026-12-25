@@ -715,15 +715,16 @@ async function historyScenario(browser) {
   await page.locator(".museum-surprise .btn").click();
   assert.ok(!(await page.locator(".museum-surprise").isVisible()));
 
-  step("chess school: an index of 14 lessons, one open at a time, each with a board and the best-move arrow");
+  step("chess school: an index of 17 lessons, one open at a time; the move is told when asked for");
   await page.locator("#museum-tab-school").click();
   await page.waitForSelector(".museum-concept");
-  assert.strictEqual(await page.locator(".museum-concept").count(), 14);
-  assert.strictEqual(await page.locator(".museum-concept svg.mini-board .mb-arrow").count(), 14, "every board shows the arrow");
+  assert.strictEqual(await page.locator(".museum-concept").count(), 17);
+  assert.strictEqual(await page.locator(".museum-concept svg.mini-board .mb-arrow").count(), 0, "no board gives the move away");
   assert.strictEqual(await page.locator(".museum-concept-panel:visible").count(), 0, "the first screen is the index");
   await page.locator('[data-concept="pin"] .museum-concept-toggle').click();
   await page.locator('[data-concept="fork"] .museum-concept-toggle').click();
   assert.strictEqual(await page.locator(".museum-concept-panel:visible").count(), 1, "one lesson at a time");
+  await page.locator('[data-concept="fork"] .museum-reveal').click();
   assert.match(await page.locator(".museum-concept").first().innerText(), /Jugada de ejemplo: Cc7\+/);
   const letters = await page.locator('[data-concept="fork"] .museum-concept-board .mb-coord').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ height: r.height, bottom: r.bottom, left: r.left })));
   assert.strictEqual(letters.length, 16);

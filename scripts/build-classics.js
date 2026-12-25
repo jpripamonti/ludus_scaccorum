@@ -28,6 +28,7 @@
 //   node scripts/build-classics.js                build (uses/extends the cache)
 //   node scripts/build-classics.js --check        verify PGNs replay and the committed data is not stale
 //   node scripts/build-classics.js --analyze      quick pass + report only (no notes needed)
+//   node scripts/build-classics.js --relabel      only compute the difficulty of the committed positions again (about a minute)
 //   options: --jobs N (engine processes, default 3, max 4)  --only id,id  --no-write
 //   env:     LUDUS_BUILT_AT=<ISO string> (stamped into the data; default is a fixed date)
 
@@ -60,7 +61,7 @@ const { Chess, uciToMove, moveToUci, moveToSan } = chessApi;
 
 // Bump when the selection/classification logic or the output shape changes:
 // `--check` treats data built by another version as stale.
-const BUILDER_VERSION = 5; // 5: captures, checks and promotions that are not tactics get the kind "forcing", not "quiet" (4: `phase` comes from Insights.gamePhase; 3: the data carries `names` and `events`)
+const BUILDER_VERSION = 6; // 6: stricter difficulty labels (5: captures, checks and promotions that are not tactics get the kind "forcing", not "quiet"; 4: `phase` comes from Insights.gamePhase; 3: the data carries `names` and `events`)
 const DATA_VERSION = 1;
 const QUICK = { depth: 12, multipv: 3 };
 const MID = { depth: 16, multipv: 3 };   // candidate detection (deep combinations are invisible at depth 12)
@@ -521,6 +522,15 @@ function seeGain(chess, square, guard = 0) {
   return Math.max(0, value - seeGain(next, square, guard + 1));
 }
 
+// What a move captures minus what the opponent can win back on that square.
+function netGainOf(chess, move) {
+  const victim = chess.board[move.to];
+  const captured = victim ? PIECE_VALUES[victim.toUpperCase()] : move.enPassant ? 1 : 0;
+  const after = chess.clone();
+  after.makeMove(move);
+  return captured - seeGain(after, move.to);
+}
+
 // True when the master's move leaves material that the opponent can win by
 // force on the destination square (net of what the move itself captured).
 function seeSacrifice(fen, uci) {
@@ -563,6 +573,7 @@ function describeCandidate(game, ply, lines) {
     isCheck,
     isPromotion: Boolean(masterObj.promotion),
     isCastle: Boolean(masterObj.castle),
+    netGain: netGainOf(chess, masterObj),
     isRecapture: Boolean(previous && previous.capture && move.capture && previous.to === move.to),
     rank: rankIndex,
     best,
@@ -603,24 +614,36 @@ function classify(c) {
   return { kind, sacrifice, mateLine };
 }
 
-// 1-3 from what the data says about how hard the move is to find: quiet and
-// only-move decisions, sacrifices, moves the engine only prefers when it looks
-// deeper, and slow mates are harder; mates in one or two, obvious winning
-// captures/checks and book moves are easier.
-function difficultyOf(c, cls) {
-  const quiet = !c.isCapture && !c.isCheck && !c.isPromotion;
+// Easy means someone who knows how the pieces move can see it: a mate in one, a check or capture that mates in two, a capture that
+// comes out at least a minor piece ahead, or a check that wins as much with the next move (or mates in three) while everything else is far worse.
+function isEasyMove(c, cls) {
   const mateN = cls.mateLine ? mateIn(c.best) : null;
+  if (mateN === 1) return true;
+  if (mateN === 2 && (c.isCheck || c.isCapture)) return true;
+  if (cls.kind === "sacrifice") return false;
+  if (c.isCapture && c.netGain >= 2) return true;
+  if (!c.isCheck || c.gapPct < 25) return false;
+  if (mateN !== null && mateN <= 3) return true;
+  const stops = pvMaterial(c.fen, c.masterPv.slice(0, 4)).stops;
+  return stops.length === 4 && stops[3].delta >= 2;
+}
+
+// 1-3 from what the data says about how hard the move is to find. Easy: see isEasyMove. Everything else is at least Medium, plain
+// quiet, opening and endgame moves included; Hard is a move with something that hides it: a sacrifice, a quiet move when only that one
+// holds, or one the engine only prefers when it looks deeper.
+function difficultyOf(c, cls) {
+  if (isEasyMove(c, cls)) return 1;
+  const quiet = !c.isCapture && !c.isCheck && !c.isPromotion;
   let s = 0;
-  if (cls.sacrifice) s += 1;
+  if (cls.kind === "sacrifice") s += 1;
   if (quiet && c.gapPct >= ONLY_MOVE_GAP_PCT) s += 1;
   if (quiet && c.gapPct >= 25) s += 0.5;
   if (cls.kind === "endgame" && c.gapPct >= ONLY_MOVE_GAP_PCT) s += 0.5;
   if (c.quickRank !== undefined && c.quickRank !== 0) s += 1;
-  if (mateN !== null && mateN >= 3 && !c.isCheck) s += 0.5;
-  if (mateN !== null && mateN <= 2) s -= 1;
-  if (!quiet && c.gapPct >= 25 && !cls.sacrifice) s -= 0.5;
+  if (cls.mateLine && mateIn(c.best) >= 3 && !c.isCheck) s += 0.5;
+  if (!quiet && c.gapPct >= 25 && cls.kind !== "sacrifice") s -= 0.5;
   if (c.fullmove <= 8) s -= 0.5;
-  return s < 0.75 ? 1 : s < 1.75 ? 2 : 3;
+  return s < 0.75 ? 2 : 3;
 }
 
 // Higher is a better training position.
@@ -761,10 +784,11 @@ function validateDisplay(ids, games, notesJson) {
 // --------------------------------------------------------------------- main
 
 function parseArgs(argv) {
-  const args = { check: false, analyze: false, candidates: false, jobs: 3, only: null, write: true };
+  const args = { check: false, relabel: false, analyze: false, candidates: false, jobs: 3, only: null, write: true };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === "--check") args.check = true;
+    else if (a === "--relabel") args.relabel = true;
     else if (a === "--analyze") args.analyze = true;
     else if (a === "--candidates") {
       args.analyze = true;
@@ -825,6 +849,13 @@ async function main() {
 
   if (args.check) {
     runCheck(ids);
+    return;
+  }
+
+  if (args.relabel) {
+    const cache = new EngineCache();
+    cache.load();
+    await relabel(cache, args);
     return;
   }
 
@@ -1152,6 +1183,37 @@ function emit(data, verification, args) {
   console.log(`wrote ${path.relative(ROOT, OUT_FILE)} and ${path.relative(ROOT, VERIFY_FILE)}`);
 }
 
+// The features difficultyOf looks at, from a position as it is stored in the data.
+function storedDifficulty(game, position, quickLines) {
+  const lines = position.lines.map((l) => ({ score: l.score, pv: l.pv }));
+  const c = describeCandidate(game, position.ply, lines);
+  c.masterPv = position.mpv;
+  c.quickRank = quickLines.findIndex((l) => l.pv[0] === position.uci);
+  return difficultyOf(c, { kind: position.kind, mateLine: isMate(c.best) && c.best > 0 });
+}
+
+// --relabel: the positions, texts and reference lines stay as committed; only `difficulty` changes. The one thing the data does not keep
+// is what the engine preferred in the quick pass, so that search is run again.
+async function relabel(cache, args) {
+  const data = JSON.parse(JSON.stringify(require(OUT_FILE)));
+  const verification = JSON.parse(fs.readFileSync(VERIFY_FILE, "utf8"));
+  const jobOf = (p) => ({ fen: p.fen, depth: QUICK.depth, multipv: QUICK.multipv });
+  await runJobs(data.games.flatMap((g) => g.positions.map(jobOf)), cache, args.jobs, "quick");
+  const counts = { 1: 0, 2: 0, 3: 0 };
+  data.games.forEach((g) => {
+    const game = loadGame(g.id);
+    if (game.hash !== data.inputs.games[g.id]) fail(`${g.id}.pgn changed since the last build: run the full build`);
+    g.positions.forEach((p) => {
+      p.difficulty = storedDifficulty(game, p, toLines(cache.get(jobOf(p))));
+      counts[p.difficulty] += 1;
+    });
+  });
+  console.log(`easy ${counts[1]}, medium ${counts[2]}, hard ${counts[3]}`);
+  data.builder = BUILDER_VERSION;
+  verification.builderVersion = BUILDER_VERSION;
+  emit(data, verification, args);
+}
+
 // --check: cheap, no engine. PGNs must replay and the committed data must have been built from them.
 function runCheck(ids) {
   const problems = [];
@@ -1234,6 +1296,7 @@ module.exports = {
   acceptableMaster,
   classify,
   difficultyOf,
+  isEasyMove,
   scoreCandidate,
   pickPositions,
   parseInfo,

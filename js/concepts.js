@@ -1,9 +1,15 @@
 // Short lessons (fork, pin, ...). Contract: docs/ARCHITECTURE.md section 8.
 //
-// Each concept is `{ id, title:{es,en}, body:{es,en}, fen, bestUci, tags }`:
+// Each concept is `{ id, title:{es,en}, body:{es,en}, fen, bestUci, tags, exercises }`:
 // a title, a body of 2-4 sentences, one illustrative position (side to move
 // can always win or improve something concrete) and the move that shows the
-// idea in UCI. `tags` are the Insights tags this lesson explains.
+// idea in UCI. `tags` are the Insights tags this lesson explains. `exercises`
+// are two more positions with the same idea, `[{ fen, bestUci }]`: the school
+// plays the example and then these (held to the same checks as the example).
+//
+// The body has the idea first and then the example ("Acá ..." / "Here ...",
+// or the starting position): parts() splits them, because the second half
+// gives the move away.
 //
 // Every FEN is legal and every bestUci is a legal move in its FEN
 // (scripts/tests/concepts.test.js), and Stockfish agrees that the move is the
@@ -35,6 +41,10 @@
       fen: "4k3/8/q7/1N6/8/8/P7/4K3 w - - 0 1",
       bestUci: "b5c7",
       tags: ["fork_available"],
+      exercises: [
+        { fen: "r3k3/8/8/3N4/8/8/5PPP/6K1 w - - 0 1", bestUci: "d5c7" },
+        { fen: "6k1/pp3ppp/2n1n3/8/3P4/2P5/P4PPP/3R2K1 w - - 0 1", bestUci: "d4d5" },
+      ],
     },
     {
       id: "pin",
@@ -46,6 +56,10 @@
       fen: "4k3/3p1ppp/4b3/8/3P4/8/5PPP/4R1K1 w - - 0 1",
       bestUci: "d4d5",
       tags: ["pin_or_skewer"],
+      exercises: [
+        { fen: "4k3/4q3/8/8/8/8/5PPP/R4K2 w - - 0 1", bestUci: "a1e1" },
+        { fen: "2b1k3/pp4pp/3p4/4n3/8/8/PP3PPP/4R1K1 w - - 0 1", bestUci: "f2f4" },
+      ],
     },
     {
       id: "skewer",
@@ -57,6 +71,10 @@
       fen: "3k3q/8/8/8/8/8/8/R3K3 w - - 0 1",
       bestUci: "a1a8",
       tags: ["pin_or_skewer"],
+      exercises: [
+        { fen: "8/6pp/1q6/8/3k4/8/4K1PP/2B5 w - - 0 1", bestUci: "c1e3" },
+        { fen: "4r3/pp4pp/8/4k3/8/8/PP4PP/R5K1 w - - 0 1", bestUci: "a1e1" },
+      ],
     },
     {
       id: "discovered_attack",
@@ -68,6 +86,10 @@
       fen: "4k3/5q2/8/4N3/8/8/8/4R1K1 w - - 0 1",
       bestUci: "e5f7",
       tags: ["discovered_attack"],
+      exercises: [
+        { fen: "3q2k1/5ppp/8/8/8/3B4/5PPP/3R2K1 w - - 0 1", bestUci: "d3h7" },
+        { fen: "4k3/ppp5/8/3q4/8/3B4/5PPP/3R2K1 w - - 0 1", bestUci: "d3g6" },
+      ],
     },
     {
       id: "back_rank_mate",
@@ -79,6 +101,10 @@
       fen: "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1",
       bestUci: "a1a8",
       tags: ["back_rank", "missed_mate", "allows_mate"],
+      exercises: [
+        { fen: "3r2k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", bestUci: "d1d8" },
+        { fen: "2r3k1/pq3ppp/8/8/8/8/PP2QPPP/4R1K1 w - - 0 1", bestUci: "e2e8" },
+      ],
     },
     {
       id: "hanging_piece",
@@ -90,6 +116,55 @@
       fen: "4k3/8/8/3b4/8/8/8/3RK3 w - - 0 1",
       bestUci: "d1d5",
       tags: ["hangs_piece", "missed_capture"],
+      exercises: [
+        { fen: "r4rk1/pp3ppp/4p3/3n4/3Q3b/8/PP3PPP/5RK1 w - - 0 1", bestUci: "d4h4" },
+        { fen: "3r2k1/pp3ppp/8/8/8/2B4P/PP3PP1/3N2K1 b - - 0 1", bestUci: "d8d1" },
+      ],
+    },
+    {
+      id: "remove_defender",
+      title: { es: "Eliminar al defensor", en: "Removing the defender" },
+      body: {
+        es: "Una pieza defendida deja de estarlo si desaparece la que la cuida. Buscá qué pieza hace ese trabajo y fijate si podés capturarla, cambiarla o echarla. Acá el caballo de f6 es el único defensor del alfil de d5: el alfil blanco captura el caballo y, cuando las negras recapturan, la torre se lleva el alfil de d5.",
+        en: "A defended piece stops being defended when the piece that guards it disappears. Look for the piece that does that job and see whether you can capture it, trade it or chase it away. Here the knight on f6 is the only defender of the bishop on d5: the white bishop takes the knight and, when Black recaptures, the rook takes the bishop on d5.",
+      },
+      fen: "1r4k1/pp3ppp/5n2/3b2B1/8/8/PP3PPP/3R2K1 w - - 0 1",
+      bestUci: "g5f6",
+      tags: ["missed_capture"],
+      exercises: [
+        { fen: "r5k1/pp3ppp/2n5/1B2b3/8/7P/PP3PP1/4R1K1 w - - 0 1", bestUci: "b5c6" },
+        { fen: "3q1rk1/ppp2ppp/5n2/6B1/7Q/3B4/PPP2PPP/6K1 w - - 0 1", bestUci: "g5f6" },
+      ],
+    },
+    {
+      id: "queen_mate",
+      title: { es: "Mate de rey y dama", en: "King and queen mate" },
+      body: {
+        es: "La dama sola no puede dar mate: encierra al rey rival contra un borde y tu rey se acerca a ayudarla. Cuidado con el ahogado: si el rival no está en jaque y no tiene ninguna jugada legal, la partida es tablas. Acá el rey negro ya está en la esquina: la dama da mate en g7, protegida por el rey de f6.",
+        en: "The queen cannot give mate alone: she shuts the enemy king in against an edge and your king comes closer to help. Beware of stalemate: if your opponent is not in check and has no legal move, the game is a draw. Here the black king is already in the corner: the queen mates on g7, protected by the king on f6.",
+      },
+      fen: "7k/8/5K2/8/8/8/8/6Q1 w - - 0 1",
+      bestUci: "g1g7",
+      tags: ["endgame_technique", "missed_mate"],
+      exercises: [
+        { fen: "3k4/8/3K4/8/8/8/8/Q7 w - - 0 1", bestUci: "a1a8" },
+        { fen: "k7/2Q5/8/2K5/8/8/8/8 w - - 0 1", bestUci: "c7d7" },
+      ],
+    },
+    {
+      id: "rook_mate",
+      title: { es: "Mate de rey y torre", en: "King and rook mate" },
+      body: {
+        es: "Con rey y torre también se gana siempre que el rival solo tenga el rey: la torre le corta filas o columnas y tu rey lo empuja hasta un borde. El mate típico llega cuando los dos reyes quedan enfrentados y la torre da jaque por el borde. Acá el rey de b6 le quita al rey negro a7 y b7, y la torre da mate en h8.",
+        en: "King and rook also win against a lone king: the rook cuts off ranks or files and your king pushes the enemy king to an edge. The typical mate comes when the two kings face each other and the rook checks along the edge. Here the king on b6 takes a7 and b7 away from the black king, and the rook mates on h8.",
+      },
+      fen: "k7/8/1K6/8/8/8/8/7R w - - 0 1",
+      bestUci: "h1h8",
+      tags: ["endgame_technique", "missed_mate"],
+      exercises: [
+        { fen: "8/8/8/8/5K1k/8/8/R7 w - - 0 1", bestUci: "a1h1" },
+        { fen: "6k1/8/5K2/8/8/8/8/7R w - - 0 1", bestUci: "h1h5" },
+      ],
     },
     {
       id: "zugzwang",
@@ -101,6 +176,10 @@
       fen: "8/k7/4p3/4P3/K7/8/8/8 w - - 0 1",
       bestUci: "a4a5",
       tags: ["endgame_technique"],
+      exercises: [
+        { fen: "8/8/3K4/4p3/4Pk2/8/8/8 w - - 0 1", bestUci: "d6d5" },
+        { fen: "8/8/8/7k/3p4/3P4/7K/8 b - - 0 1", bestUci: "h5h4" },
+      ],
     },
     {
       id: "opposition",
@@ -112,6 +191,10 @@
       fen: "4k3/8/3K4/4P3/8/8/8/8 w - - 0 1",
       bestUci: "d6e6",
       tags: ["endgame_technique"],
+      exercises: [
+        { fen: "8/8/2k5/8/1K6/2P5/8/8 w - - 0 1", bestUci: "b4c4" },
+        { fen: "3k4/8/8/3K4/3P4/8/8/8 b - - 0 1", bestUci: "d8d7" },
+      ],
     },
     {
       id: "passed_pawn",
@@ -123,6 +206,10 @@
       fen: "8/8/8/P3k3/8/8/8/K7 w - - 0 1",
       bestUci: "a5a6",
       tags: ["endgame_technique"],
+      exercises: [
+        { fen: "k7/8/8/7p/2K5/8/8/8 b - - 0 1", bestUci: "h5h4" },
+        { fen: "8/ppp5/8/PPP5/8/7k/8/7K w - - 0 1", bestUci: "b5b6" },
+      ],
     },
     {
       id: "open_file",
@@ -134,6 +221,10 @@
       fen: "r5k1/pp3ppp/5n2/8/8/3B4/PP3PPP/2R3K1 w - - 0 1",
       bestUci: "c1c7",
       tags: ["open_file"],
+      exercises: [
+        { fen: "5rk1/pp3ppp/4p3/3p4/3P4/4P3/PP3PPP/5RK1 w - - 0 1", bestUci: "f1c1" },
+        { fen: "3r2k1/pp3ppp/4p3/8/8/4P2P/PP3PP1/2R3K1 w - - 0 1", bestUci: "c1c7" },
+      ],
     },
     {
       id: "outpost",
@@ -145,6 +236,10 @@
       fen: "r4rk1/pp2b1pp/1nb5/8/3P4/2N1BN2/PP3PP1/R4RK1 w - - 0 1",
       bestUci: "f3e5",
       tags: ["outpost"],
+      exercises: [
+        { fen: "r4rk1/pp2bppp/3p4/2p1p3/2P1P3/2NP4/PP3PPP/R4RK1 w - - 0 1", bestUci: "c3d5" },
+        { fen: "r4rk1/ppp2ppp/5n2/3p4/3P1P2/2P1P3/PP4PP/R1B2RK1 b - - 0 1", bestUci: "f6e4" },
+      ],
     },
     {
       id: "development_center",
@@ -156,6 +251,10 @@
       fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
       bestUci: "e2e4",
       tags: ["development"],
+      exercises: [
+        { fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", bestUci: "g1f3" },
+        { fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2", bestUci: "b8c6" },
+      ],
     },
     {
       id: "king_safety",
@@ -167,6 +266,10 @@
       fen: "r1bqkb1r/pppp1ppp/2n2n2/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
       bestUci: "e1g1",
       tags: ["king_safety", "development"],
+      exercises: [
+        { fen: "rnbq1rk1/ppp2ppp/3b1n2/3p4/3P4/3B1N2/PPP2PPP/RNBQK2R w KQ - 4 7", bestUci: "e1g1" },
+        { fen: "rnbqk2r/ppp2ppp/3b1n2/3p4/3P4/3B1N2/PPP2PPP/RNBQ1RK1 b kq - 5 7", bestUci: "e8g8" },
+      ],
     },
     {
       id: "trade_when_ahead",
@@ -178,6 +281,10 @@
       fen: "2r1r1k1/5ppp/8/8/8/2N5/5PPP/2R1R1K1 w - - 0 1",
       bestUci: "e1e8",
       tags: ["trade_when_ahead"],
+      exercises: [
+        { fen: "3q2k1/5pp1/7p/8/8/2N5/5PPP/3Q2K1 w - - 0 1", bestUci: "d1d8" },
+        { fen: "3q2k1/5ppp/2n5/8/8/7P/5PP1/3Q2K1 b - - 0 1", bestUci: "d8d1" },
+      ],
     },
   ];
 
@@ -230,5 +337,13 @@
     return { title: concept.title[key], body: concept.body[key] };
   }
 
-  return { list, get, byTag, text };
+  // { idea, example } of a body: `example` starts at the sentence that tells the move.
+  function parts(id, lang) {
+    const copy = text(id, lang);
+    if (!copy) return null;
+    const at = copy.body.search(/(?:Acá|Here|Desde la posición inicial|From the starting position)[ ,]/);
+    return at > 0 ? { idea: copy.body.slice(0, at).trim(), example: copy.body.slice(at) } : { idea: copy.body, example: "" };
+  }
+
+  return { list, get, byTag, text, parts };
 });

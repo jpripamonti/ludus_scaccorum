@@ -8211,7 +8211,9 @@ async function drawFreshPositions(played) {
   }
   if (fresh.length < wanted) {
     const exclude = [...playedIds, ...fresh.map((position) => position.id)];
-    fresh = fresh.concat(classics.random(wanted - fresh.length, { exclude }) || []);
+    // No harder than what was just played: "more" after an easy mix stays easy.
+    const maxDifficulty = Math.max(...played.map((position) => (position.classic && position.classic.difficulty) || 3));
+    fresh = fresh.concat(classics.random(wanted - fresh.length, { exclude, maxDifficulty }) || []);
   }
   return fresh;
 }

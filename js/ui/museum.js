@@ -3,7 +3,8 @@
 //                  curiosities of its time and its source; jump to an era or to a year
 //   Curiosities    the facts of Ludus.Facts by category, with search, "show more" and "surprise me"
 //   Chess school   the lessons of Ludus.Concepts as an index of titles: one opens at a time, with its example on
-//                  a board, the best move and a way to practice it (the cards of that theme in the notebook, or
+//                  a board, exercises to play (the best move is only told on request or once they were
+//                  started) and more practice (the cards of that theme in the notebook, or
 //                  the classic games of that theme)
 //   Reading room   Ludus.Reader.createCarousel in a calm, full-width view: it never advances before
 //                  the reading time, with previous / next / pause
@@ -133,7 +134,12 @@
       "museum.facts.empty.clear": "Ver todas",
       "museum.facts.list": "Curiosidades",
 
-      "museum.school.lead": "Lecciones cortas con un ejemplo en el tablero. Abrí la que quieras.",
+      "museum.school.lead": "Lecciones cortas con ejercicios en el tablero. Abrí la que quieras.",
+      "museum.school.find.w": "Juegan las blancas: ¿qué jugada muestra la idea?",
+      "museum.school.find.b": "Juegan las negras: ¿qué jugada muestra la idea?",
+      "museum.school.solve": "Resolver {n} ejercicios",
+      "museum.school.reveal": "Ver la jugada",
+      "museum.school.lesson": "Lección: {name}",
       "museum.school.group.tactics": "Táctica",
       "museum.school.group.endgames": "Finales",
       "museum.school.group.strategy": "Estrategia",
@@ -212,7 +218,12 @@
       "museum.facts.empty.clear": "Show all",
       "museum.facts.list": "Curiosities",
 
-      "museum.school.lead": "Short lessons with an example on the board. Open any of them.",
+      "museum.school.lead": "Short lessons with exercises on the board. Open any of them.",
+      "museum.school.find.w": "White to move: which move shows the idea?",
+      "museum.school.find.b": "Black to move: which move shows the idea?",
+      "museum.school.solve": "Solve {n} exercises",
+      "museum.school.reveal": "Show the move",
+      "museum.school.lesson": "Lesson: {name}",
       "museum.school.group.tactics": "Tactics",
       "museum.school.group.endgames": "Endgames",
       "museum.school.group.strategy": "Strategy",
@@ -424,6 +435,9 @@
     discovered_attack: { group: "tactics", theme: "tactics" },
     back_rank_mate: { group: "tactics", theme: "mating-net" },
     hanging_piece: { group: "tactics", theme: "tactics" },
+    remove_defender: { group: "tactics", theme: "tactics" },
+    queen_mate: { group: "endgames", theme: "endgame-technique" },
+    rook_mate: { group: "endgames", theme: "endgame-technique" },
     zugzwang: { group: "endgames", theme: "zugzwang" },
     opposition: { group: "endgames", theme: "endgame-technique" },
     passed_pawn: { group: "endgames", theme: "endgame-technique" },
@@ -501,7 +515,7 @@
     tabButtons: {},
     facts: { category: "all", query: "", shown: PAGE_SIZE },
     surprise: { id: null, seen: [] },
-    school: { open: null },
+    school: { open: null, shown: new Set() },
     room: { category: "all", controller: null, counter: null },
     timeline: { open: new Set(), observer: null, activeEra: null },
     searchTimer: null,
@@ -1028,6 +1042,88 @@
       parts[1] || "");
   }
 
+  // ----- solving a lesson: the example first, then its exercises -----
+
+  function lessonPositions(concept) {
+    return [concept].concat(concept.exercises || []).map((item, i) => ({
+      id: `school:${concept.id}:${i}`,
+      fen: item.fen,
+      source: "notebook", // a missed one goes to the notebook, like a missed review
+      lesson: concept.id,
+      meta: { sideToMove: sideOfFen(item.fen) },
+    }));
+  }
+
+  function canSolve() {
+    return Boolean(L().game && typeof L().game.startSession === "function");
+  }
+
+  // The move is told when the person asks for it or once they have started the exercises (or when there is nothing to play them with).
+  function isShown(concept) {
+    return state.school.shown.has(concept.id) || !canSolve();
+  }
+
+  async function startLesson(concept, button) {
+    if (button.getAttribute("aria-busy") === "true") return;
+    button.setAttribute("aria-busy", "true");
+    try {
+      await L().game.startSession({ kind: "review", title: t("museum.school.lesson", { name: pickLocalized(concept.title, lang()) }), mode: "solo", positions: lessonPositions(concept) });
+      state.school.shown.add(concept.id);
+      paintLesson(concept);
+    } catch (error) {
+      logError("[Ludus.museum] the lesson could not start", error);
+      if (L().ui && typeof L().ui.toast === "function") L().ui.toast(t("museum.school.startError"), { kind: "error" });
+    } finally {
+      button.removeAttribute("aria-busy");
+    }
+  }
+
+  // What changes in an open lesson when its move is told: the arrow, the move, the sentence that explains it and the buttons.
+  function paintLesson(concept) {
+    const refs = state.refs.lessons && state.refs.lessons.get(concept.id);
+    if (!refs) return;
+    const ui = L().ui;
+    const language = lang();
+    const shown = isShown(concept);
+    const side = sideOfFen(concept.fen);
+    const squares = shown ? uciSquares(concept.bestUci) : null;
+    const san = shown ? conceptMoveSan(concept) : null;
+    clear(refs.board);
+    if (ui && ui.miniBoard) {
+      refs.board.appendChild(ui.miniBoard(concept.fen, {
+        size: 280,
+        orientation: side,
+        coords: true,
+        label: t("museum.school.board", { title: pickLocalized(concept.title, language) }),
+        highlight: squares ? [{ square: squares.from, kind: "best" }] : [],
+        arrows: squares ? [{ from: squares.from, to: squares.to, color: "best" }] : [],
+      }));
+    }
+    if (san) refs.board.appendChild(h("p", { class: "museum-concept-move", tabindex: "-1" }, icon("target", { size: 14 }), moveLine("museum.school.best", san)));
+    const parts = L().Concepts.parts(concept.id, language);
+    refs.text.textContent = shown ? pickLocalized(concept.body, language) : parts.idea;
+    clear(refs.solve);
+    if (!shown) refs.solve.appendChild(h("p", { class: "museum-concept-find" }, t(`museum.school.find.${side}`)));
+    if (canSolve()) {
+      const button = h("button", { type: "button", class: "btn btn-primary museum-solve", onclick: () => startLesson(concept, button) },
+        icon("play", { size: 18 }), h("span", { class: "btn-label" }, t("museum.school.solve", { n: lessonPositions(concept).length })));
+      refs.solve.appendChild(button);
+    }
+    if (!shown) {
+      refs.solve.appendChild(h("button", {
+        type: "button",
+        class: "btn btn-ghost museum-reveal",
+        onclick: () => {
+          state.school.shown.add(concept.id);
+          paintLesson(concept);
+          // The button that had the focus is gone: the move it told takes it.
+          const move = refs.board.querySelector(".museum-concept-move");
+          if (move && typeof move.focus === "function") move.focus({ preventScroll: true });
+        },
+      }, icon("eye", { size: 18 }), h("span", { class: "btn-label" }, t("museum.school.reveal"))));
+    }
+  }
+
   // ----- practicing a lesson -----
 
   // The person's cards with the theme of the lesson (its first tag). Empty without a notebook.
@@ -1068,7 +1164,7 @@
     const mine = tag && helpers ? cardsOf(tag) : [];
     const picked = mine.length ? helpers.pickReviewCards(mine, { mode: "tag", tag, size: 10 }) : [];
     if (picked.length) {
-      const button = h("button", { type: "button", class: "btn btn-primary museum-practice", onclick: () => startPractice(picked, tag, button) },
+      const button = h("button", { type: "button", class: "btn btn-secondary museum-practice", onclick: () => startPractice(picked, tag, button) },
         icon("play", { size: 18 }), h("span", { class: "btn-label" }, tCount("museum.school.practice", picked.length)));
       return [h("p", { class: "museum-concept-note" }, tCount("museum.school.yours", mine.length, { name: tagName(tag) })), button];
     }
@@ -1113,20 +1209,11 @@
     const ui = L().ui;
     const language = lang();
     const title = pickLocalized(concept.title, language);
-    const squares = uciSquares(concept.bestUci);
     const side = sideOfFen(concept.fen);
     const canDraw = Boolean(ui && ui.miniBoard);
-    const board = canDraw
-      ? ui.miniBoard(concept.fen, {
-        size: 280,
-        orientation: side,
-        coords: true,
-        label: t("museum.school.board", { title }),
-        highlight: squares ? [{ square: squares.from, kind: "best" }] : [],
-        arrows: squares ? [{ from: squares.from, to: squares.to, color: "best" }] : [],
-      })
-      : null;
-    const san = conceptMoveSan(concept);
+    const board = h("div", { class: "museum-concept-board" });
+    const text = h("p", { class: "museum-concept-text" });
+    const solve = h("div", { class: "museum-concept-practice" });
     const related = (Array.isArray(concept.tags) ? concept.tags : []).slice(1);
     const id = `museum-concept-${concept.id}`;
     const open = state.school.open === concept.id;
@@ -1142,16 +1229,16 @@
     h("span", { class: "museum-concept-title" }, title),
     icon("chevron-down", { size: 20 }));
     const panel = h("div", { class: "museum-concept-panel", id: `${id}-panel`, hidden: !open },
-      h("div", { class: "museum-concept-board" },
-        board,
-        san ? h("p", { class: "museum-concept-move" }, icon("target", { size: 14 }), moveLine("museum.school.best", san)) : null),
+      board,
       h("div", { class: "museum-concept-body" },
-        h("p", { class: "museum-concept-text" }, pickLocalized(concept.body, language)),
+        text,
+        solve,
         related.length ? h("p", { class: "museum-concept-note" }, t("museum.school.related", { names: related.map(tagName).join(", ") })) : null,
         practice));
     const item = h("li", { class: "museum-concept", "data-concept": concept.id },
       h("h4", { class: "museum-concept-heading" }, button), panel);
-    state.refs.lessons.set(concept.id, { item, button, panel, practice });
+    state.refs.lessons.set(concept.id, { item, button, panel, practice, board, text, solve });
+    paintLesson(concept);
     return item;
   }
 

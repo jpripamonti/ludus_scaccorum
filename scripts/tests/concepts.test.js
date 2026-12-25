@@ -1,4 +1,4 @@
-// Unit tests for js/concepts.js: the 14 short lessons. Checks the data shape,
+// Unit tests for js/concepts.js: the 17 short lessons. Checks the data shape,
 // that every illustrative position is legal and every bestUci is a legal move
 // in it, that the texts exist in both languages, and that the Insights
 // detector recognises the idea in the concepts it is meant to explain. The
@@ -16,7 +16,8 @@ const { Chess, uciToMove } = require(path.join(jsDir, "chess.js"));
 const Insights = require(path.join(jsDir, "insights.js"));
 const Concepts = require(path.join(jsDir, "concepts.js"));
 
-const EXPECTED_IDS = ["fork", "pin", "skewer", "discovered_attack", "back_rank_mate", "hanging_piece", "zugzwang",
+const EXPECTED_IDS = ["fork", "pin", "skewer", "discovered_attack", "back_rank_mate", "hanging_piece",
+  "remove_defender", "queen_mate", "rook_mate", "zugzwang",
   "opposition", "passed_pawn", "open_file", "outpost", "development_center", "king_safety", "trade_when_ahead"];
 
 // ---------- API ----------
@@ -25,7 +26,7 @@ assert.strictEqual(globalThis.Ludus.Concepts, Concepts, "js/concepts.js register
 ["list", "get", "byTag", "text"].forEach((name) => assert.strictEqual(typeof Concepts[name], "function", `Concepts.${name}`));
 
 const all = Concepts.list();
-assert.deepStrictEqual(all.map((concept) => concept.id), EXPECTED_IDS, "14 lessons, in teaching order");
+assert.deepStrictEqual(all.map((concept) => concept.id), EXPECTED_IDS, "17 lessons, in teaching order");
 assert.notStrictEqual(Concepts.list(), Concepts.list(), "list() returns a new array each time");
 assert.ok(Object.isFrozen(all[0]) && Object.isFrozen(all[0].title) && Object.isFrozen(all[0].tags), "the lessons are immutable");
 assert.strictEqual(Concepts.get("fork").id, "fork");
@@ -65,6 +66,31 @@ assert.strictEqual(Concepts.text("fork", "fr").title, Concepts.get("fork").title
 assert.ok(/\b(movés|atacás|capturás|enrocá|peleá|Poné|Evitá|fijate|Antes de mover)\b/i.test(all.map((concept) => concept.body.es).join(" ")), "vos forms appear");
 assert.ok(!/\b(tú|tienes|puedes|mueves|ataca tu)\b/i.test(all.map((concept) => concept.body.es).join(" ")), "no tú forms");
 
+// The school shows the idea first; the half that tells the move comes apart from it.
+all.forEach((concept) => ["es", "en"].forEach((lang) => {
+  const { idea, example } = Concepts.parts(concept.id, lang);
+  assert.ok(idea.length > 60 && example.length > 40, `${concept.id} ${lang}: an idea and an example`);
+  assert.strictEqual(`${idea} ${example}`, concept.body[lang]);
+  assert.ok(!idea.includes(concept.bestUci.slice(2, 4)), `${concept.id} ${lang}: the idea does not name the square of the move`);
+}));
+assert.strictEqual(Concepts.parts("nope", "en"), null);
+
+// ---------- Exercises ----------
+
+all.forEach((concept) => {
+  assert.ok(concept.exercises.length >= 2, `${concept.id}: at least two positions besides the example`);
+  concept.exercises.forEach(({ fen, bestUci }, i) => {
+    const where = `${concept.id} exercise ${i + 1}`;
+    const game = new Chess(fen);
+    assert.ok(Chess.isValidFen(fen) && game.fen() === fen, `${where}: FEN`);
+    assert.ok(!game.inCheck(game.turn === "w" ? "b" : "w"), `${where}: legal position`);
+    assert.ok(game.generateMoves().length >= 2, `${where}: there is something to choose`);
+    assert.ok(uciToMove(bestUci, game), `${where}: ${bestUci} is legal`);
+  });
+});
+const everyFen = all.flatMap((concept) => [concept.fen].concat(concept.exercises.map((exercise) => exercise.fen)));
+assert.strictEqual(new Set(everyFen).size, everyFen.length, "no position twice");
+
 // ---------- Positions ----------
 
 const TAGS = new Set(Insights.TAGS);
@@ -101,6 +127,8 @@ assert.deepStrictEqual(Concepts.byTag("no_such_tag"), []);
   };
   assert.strictEqual(play("back_rank_mate").san, "Ra8#", "the back-rank example is mate in one");
   assert.ok(play("back_rank_mate").game.isCheckmate());
+  ["queen_mate", "rook_mate"].forEach((id) => assert.ok(play(id).game.isCheckmate(), `${id}: the example is mate`));
+  assert.strictEqual(play("remove_defender").san, "Bxf6");
   assert.strictEqual(play("fork").san, "Nc7+", "the knight jumps to c7 with check");
   assert.strictEqual(play("skewer").san, "Ra8+");
   assert.strictEqual(play("discovered_attack").san, "Nxf7+");

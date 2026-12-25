@@ -329,7 +329,7 @@ test("school: every lesson has a group and a theme with classic games; the examp
   const groups = h.groupConcepts(list);
   deepEq(groups.map((group) => group.id), ["tactics", "endgames", "strategy"]);
   assert.strictEqual(groups.reduce((sum, group) => sum + group.concepts.length, 0), list.length, "no lesson is lost");
-  deepEq(groups[1].concepts.map((c) => c.id).sort(), ["opposition", "passed_pawn", "zugzwang"]);
+  deepEq(groups[1].concepts.map((c) => c.id).sort(), ["opposition", "passed_pawn", "queen_mate", "rook_mate", "zugzwang"]);
   deepEq(h.groupConcepts([{ id: "new_lesson" }]).map((group) => group.id), ["strategy"], "a lesson nobody placed still shows");
   deepEq(h.groupConcepts(null), []);
   deepEq(h.uciSquares("b5c7"), { from: "b5", to: "c7" });
@@ -573,14 +573,14 @@ test("curiosities: 24 first, categories with counts, search, show more, empty st
   assert.strictEqual(Ludus.storage.keys("ludus.museum").length + Ludus.storage.keys("ludus.facts").length, 0, "nothing is saved");
 });
 
-test("chess school: an index of 14 lessons, one open at a time, each with a board, the best-move arrow and its example move", async () => {
+test("chess school: an index of 17 lessons, one open at a time; with no game to play them in, each shows its move", async () => {
   const { Ludus, el } = createEnv();
   Ludus.Screens.museum.mount(el);
   Ludus.router.show("museum", { tab: "school" });
   const root = panel(el, "school");
   const cards = () => findAll(root, byClass("museum-concept"));
-  assert.strictEqual(cards().length, 14);
-  assert.strictEqual(text(q(root, ".museum-count")), "6 lecciones", "the count of the first group");
+  assert.strictEqual(cards().length, 17);
+  assert.strictEqual(text(q(root, ".museum-count")), "7 lecciones", "the count of the first group");
   cards().forEach((card) => {
     const thumb = q(card, ".museum-concept-thumb");
     assert.strictEqual(thumb.getAttribute("aria-hidden"), "true", "the small board is decoration");
@@ -611,6 +611,38 @@ test("chess school: an index of 14 lessons, one open at a time, each with a boar
   const pin = findAll(panel(el, "school"), byClass("museum-concept"))[1];
   toggle(pin).click();
   assert.ok(hidden(q(pin, ".museum-concept-panel")), "a second press closes it");
+});
+
+test("chess school: the move of a lesson is not told until the person asks for it or plays its exercises (learning-8)", async () => {
+  const { Ludus, el } = createEnv();
+  const sessions = [];
+  Ludus.game = { startSession: async (session) => { sessions.push(session); } };
+  Ludus.Screens.museum.mount(el);
+  Ludus.router.show("museum", { tab: "school" });
+  const card = (id) => findAll(panel(el, "school"), byClass("museum-concept")).find((node) => node.getAttribute("data-concept") === id);
+  const tells = (id) => [findAll(card(id), byClass("mb-arrow")).length, findAll(card(id), byClass("museum-concept-move")).length, text(card(id)).includes("Acá ")];
+  Ludus.Concepts.list().forEach((concept) => deepEq(tells(concept.id), [0, 0, false], `${concept.id} gives nothing away`));
+  assert.ok(text(card("fork")).includes("Juegan las blancas: ¿qué jugada muestra la idea?"));
+  // Asking for it.
+  q(card("pin"), ".museum-concept-toggle").click();
+  q(card("pin"), ".museum-reveal").click();
+  deepEq(tells("pin"), [1, 1, true]);
+  assert.strictEqual(findAll(card("pin"), byClass("museum-reveal")).length, 0);
+  deepEq(tells("fork"), [0, 0, false], "only that lesson");
+  // Playing: the example first, then its exercises; the lesson tells the move from then on.
+  q(card("fork"), ".museum-concept-toggle").click();
+  const solve = q(card("fork"), ".museum-solve");
+  assert.strictEqual(text(solve), "Resolver 3 ejercicios");
+  solve.click();
+  await new Promise((resolve) => setImmediate(resolve));
+  const fork = Ludus.Concepts.get("fork");
+  assert.strictEqual(sessions.length, 1);
+  assert.strictEqual(sessions[0].title, "Lección: Doble ataque (horquilla)");
+  deepEq(sessions[0].positions.map((position) => position.fen), [fork.fen].concat(fork.exercises.map((exercise) => exercise.fen)));
+  assert.ok(sessions[0].positions.every((position) => position.lesson === "fork" && !position.bestMoveUci));
+  deepEq(tells("fork"), [1, 1, true]);
+  Ludus.i18n.setLanguage("en", { persist: false });
+  assert.ok(text(card("fork")).includes("Example move:") && text(card("skewer")).includes("White to move: which move shows the idea?"), "kept in the other language");
 });
 
 test("chess school: a lesson ends with the person's own positions of its theme, or with the classic games of that theme", async () => {
@@ -755,7 +787,7 @@ test("degrading: without Facts, Concepts, Insights, Reader or the kit the tabs s
     tabButton(noFacts.el, "room").click();
     assert.ok(text(panel(noFacts.el, "room")).includes("no está disponible"));
     tabButton(noFacts.el, "school").click();
-    assert.strictEqual(findAll(panel(noFacts.el, "school"), byClass("museum-concept")).length, 14, "the school does not need the facts");
+    assert.strictEqual(findAll(panel(noFacts.el, "school"), byClass("museum-concept")).length, 17, "the school does not need the facts");
 
     const noSchool = createEnv({ skip: ["js/concepts.js", "js/insights.js"] });
     noSchool.Ludus.Screens.museum.mount(noSchool.el);
@@ -773,7 +805,7 @@ test("degrading: without Facts, Concepts, Insights, Reader or the kit the tabs s
     // Without the kit there is no ui at all: icons, mini boards and empty states are simply absent.
     noKit.Ludus.Screens.museum.mount(noKit.el);
     noKit.Ludus.router.show("museum", { tab: "school" });
-    assert.strictEqual(findAll(panel(noKit.el, "school"), byClass("museum-concept")).length, 14);
+    assert.strictEqual(findAll(panel(noKit.el, "school"), byClass("museum-concept")).length, 17);
     assert.strictEqual(findAll(panel(noKit.el, "school"), byClass("mini-board")).length, 0);
     tabButton(noKit.el, "curiosities").click();
     assert.strictEqual(findAll(panel(noKit.el, "curiosities"), byClass("museum-fact-item")).length, 24);
