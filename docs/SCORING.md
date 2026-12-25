@@ -229,14 +229,25 @@ See Table 4 for concrete numbers.
 ## 8. Hints
 
 `hintsUsed` 0, 1, 2, 3 multiplies the raw points by `(1 - cost)` with
-`DEFAULTS.hintCost`: level 1 (piece highlight) 15 %, level 2 (destination) 35 %,
+`DEFAULTS.hintCost`: level 1 (piece highlight) 15 %, level 2 (the idea of the
+move in words: capture, check, what it attacks, where it heads; never its square) 35 %,
 reveal 100 % (0 points). Costs are not cumulative: the level reached is the cost.
 Values above 3 count as a reveal, negative or non-numeric as 0. `hintPenalty` is
 the number of points deducted (`rawPoints - points`), `hintCost` the fraction.
 Hints never change `accuracy` or `qualityCode`: they describe the move, not the
 help. (Consequence for the notebook: revealing the answer and playing it gives
 accuracy 100, so the caller should also look at `hintsUsed` when deciding
-whether a position was really solved.)
+whether a position was really solved: `Profile` makes a card from any round with
+two or more hints, and no review with a hint is a pass. The result says "With the
+hints, you got to the best move", never "You found it".)
+
+### XP
+
+A round pays `round(points * 10)` XP to the profile, only when the position is new
+or its review was due. A repeat (its notebook card is not due yet, or it has no card
+and was already answered the same day) keeps its points but pays 0 XP, and a session
+with repeats pays no perfect-session bonus. The round is stored with `repeat: true`;
+rounds stored before that mark existed keep the XP they earned.
 
 ## 9. A move that is not in the lines (`needsEvaluation`)
 

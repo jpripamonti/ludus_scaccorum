@@ -919,7 +919,12 @@ test("hints: three levels, their cost, and the last one reveals the move for zer
   assert.ok(/move the white pawn on e2/.test(dom.document.getElementById("hint-announce").textContent), dom.document.getElementById("hint-announce").textContent);
   assert.ok(hintText().includes("35%"), `next: level 2 (${hintText()})`);
   const level2 = Ludus.game.hint();
-  assert.deepStrictEqual(plain(level2), { level: 2, from: "e2", to: "e4" });
+  assert.deepStrictEqual(plain(level2), { level: 2, from: "e2", clue: "forward" }, "the idea, never the destination");
+  await delay(60);
+  const said = dom.document.getElementById("hint-announce").textContent;
+  assert.ok(/goes forward\. It costs 35%/.test(said) && !said.includes("e4"), said);
+  assert.strictEqual(state(t, "boardModel().hint.to"), null, "the board does not mark the destination either");
+  assert.strictEqual(state(t, "boardArrowList().length"), 0);
   assert.ok(hintText().includes("0 pts"), `next: the reveal (${hintText()})`);
 
   click(t, "e2", "e4");
@@ -945,7 +950,7 @@ test("hints: three levels, their cost, and the last one reveals the move for zer
   // The third level shows the move and closes the round: 0 points, "skip".
   await t.env.context.nextPosition();
   assert.deepStrictEqual(plain(Ludus.game.hint()), { level: 1, from: "g1" });
-  assert.deepStrictEqual(plain(Ludus.game.hint()), { level: 2, from: "g1", to: "f3" });
+  assert.deepStrictEqual(plain(Ludus.game.hint()), { level: 2, from: "g1", clue: "forward" });
   const revealed = Ludus.game.hint();
   assert.deepStrictEqual(plain(revealed), { level: 3, from: "g1", to: "f3", uci: "g1f3" });
   assert.strictEqual(state(t, "Boolean(STATE.revealed.best)"), true, "the arrow of the move is on the board");
@@ -958,6 +963,53 @@ test("hints: three levels, their cost, and the last one reveals the move for zer
   assert.strictEqual(state(t, "STATE.resultView.context.assessment.reason"), "skip");
   assert.strictEqual(state(t, 'document.getElementById("result-overlay-points").textContent'), "Move revealed: 0 pts");
   assert.strictEqual(state(t, "STATE.resultView.context.answers[0].hit"), false, "a revealed answer is never a hit");
+  await Ludus.game.abort();
+  assertClean(t);
+});
+
+test("the second hint names the kind of move, what it attacks and the forced mate, in both languages", async () => {
+  const t = makeEnv();
+  const { env } = t;
+  // One position and one move -> what the hint says.
+  const clue = (fen, uci, lines) => {
+    env.context.__p = { fen, reference: lines ? { origin: "precomputed", lines } : undefined };
+    return state(t, `(() => { const base = new Chess(__p.fen); const m = uciToMove("${uci}", base); return hintClue(__p, base, { uci: "${uci}", from: m.from, to: m.to, promotion: m.promotion }); })()`);
+  };
+  assert.deepStrictEqual(clue("7k/5Q2/6K1/8/8/8/8/8 w - - 0 1", "f7g7"), { key: "mate" });
+  assert.strictEqual(clue("4k3/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8q").key, "promotion");
+  assert.strictEqual(clue("4k3/8/8/8/8/8/8/4K2R w K - 0 1", "e1g1").key, "castle");
+  assert.strictEqual(clue("4k3/8/8/3p4/8/2N5/8/4K3 w - - 0 1", "c3d5").key, "capture");
+  assert.strictEqual(clue("4k3/8/8/8/8/8/8/R3K3 w - - 0 1", "a1a8").key, "check");
+  const attack = clue("4k3/8/q7/8/8/2N5/8/4K3 w - - 0 1", "c3b5");
+  assert.strictEqual(attack.key, "forward", "a knight on b5 does not attack a6");
+  assert.deepStrictEqual(clue("4k3/8/3q4/8/8/2N5/8/4K3 w - - 0 1", "c3b5"), { key: "attack", target: "q" });
+  assert.strictEqual(clue("4k3/8/2n5/8/3Q4/8/8/4K3 b - - 0 1", "e8e7").key, "forward", "forward is toward the other side, for Black too");
+  assert.strictEqual(clue("4k3/8/8/8/8/8/4K3/8 w - - 0 1", "e2f2").key, "side");
+  const mate = env.context.Ludus.Scoring.encodeScore({ type: "mate", value: 3 });
+  assert.strictEqual(clue("4k3/8/8/8/8/8/4K3/8 w - - 0 1", "e2e1", [{ uci: "e2e1", score: mate, pv: ["e2e1"] }]).extra, "withMate");
+  assertClean(t);
+});
+
+test("a review of a classic brings back the master's move, its note and its kind", async () => {
+  const t = makeEnv();
+  const { Ludus, env } = t;
+  const asked = [];
+  Ludus.Classics.isLoaded = () => false;
+  Ludus.Classics.load = async () => { asked.push("load"); };
+  Ludus.Classics.byFen = (fen) => (fen === t.fens[0] ? { gameMoveUci: "e2e4", gameMoveSan: "e4", gameEvalText: "+0.30", classic: { gameId: "g", ply: 0, kind: "sacrifice", note: { es: "Nota", en: "The note" } } } : null);
+  const review = (origin) => ({ fen: t.fens[0], source: "notebook", origin, cardId: "c_1", bestMoveUci: "e2e4", meta: { players: "Paul Morphy vs Duke", year: 1858, moveNumber: 1 } });
+  await Ludus.game.startSession({ kind: "review", title: "Review", positions: [review("classic")] });
+  await delay(5);
+  await playAndWait(t, "e2", "e4");
+  const context = state(t, "STATE.resultView.context");
+  assert.deepStrictEqual(context.masterNote, { es: "Nota", en: "The note" });
+  assert.strictEqual(context.master.uci, "e2e4");
+  assert.strictEqual(context.classicKind, "sacrifice");
+  assert.strictEqual(context.source, "notebook", "it is still a review");
+  await Ludus.game.abort();
+  // The person's own games ask for nothing.
+  await Ludus.game.startSession({ kind: "review", title: "Review", positions: [review("own")] });
+  assert.deepStrictEqual(asked, ["load"]);
   await Ludus.game.abort();
   assertClean(t);
 });
@@ -1876,7 +1928,7 @@ test("CNT-023/024/025/030: the hint names its piece with its article; plurals; n
   const { env } = t;
   env.run('setLanguage("es")');
   assert.strictEqual(env.run('t("core.hint.said.1", { pieceDef: pieceDefiniteName("R"), square: "h1", pct: 15 }, "es")'), "Pista: mové la torre blanca de h1. Cuesta el 15% de los puntos.");
-  assert.strictEqual(env.run('t("core.hint.said.2", { pieceDef: pieceDefiniteName("q"), from: "d8", to: "h4", pct: 35 }, "es")'), "Pista: mové la dama negra de d8 a h4. Cuesta el 35% de los puntos.");
+  assert.strictEqual(env.run('t("core.hint.said.2", { clue: hintClueText({ key: "attack", target: "b", extra: "withSacrifice" }), pct: 35 }, "es")'), "Pista: la jugada no captura ni da jaque, pero ataca un alfil rival, y entrega material a cambio de algo mejor. Cuesta el 35% de los puntos.");
   env.run('setLanguage("en")');
   assert.strictEqual(env.run('t("core.hint.said.1", { pieceDef: pieceDefiniteName("N"), square: "g1", pct: 15 }, "en")'), "Hint: move the white knight on g1. It costs 15% of the points.");
   assert.strictEqual(env.run('t("game.handoff.genericSubtitle", {}, "es")'), "Tocá para revelar", "vos, not tú");

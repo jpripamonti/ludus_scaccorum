@@ -476,6 +476,10 @@ test("rewardModel: XP, level, the notebook line and the achievements; null when 
   assert.strictEqual(card({ updated: true, passed: true, due: now + 2 * day }).tone, "success");
   assert.strictEqual(card({ updated: true, passed: false, due: now + 1000 }).tone, "warn");
   assert.strictEqual(card({ newlyCleared: true }).tone, "success");
+  const practice = Coach.rewardModel({ xpGained: 0, repeat: true, card: { practice: true, passed: true, due: now + 3 * day } }, now, "en");
+  assert.ok(/does not change/.test(practice.card.text) && /in 3 days/.test(practice.card.text), practice.card.text);
+  assert.ok(/no XP/.test(practice.note), "a repeat says why it earned nothing");
+  assert.strictEqual(xp.note, "");
   assert.strictEqual(card({}), null, "a card the round did not touch says nothing");
   assert.notStrictEqual(card({ created: true, due: now + day }).text, Coach.rewardModel({ xpGained: 5, card: { created: true, due: now + day } }, now, "es").card.text, "the text follows the language");
   const unlocked = Coach.rewardModel({ xpGained: 0, levelUp: true, unlocked: [{ id: "a", name: "First steps" }, { id: "b" }, null] }, now, "en");
@@ -629,6 +633,8 @@ test("renderThinking: the position card, the goal, the hint costs, and text neve
   Coach.renderThinking(el, model, {});
   assert.strictEqual(all(el, "co-ctx").length, 1);
   assert.ok(!text(el).includes("35%"), "no hint costs when hints are off");
+  Coach.renderThinking(el, model, { hint: "Hint: the move is a capture." });
+  assert.strictEqual(text(first(el, "co-goal")), "Hint: the move is a capture.", "the clue is on screen, not only announced");
   // A duel says whose turn it is; a backup engine says so.
   Coach.renderThinking(el, Coach.positionModel({ position: { fen: START_FEN, meta: {} }, session: { kind: "classic" }, lang: "en" }), {
     duel: { name: "Beto", initials: "BE" }, backupEngine: true,
@@ -1074,6 +1080,20 @@ test("verdict: 'great' does not claim it was the only move (CNT-004) and 'dubiou
   // An unknown score does not assume an edge either.
   assert.strictEqual(Coach.verdictKey({ best: { uci: "e2e4", san: "e4" } }, dubious(0).answer).key, "coach.verdict.dubiousNoEdge");
   ["en", "es"].forEach((lang) => assert.ok(!/advantage|ventaja/i.test(Coach.verdictText(dubious(0).context, dubious(0).answer, lang))));
+});
+
+test("nobody 'found' a move with hints: the verdict says they helped", () => {
+  const env = createEnv({ language: "en" });
+  const { Coach } = env;
+  const say = (hintsUsed, extra, lang = "en") => {
+    const context = makeContext(env, [makeAnswer(env, { uci: "e2e4", san: "e4", hintsUsed })], extra);
+    return Coach.verdictText(context, context.answers[0], lang);
+  };
+  const master = { master: { uci: "e2e4", san: "e4" }, masterName: "Capablanca" };
+  const nobody = { master: null, masterName: "" };
+  assert.ok(!/found/i.test(say(2, nobody)) && /hints/i.test(say(2, nobody)), say(2, nobody));
+  assert.ok(!/found/i.test(say(1, master)) && /Capablanca/.test(say(1, master)), say(1, master));
+  assert.ok(!/encontraste/i.test(say(2, master, "es")) && /pistas/i.test(say(2, master, "es")));
 });
 
 test("a missed mate that still wins is said so: the sentence, the title and the bars agree (CNT-007)", () => {

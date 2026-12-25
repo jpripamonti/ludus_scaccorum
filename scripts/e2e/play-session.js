@@ -319,7 +319,7 @@ async function classicScenario(browser) {
       await page.locator("#hint-btn").click();
       await page.waitForTimeout(500); // taps closer than this are read as a double tap and ignored
     }
-    assert.strictEqual(await page.locator("#board .square.hint-to").count(), 1, "level 2 also marks the destination");
+    assert.strictEqual(await page.locator("#board .square.hint-to").count(), 0, "level 2 does not mark the destination");
     assert.match(await page.locator("#hint-btn-label").textContent(), /0 pts/, "the button warns that the last level gives the move away");
     await page.locator("#hint-btn").click();
     assert.strictEqual(await evalState(page, "STATE.hintsUsed"), 2, "the first tap on the last level only asks");

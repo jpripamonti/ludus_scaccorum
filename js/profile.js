@@ -426,7 +426,7 @@
     { id: "mate_found", category: "moves", glyph: "♚", target: 1, measure: (c) => c.matesFound,
       text: [["Ojo de mate", "Mate in sight"], ["Encontrá la mejor jugada, sin pistas, en una posición con mate forzado.", "Find the best move, without hints, in a position with a forced mate."]] },
     { id: "quick_draw", category: "moves", glyph: "↯", target: 1, measure: (c) => c.quickDraws,
-      text: [["Reflejos rápidos", "Quick draw"], ["Jugá una jugada casi perfecta en 5 segundos o menos, sin pistas.", "Play a near-perfect move in 5 seconds or less, without hints."]] },
+      text: [["Memoria fresca", "Fresh memory"], ["Repasá una posición que fallaste otro día y encontrá una jugada casi perfecta en 5 segundos o menos, sin pistas.", "Review a position you missed on an earlier day and find a near-perfect move in 5 seconds or less, without hints."]] },
     { id: "sharp_eye", category: "moves", glyph: "◉", target: 20, measure: (c) => c.cleanSharp,
       text: [["Ojo agudo", "Sharp eye"], ["Resolvé 20 posiciones con 90% o más de precisión y sin pistas.", "Solve 20 positions with 90% accuracy or more and no hints."]] },
     { id: "streak_3", category: "habit", glyph: "③", target: 3, measure: (c) => c.streakBest,
@@ -657,6 +657,7 @@
     out.winLossPct = roundTo(numIn(raw.winLossPct, 0, 100, 0), 2);
     out.cpLoss = intIn(raw.cpLoss, 0, 2500, 0);
     out.isBest = typeof raw.isBest === "boolean" ? raw.isBest : null;
+    if (raw.repeat === true) out.repeat = true; // set by recordRound only: see isRepeat
     out.rank = finite(raw.rank) && raw.rank >= 1 && raw.rank <= 64 ? Math.round(raw.rank) : null;
     out.onlyMove = raw.onlyMove === true;
     out.timeSpentMs = intIn(raw.timeSpentMs, 0, 3600000, 0);
@@ -1059,7 +1060,8 @@
 
   // ---------- Canonical form: order, caps, ledger ----------
 
-  const roundXp = (round) => Math.round(round.points * 10);
+  // A repeat pays nothing. Rounds stored before the `repeat` mark existed do not carry it, so they keep the XP they earned.
+  const roundXp = (round) => (round.repeat ? 0 : Math.round(round.points * 10));
 
   // Which cards go first when there are more than the cap: cleared ones, then the
   // highest box, then the least recently touched. Deterministic (id last).
@@ -1591,6 +1593,7 @@
     };
     const roundsScan = () => lazy("scan", () => {
       const scan = { perfectMoves: 0, onlyMovesFound: 0, sacrifices: 0, matesFound: 0, quickDraws: 0, cleanSharp: 0, hotStreak: 0, sources: new Set() };
+      const seen = new Set();
       let run = 0;
       data.rounds.forEach((round) => {
         // Accuracy ignores hints by design (the points pay for them), but a
@@ -1601,7 +1604,11 @@
         if (unaided && round.onlyMove && round.isBest) scan.onlyMovesFound += 1;
         if (unaided && (round.qualityCode === "brilliant" || (round.isBest && round.tags.includes("sacrifice_best")))) scan.sacrifices += 1;
         if (unaided && round.isBest && round.lines.length && round.lines[0].score >= MATE_SCORE) scan.matesFound += 1;
-        if (round.accuracy >= 95 && round.hintsUsed === 0 && round.timeSpentMs > 0 && round.timeSpentMs <= 5000) scan.quickDraws += 1;
+        // Speed is only worth a prize when it is memory: a due review of a position not seen yet that day.
+        const seenKey = `${dateKeyOf(round.ts)} ${fenKey(round.fen)}`;
+        const seenThatDay = seen.has(seenKey);
+        seen.add(seenKey);
+        if (round.source === "notebook" && !round.repeat && !seenThatDay && round.accuracy >= 95 && round.hintsUsed === 0 && round.timeSpentMs > 0 && round.timeSpentMs <= 5000) scan.quickDraws += 1;
         if (round.accuracy >= 90 && round.hintsUsed === 0) scan.cleanSharp += 1;
         run = unaided && round.accuracy >= HOT_STREAK_ACCURACY ? run + 1 : 0;
         if (run > scan.hotStreak) scan.hotStreak = run;
@@ -1668,11 +1675,13 @@
 
   // ---------- Spaced repetition ----------
 
+  // From the second hint on (the idea of the move) the position was not solved alone, however good the move: it comes back.
   const isMistake = (round) => round.accuracy < PASS_ACCURACY
+    || round.hintsUsed >= 2
     || (round.isBest === false && MISTAKE_QUALITIES.includes(round.qualityCode));
 
   // A review that used ANY hint is not a pass: level 1 marks the piece, level 2
-  // the square and level 3 plays the move, so the card was not recalled unaided.
+  // tells the idea and level 3 plays the move, so the card was not recalled unaided.
   // It is treated like a failed review (box 1, due tomorrow), which is what a
   // card that needed help deserves (COR-002).
   const passesReview = (accuracy, hintsUsed) => accuracy >= PASS_ACCURACY && !(hintsUsed > 0);
@@ -1741,6 +1750,21 @@
     if (round.phase && !card.phase) card.phase = round.phase;
   }
 
+  // A right answer before the card is due only shows that it is still fresh: it is
+  // practice, and neither the box nor the date moves. A failed one always counts.
+  const isEarlyPass = (card, passed, t) => passed && card.due > t;
+
+  // A round that earns no XP: its position has a card that is not due yet, or
+  // no card and was already answered the same day. Asked before the round is stored.
+  function isRepeat(data, round) {
+    const id = cardIdFor(round.fen);
+    const card = data.notebook.find((item) => item.id === id);
+    if (card) return card.due > round.ts && !card.history.some((entry) => entry.roundId === round.id);
+    const day = dateKeyOf(round.ts);
+    const key = fenKey(round.fen);
+    return data.rounds.some((item) => dateKeyOf(item.ts) === day && fenKey(item.fen) === key);
+  }
+
   // The rules of ARCHITECTURE.md section 11 for one recorded round.
   function applyRoundToNotebook(data, round, now) {
     const id = cardIdFor(round.fen);
@@ -1756,7 +1780,11 @@
       return { id, created: true, updated: false, passed: null, box: 0, due: created.due, newlyCleared: false };
     }
     if (round.source === "notebook") {
-      const result = gradeCard(card, round.accuracy, passesReview(round.accuracy, round.hintsUsed), round.ts, now, round.id);
+      const passed = passesReview(round.accuracy, round.hintsUsed);
+      if (isEarlyPass(card, passed, round.ts)) {
+        return { id, created: false, updated: false, practice: true, passed: true, box: card.box, due: card.due, newlyCleared: false };
+      }
+      const result = gradeCard(card, round.accuracy, passed, round.ts, now, round.id);
       refreshCardFromRound(card, round);
       return { id, created: false, updated: true, passed: result.passed, box: card.box, due: card.due, newlyCleared: result.newlyCleared };
     }
@@ -2320,6 +2348,8 @@
           return;
         }
         xpBefore = data.xp;
+        delete round.repeat; // decided here, never by the caller
+        if (isRepeat(data, round)) round.repeat = true;
         data.rounds.push(round);
         gained = roundXp(round);
         data.xpLog[`r:${round.id}`] = [gained, round.ts];
@@ -2337,14 +2367,14 @@
           }
         }
         card = applyRoundToNotebook(data, round, ctx.now);
-        state.notebook = Boolean(card);
+        state.notebook = Boolean(card && !card.practice);
       });
       if (!tx) {
         if (lastError === "storage") health.unsavedRounds += 1;
         return false;
       }
       if (tx.duplicate) return { ok: true, duplicate: true, profileId: id, round: returned, xpGained: 0, card: null, unlocked: [], level: levelInfo(dataCache.get(id).xp), levelUp: false };
-      const result = fromMutation(tx, id, { round: returned, xpGained: gained + bonusXp, bonusXp, card });
+      const result = fromMutation(tx, id, { round: returned, xpGained: gained + bonusXp, bonusXp, repeat: round.repeat === true, card });
       result.levelUp = result.level.level > levelInfo(xpBefore).level;
       return result;
     }
@@ -2401,7 +2431,8 @@
           }
           xpBefore = data.xp;
           data.sessions.push(session);
-          if (isPerfectSession(session)) {
+          // No bonus for a session that repeats positions, or replaying it would pay every time.
+          if (isPerfectSession(session) && !data.rounds.some((round) => round.repeat && round.sessionId === session.id)) {
             bonusXp = PERFECT_SESSION_XP;
             data.xpLog[`b:session:${session.id}`] = [bonusXp, ctx.now];
           }
@@ -2595,7 +2626,13 @@
           state.persist = false;
           return;
         }
-        const outcome = gradeCard(card, acc, passesReview(acc, intIn(o.hintsUsed, 0, 3, 0)), t, nowMs(), roundId);
+        const passed = passesReview(acc, intIn(o.hintsUsed, 0, 3, 0));
+        if (isEarlyPass(card, passed, t)) {
+          result = { ok: true, practice: true, card: clone(card), passed: true, box: card.box, due: card.due, newlyCleared: false };
+          state.persist = false;
+          return;
+        }
+        const outcome = gradeCard(card, acc, passed, t, nowMs(), roundId);
         result = { ok: true, card: clone(card), passed: outcome.passed, box: card.box, due: card.due, newlyCleared: outcome.newlyCleared };
         state.notebook = true;
       });

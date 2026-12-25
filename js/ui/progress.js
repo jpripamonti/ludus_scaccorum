@@ -94,7 +94,7 @@
       "progress.xp.next": "Faltan {n} XP para {title}",
       "progress.xp.max": "Llegaste al nivel más alto.",
       "progress.xp.total": "{n} XP en total",
-      "progress.xp.rule": "Cada posición suma hasta 100 XP (puntos de experiencia), según su precisión.",
+      "progress.xp.rule": "Cada posición nueva, o repaso que ya tocaba, suma hasta 100 XP (puntos de experiencia), según los puntos que saques.",
 
       "progress.streak.title": "Racha",
       "progress.streak.days": "días seguidos",
@@ -261,7 +261,7 @@
       "progress.xp.next": "{n} XP to {title}",
       "progress.xp.max": "You reached the highest level.",
       "progress.xp.total": "{n} XP in total",
-      "progress.xp.rule": "Every position is worth up to 100 XP (experience points), depending on its accuracy.",
+      "progress.xp.rule": "Every new position, or review that was due, is worth up to 100 XP (experience points), depending on the points you score.",
 
       "progress.streak.title": "Streak",
       "progress.streak.days": "days in a row",

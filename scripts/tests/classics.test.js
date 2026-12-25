@@ -74,6 +74,16 @@ function seededRandom(seed) {
 
 // ------------------------------------------------------------------ data
 
+test("byFen finds the stored position of a FEN, with its note, and nothing else", () => {
+  data.games.forEach((game) => game.positions.forEach((pos) => {
+    const found = Classics.byFen(pos.fen);
+    assert.ok(found && found.fen === pos.fen && found.gameMoveUci === pos.uci, `${game.id} ${pos.ply}`);
+    assert.deepStrictEqual(found.classic.note, pos.note ? { es: pos.note.es, en: pos.note.en } : undefined);
+  }));
+  assert.strictEqual(Classics.byFen("8/8/8/8/8/8/8/8 w - - 0 1"), null);
+  assert.strictEqual(Classics.byFen(undefined), null);
+});
+
 test("data: header, size budget and provenance", () => {
   assert.strictEqual(data.v, 1);
   assert.strictEqual(data.builder, builder.BUILDER_VERSION, "data was built by another builder version: rebuild");

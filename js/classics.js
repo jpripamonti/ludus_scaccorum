@@ -407,6 +407,17 @@
     return p ? p.byId.get(String(id)) || null : null;
   }
 
+  // The stored position with this FEN, as a Position object, or null (a notebook card only keeps the FEN).
+  function byFen(fen) {
+    const p = prepare();
+    if (!p) return null;
+    for (const game of p.source.games) {
+      const pos = p.byId.get(game.id) === game ? game.positions.find((item) => item.fen === fen && item.lines.length) : null;
+      if (pos) return toPosition(game, pos);
+    }
+    return null;
+  }
+
   function formatEval(score, lang) {
     const scoring = root.Ludus && root.Ludus.Scoring;
     if (scoring && typeof scoring.formatEval === "function") {
@@ -691,6 +702,7 @@
     list,
     get,
     positions,
+    byFen,
     random,
     daily,
     story,

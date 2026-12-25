@@ -110,7 +110,7 @@
       "notebook.review.size.n": "{n} posiciones",
       "notebook.review.hint": "Si la resolvés bien, tarda más en volver. Si no, vuelve mañana.",
       "notebook.practice.start": "Practicar igual",
-      "notebook.practice.hint": "Practicar antes de tiempo también cuenta: si la resolvés bien, tarda más en volver.",
+      "notebook.practice.hint": "Practicar antes de tiempo no mueve la fecha de repaso ni suma XP. Si fallás, la posición vuelve mañana.",
       "notebook.stat.cleared": "{n} de {total} superadas",
       "notebook.stat.cleared.def": "Una posición está superada cuando ya vuelve cada {days} días o más.",
       "notebook.how": "Cómo funciona el repaso",
@@ -190,6 +190,7 @@
       "notebook.side.b": "Juegan las negras",
       "notebook.card.yours": "Tu jugada",
       "notebook.card.yours.unknown": "Un error tuyo",
+      "notebook.card.yours.helped": "La resolviste con pistas",
       "notebook.card.best": "La mejor",
       "notebook.card.reveal": "Ver respuesta",
       "notebook.card.reveal.aria": "Ver respuesta: {title}",
@@ -273,7 +274,7 @@
       "notebook.review.size.n": "{n} positions",
       "notebook.review.hint": "Get it right and it comes back later. Miss it and it returns tomorrow.",
       "notebook.practice.start": "Practice anyway",
-      "notebook.practice.hint": "Practicing early counts too: get it right and it comes back later.",
+      "notebook.practice.hint": "Practicing early does not move the review date or earn XP. Miss it and it returns tomorrow.",
       "notebook.stat.cleared": "{n} of {total} cleared",
       "notebook.stat.cleared.def": "A position is cleared once it comes back every {days} days or more.",
       "notebook.how": "How reviews work",
@@ -353,6 +354,7 @@
       "notebook.side.b": "Black to move",
       "notebook.card.yours": "Your move",
       "notebook.card.yours.unknown": "A mistake of yours",
+      "notebook.card.yours.helped": "You solved it with hints",
       "notebook.card.best": "The best",
       "notebook.card.reveal": "Show answer",
       "notebook.card.reveal.aria": "Show answer: {title}",
@@ -590,6 +592,10 @@
     const entry = mistakeEntryOf(card);
     if (!entry) return null;
     const round = entry.roundId && roundsById && typeof roundsById.get === "function" ? roundsById.get(entry.roundId) : null;
+    // Solved with the hint that tells the idea: the move is the answer, so it is not shown as "your move" (nor drawn as a mistake).
+    if (round && round.hintsUsed >= 2 && round.userUci && (round.isBest || round.userUci === card.bestUci)) {
+      return { san: null, uci: null, accuracy: null, points: null, quality: null, exact: true, helped: true };
+    }
     if (round) {
       return {
         san: round.userSan || null,
@@ -781,6 +787,8 @@
       fen: card.fen,
       source: "notebook",
       cardId: card.id,
+      // Where the position first came from: the game core brings back a classic's note with it.
+      origin: card.source,
       meta,
       tags: Array.isArray(card.tags) ? card.tags.slice() : [],
     };
@@ -1327,7 +1335,7 @@
     if (mine) {
       const ui = L().ui;
       rows.push(h("div", { class: "notebook-move is-yours" },
-        h("dt", { class: "notebook-move-label" }, mine.san ? t("notebook.card.yours") : t("notebook.card.yours.unknown")),
+        h("dt", { class: "notebook-move-label" }, mine.san ? t("notebook.card.yours") : t(mine.helped ? "notebook.card.yours.helped" : "notebook.card.yours.unknown")),
         h("dd", { class: "notebook-move-value" },
           mine.san ? sanNode(mine.san, "notebook-san") : null,
           mine.quality && ui && typeof ui.qualityBadge === "function" ? ui.qualityBadge(mine.quality) : null,

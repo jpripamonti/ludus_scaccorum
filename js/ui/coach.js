@@ -187,6 +187,8 @@
       "coach.verdict.greatEquivalent": "Elegiste una tan buena como la mejor, y las demás eran claramente peores.",
       "coach.verdict.perfect": "Encontraste la mejor jugada.",
       "coach.verdict.equivalent": "Tan buena como la mejor: el motor lista {best} primero, pero la diferencia en chances de ganar es mínima.",
+      "coach.verdict.helped": "Con las pistas llegaste a la mejor jugada.",
+      "coach.verdict.helpedMaster": "Con las pistas llegaste a la jugada de {master}, la mejor.",
       "coach.verdict.masterSame": "Encontraste la jugada de {master}, la mejor.",
       "coach.verdict.masterSameEquivalent": "Jugaste lo mismo que {master}. El motor prefiere {best} por muy poco: las dos son igual de buenas.",
       "coach.verdict.very_good": "Muy cerca de la mejor: el motor prefiere {best}, pero la tuya casi no pierde nada.",
@@ -234,6 +236,8 @@
       "coach.level.max": "Nivel máximo alcanzado",
       "coach.card.created": "Guardada en tu cuaderno para repasarla {when}.",
       "coach.card.pass": "Repaso aprobado: la vas a volver a ver {when}.",
+      "coach.card.practice": "Práctica extra: la fecha de repaso no cambia. Vuelve {when}.",
+      "coach.xp.repeat": "Ya habías jugado esta posición hace poco: esta vez no suma XP.",
       "coach.card.fail": "Todavía cuesta: esta posición vuelve al principio y la repasás {when}.",
       "coach.card.cleared": "¡Superada! Esta posición ya cuenta como dominada y vuelve cada vez más espaciada.",
       "coach.card.when.now": "ahora mismo",
@@ -256,7 +260,7 @@
       "coach.think.eyebrow.daily": "Desafío diario",
       "coach.think.master": "Te ponés en el lugar de {name}.",
       "coach.think.move": "Jugada {n}",
-      "coach.think.hints": "Pistas: la pieza (-{p1}%), la casilla (-{p2}%) o la jugada entera (0 puntos).",
+      "coach.think.hints": "Pistas: la pieza (-{p1}%), la idea (-{p2}%) o la jugada entera (0 puntos).",
       "coach.think.duelTurn": "Turno de {name}",
       "coach.think.duelRule": "Cada participante juega la misma posición y las jugadas se comparan al final de la ronda.",
       "coach.think.backup": "El motor fuerte todavía no está listo: por ahora evalúa el de respaldo, que analiza menos a fondo.",
@@ -380,6 +384,8 @@
       "coach.verdict.greatEquivalent": "You chose one as good as the best, and every other move was clearly worse.",
       "coach.verdict.perfect": "You found the best move.",
       "coach.verdict.equivalent": "As good as the best: the engine lists {best} first, but the difference in win chance is negligible.",
+      "coach.verdict.helped": "With the hints, you got to the best move.",
+      "coach.verdict.helpedMaster": "With the hints, you got to {master}'s move, the best one.",
       "coach.verdict.masterSame": "You found {master}'s move, the best one.",
       "coach.verdict.masterSameEquivalent": "You played the same move as {master}. The engine prefers {best} by a hair: both are equally good.",
       "coach.verdict.very_good": "Very close to the best: the engine prefers {best}, but yours loses almost nothing.",
@@ -427,6 +433,8 @@
       "coach.level.max": "Top level reached",
       "coach.card.created": "Saved to your notebook, to review {when}.",
       "coach.card.pass": "Review passed: you will see it again {when}.",
+      "coach.card.practice": "Extra practice: the review date does not change. It comes back {when}.",
+      "coach.xp.repeat": "You played this position recently: no XP this time.",
       "coach.card.fail": "Still tricky: it goes back to the start and you review it {when}.",
       "coach.card.cleared": "Cleared! This position now counts as mastered and comes back at longer and longer intervals.",
       "coach.card.when.now": "right now",
@@ -449,7 +457,7 @@
       "coach.think.eyebrow.daily": "Daily challenge",
       "coach.think.master": "You play as {name}.",
       "coach.think.move": "Move {n}",
-      "coach.think.hints": "Hints: the piece (-{p1}%), the square (-{p2}%) or the whole move (0 points).",
+      "coach.think.hints": "Hints: the piece (-{p1}%), the idea (-{p2}%) or the whole move (0 points).",
       "coach.think.duelTurn": "{name}'s turn",
       "coach.think.duelRule": "Both play the same position and their moves are compared at the end of the round.",
       "coach.think.backup": "The strong engine is not ready yet: for now the backup engine scores, and it looks less deeply.",
@@ -681,6 +689,10 @@
     // when the engine lists another move first, the sentence must not claim that this was the best move.
     const first = playedBest(context, ans);
     const sameAsMaster = Boolean(context && context.master && context.master.uci === ans.uci && context.masterName);
+    // Nobody "found" a move that a hint pointed at.
+    if (code === "perfect" && first && ans.hintsUsed >= 1) {
+      return sameAsMaster ? { key: "coach.verdict.helpedMaster", params: { master: context.masterName } } : { key: "coach.verdict.helped", params };
+    }
     if (code === "perfect" && sameAsMaster) {
       return first
         ? { key: "coach.verdict.masterSame", params: { master: context.masterName } }
@@ -884,7 +896,7 @@
     return t("coach.card.when.days", { n: days }, lang);
   }
 
-  // rewards: { xpGained, level (Profile.levelFor result), levelUp, card, unlocked: [{ id, name, description, glyph }] }.
+  // rewards: { xpGained, repeat, level (Profile.levelFor result), levelUp, card, unlocked: [{ id, name, description, glyph }] }.
   // The notebook line is null when the round did not touch a card.
   function rewardModel(rewards, now, lang) {
     if (!rewards || typeof rewards !== "object") return null;
@@ -898,12 +910,14 @@
       const when = whenText(c.due, stamp, language);
       if (c.newlyCleared) card = { tone: "success", text: t("coach.card.cleared", {}, language) };
       else if (c.created) card = { tone: "info", text: t("coach.card.created", { when }, language) };
+      else if (c.practice) card = { tone: "info", text: t("coach.card.practice", { when }, language) };
       else if (c.updated && c.passed) card = { tone: "success", text: t("coach.card.pass", { when }, language) };
       else if (c.updated) card = { tone: "warn", text: t("coach.card.fail", { when }, language) };
     }
     const unlocked = Array.isArray(rewards.unlocked) ? rewards.unlocked.filter((entry) => entry && entry.name) : [];
-    if (!xp && !card && !unlocked.length && !rewards.levelUp) return null;
-    return { xp, level, levelUp: Boolean(rewards.levelUp), card, unlocked };
+    const note = rewards.repeat ? t("coach.xp.repeat", {}, language) : "";
+    if (!xp && !card && !unlocked.length && !rewards.levelUp && !note) return null;
+    return { xp, level, levelUp: Boolean(rewards.levelUp), card, unlocked, note };
   }
 
   // ---------- Summary ----------
@@ -1237,7 +1251,8 @@
       }, icon("external", 16), h("span", null, label)));
     }
     el.appendChild(h("section", { class: "co-brief" },
-      h("p", { class: "co-goal" }, icon("target", 18), h("span", null, t("coach.think.goal", {}, lang))),
+      // The hint that tells the idea takes the place of the goal: the first line is what a phone shows.
+      h("p", { class: "co-goal" }, icon(opts.hint ? "lightbulb" : "target", 18), h("span", null, opts.hint || t("coach.think.goal", {}, lang))),
       h("div", { class: "co-ctx" }, ctx),
       h("div", { class: "co-rules" },
         h("p", null, t("coach.think.scoring", {}, lang)),
@@ -1733,6 +1748,7 @@
       }
     }
     if (row.length) parts.push(h("div", { class: "co-xp-row" }, row));
+    if (model.note) parts.push(h("p", { class: "co-caption" }, model.note));
     if (model.level && typeof kit.progress === "function") {
       const level = model.level;
       const text = level.max ? t("coach.level.max", {}, lang) : t("coach.level.next", { xp: level.xpToNext }, lang);

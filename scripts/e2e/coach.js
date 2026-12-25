@@ -713,7 +713,7 @@ async function classicScenario(browser) {
     // Two hints in a row need a beat between them (a double tap must not reveal the move): the second is a deliberate tap.
     await page.waitForTimeout(600);
     await page.locator("#hint-btn").click();
-    assert.strictEqual(await page.locator("#board .square.hint-to").count(), 1, "the second hint marks the destination");
+    assert.strictEqual(await page.locator("#board .square.hint-to").count(), 0, "the second hint does not mark the destination");
     assert.ok((await textOf(page, "#hint-btn-label")).includes("0"), "the last one warns that it gives the move away");
 
     step("a weak move: evaluating keeps the same shape, then the verdict takes the focus");

@@ -870,11 +870,28 @@ Ludus.i18n.register({
     "core.title.play": "Entrenamiento",
     "core.title.setup": "Configuración guiada",
     "core.hint.next.1": "Pista: la pieza (-{pct}%)",
-    "core.hint.next.2": "Pista: la casilla (-{pct}%)",
+    "core.hint.next.2": "Pista: la idea (-{pct}%)",
     "core.hint.next.3": "Mostrar la jugada (0 pts)",
     "core.hint.done": "Jugada revelada",
     "core.hint.said.1": "Pista: mové {pieceDef} de {square}. Cuesta el {pct}% de los puntos.",
-    "core.hint.said.2": "Pista: mové {pieceDef} de {from} a {to}. Cuesta el {pct}% de los puntos.",
+    "core.hint.said.2": "Pista: {clue}. Cuesta el {pct}% de los puntos.",
+    "core.hint.panel": "Pista: {clue}.",
+    "core.hint.clue.mate": "la jugada da jaque mate",
+    "core.hint.clue.castle": "la jugada es un enroque",
+    "core.hint.clue.promotion": "el peón corona",
+    "core.hint.clue.captureCheck": "la jugada captura y además da jaque",
+    "core.hint.clue.capture": "la jugada es una captura",
+    "core.hint.clue.check": "la jugada da jaque",
+    "core.hint.clue.attack": "la jugada no captura ni da jaque, pero ataca {target}",
+    "core.hint.clue.forward": "la jugada no captura ni da jaque: la pieza avanza",
+    "core.hint.clue.back": "la jugada no captura ni da jaque: la pieza retrocede",
+    "core.hint.clue.side": "la jugada no captura ni da jaque: la pieza se mueve de costado",
+    "core.hint.clue.withMate": "{clue}, y empieza un mate forzado",
+    "core.hint.clue.withSacrifice": "{clue}, y entrega material a cambio de algo mejor",
+    "core.hint.target.q": "la dama rival",
+    "core.hint.target.r": "una torre rival",
+    "core.hint.target.b": "un alfil rival",
+    "core.hint.target.n": "un caballo rival",
     "core.hint.confirm": "Tocá de nuevo para ver la jugada: esta posición vale 0 puntos.",
     "core.hint.confirmLabel": "Tocá de nuevo: 0 pts",
     "core.skip.confirm": "Tocá de nuevo para saltear esta posición: vale 0 puntos.",
@@ -937,11 +954,28 @@ Ludus.i18n.register({
     "core.title.play": "Training",
     "core.title.setup": "Guided setup",
     "core.hint.next.1": "Hint: the piece (-{pct}%)",
-    "core.hint.next.2": "Hint: the square (-{pct}%)",
+    "core.hint.next.2": "Hint: the idea (-{pct}%)",
     "core.hint.next.3": "Show the move (0 pts)",
     "core.hint.done": "Move revealed",
     "core.hint.said.1": "Hint: move {pieceDef} on {square}. It costs {pct}% of the points.",
-    "core.hint.said.2": "Hint: move {pieceDef} from {from} to {to}. It costs {pct}% of the points.",
+    "core.hint.said.2": "Hint: {clue}. It costs {pct}% of the points.",
+    "core.hint.panel": "Hint: {clue}.",
+    "core.hint.clue.mate": "the move is checkmate",
+    "core.hint.clue.castle": "the move is castling",
+    "core.hint.clue.promotion": "the pawn promotes",
+    "core.hint.clue.captureCheck": "the move captures and also gives check",
+    "core.hint.clue.capture": "the move is a capture",
+    "core.hint.clue.check": "the move gives check",
+    "core.hint.clue.attack": "the move is neither a capture nor a check, but it attacks {target}",
+    "core.hint.clue.forward": "the move is neither a capture nor a check: the piece goes forward",
+    "core.hint.clue.back": "the move is neither a capture nor a check: the piece goes back",
+    "core.hint.clue.side": "the move is neither a capture nor a check: the piece moves sideways",
+    "core.hint.clue.withMate": "{clue}, and it starts a forced mate",
+    "core.hint.clue.withSacrifice": "{clue}, and it gives up material for something better",
+    "core.hint.target.q": "the enemy queen",
+    "core.hint.target.r": "an enemy rook",
+    "core.hint.target.b": "an enemy bishop",
+    "core.hint.target.n": "an enemy knight",
     "core.hint.confirm": "Tap again to see the move: this position is worth 0 points.",
     "core.hint.confirmLabel": "Tap again: 0 pts",
     "core.skip.confirm": "Tap again to skip this position: it is worth 0 points.",
@@ -1294,7 +1328,7 @@ const STATE = {
   scoringOverride: null,
   // The session in progress (or just finished): { id, kind, title, mode, ... }.
   session: null,
-  // Progressive hints for the round on screen: 0 none, 1 piece, 2 square, 3 revealed.
+  // Progressive hints for the round on screen: 0 none, 1 piece, 2 idea, 3 revealed.
   hintsUsed: 0,
   hint: null,
   roundStartedAt: 0,
@@ -2667,6 +2701,7 @@ function renderThinkingPanel() {
     coach.renderThinking(coachThinkingEl, model, {
       duel: isDuelMode() ? { name: duelPlayerName(playerIndex), initials: initialsFromName(duelPlayerName(playerIndex), "J") } : null,
       hintCosts: STATE.hintsEnabled ? [hintCostPercent(1), hintCostPercent(2)] : null,
+      hint: STATE.hint && STATE.hint.clue ? t("core.hint.panel", { clue: hintClueText(STATE.hint.clue) }) : "",
       backupEngine: isUsingFallbackEngine(),
     });
     prependFirstRunNote();
@@ -6495,8 +6530,7 @@ function kingSquareInCheck(board) {
   }
 }
 
-// The arrows of the result (best, game, yours, the other player's) and the hint's own. The hint's arrow appears
-// with its second level; level three shows the best move like the result does.
+// The arrows of the result (best, game, yours, the other player's). The third level of the hint shows the best move like the result does.
 function boardArrowList() {
   const list = [];
   if (!STATE.board || boardDivergedFromResult()) return list;
@@ -6512,8 +6546,6 @@ function boardArrowList() {
     add("user", revealed.user);
     add("userAlt", revealed.userAlt);
   }
-  const hint = visibleHintMove();
-  if (hint && hint.showTo && !hintRevealsMove()) add("hint", hint);
   // The move chosen and waiting for its confirmation is drawn as an arrow (board.confirmMove).
   if (STATE.pendingMove && !resultShown) add("user", STATE.pendingMove);
   return list;
@@ -6856,7 +6888,7 @@ async function submitNoMove(reason = "no_move") {
 // ---------- Hints ----------
 // Progressive hints for the round on screen, when the settings (or the session)
 // allow them and the best move is known before the answer: level 1 marks the
-// piece to move, level 2 also its destination, level 3 shows the move and
+// piece to move, level 2 tells the idea of the move in words (hintClue), level 3 shows the move and
 // closes the round as revealed (0 points, reason "skip", hintsUsed 3). The
 // points they cost are Scoring's (settings.hintCost, applied by assess()).
 
@@ -6881,7 +6913,7 @@ function hintRevealsMove() {
 function visibleHintMove() {
   const hint = STATE.hint;
   if (!hint || hint.level < 1 || STATE.roundSubmitted || STATE.resultView.visible) return null;
-  return { from: hint.from, to: hint.to, showTo: hint.level >= 2 };
+  return { from: hint.from, to: hint.to, showTo: hint.level >= 3 };
 }
 
 // The root analysis a round is scored against, when it has already finished.
@@ -6892,7 +6924,7 @@ function peekRootAnalysis(position, base) {
   return request ? (STATE.analysis.cache.get(analysisCacheKey("stockfish", request)) || null) : null;
 }
 
-// The move a hint points at, fixed the first time a hint is asked for so level 2
+// The move a hint is about, fixed the first time a hint is asked for so level 2
 // and 3 keep saying what level 1 said. The position's own lines come first
 // (classics, notebook), then the deeper analysis if it has finished, then the
 // best move the mistake search found.
@@ -6905,6 +6937,54 @@ function findHintTarget(position, base) {
   if (!uci) uci = String(position.bestMoveUci || "");
   const move = uci ? uciToMove(uci, base) : null;
   return move ? { move, uci: moveToUci(move) } : null;
+}
+
+// What the second hint says: a true fact about the move (what kind it is, what it attacks or where it heads), never its
+// square. Kept as codes, so the panel can say it again in the other language. { key, target?, extra? }
+function hintClue(position, base, hint) {
+  const insightsApi = ludusModule("Insights");
+  const scoring = ludusModule("Scoring");
+  const lines = referenceLinesOf(position);
+  let features = null;
+  try {
+    features = insightsApi ? insightsApi.moveFeatures(position.fen, hint.uci, { lines }) : null;
+  } catch (error) {
+    features = null;
+  }
+  const move = features || {};
+  if (move.mate) return { key: "mate" };
+  const clue = { key: "" };
+  if (move.promotion || hint.promotion) clue.key = "promotion";
+  else if (move.castle) clue.key = "castle";
+  else if (move.capture) clue.key = move.check ? "captureCheck" : "capture";
+  else if (move.check) clue.key = "check";
+  else {
+    clue.target = attackedByHint(base, hint);
+    const rows = (Math.floor(hint.from / 8) - Math.floor(hint.to / 8)) * (base.turn === "w" ? 1 : -1);
+    clue.key = clue.target ? "attack" : rows > 0 ? "forward" : rows < 0 ? "back" : "side";
+  }
+  const best = lines[0] && lineFirstUci(lines[0]) === hint.uci && scoring ? scoring.decodeScore(lineMoverScore(lines[0])) : null;
+  if (best && best.kind === "mate" && best.mateMoves > 0) clue.extra = "withMate";
+  else if (move.sacrifice) clue.extra = "withSacrifice";
+  return clue;
+}
+
+// The most valuable enemy piece (not a pawn, not the king) that the hinted move starts to attack: "q", "r", "b", "n" or "".
+function attackedByHint(base, hint) {
+  const insightsApi = ludusModule("Insights");
+  const attackersOf = insightsApi && insightsApi.internals && insightsApi.internals.attackersOf;
+  if (!attackersOf) return "";
+  const after = base.clone();
+  after.makeMove({ from: hint.from, to: hint.to, promotion: hint.promotion || undefined });
+  const enemy = (code) => (base.turn === "w" ? code : code.toUpperCase());
+  return ["q", "r", "b", "n"].find((code) => base.board.some((piece, square) => piece === enemy(code)
+    && attackersOf(after.board, square, base.turn).includes(hint.to)
+    && !attackersOf(base.board, square, base.turn).includes(hint.from))) || "";
+}
+
+function hintClueText(clue) {
+  const text = t(`core.hint.clue.${clue.key}`, clue.target ? { target: t(`core.hint.target.${clue.target}`) } : {});
+  return clue.extra ? t(`core.hint.clue.${clue.extra}`, { clue: text }) : text;
 }
 
 function hintAvailable() {
@@ -7050,7 +7130,7 @@ function confirmPendingMove() {
 }
 
 // Ludus.game.hint(): asks for the next hint of the round on screen.
-// -> { level, from?, to?, uci? } (squares as "e2"), or null when no hint can be given now.
+// -> { level, from?, clue?, to?, uci? } (squares as "e2"), or null when no hint can be given now.
 // A press of the hint button or of H (options.fromUi) is protected against slips: a second press
 // within a moment is the same press, and the level that shows the move needs a second, deliberate one.
 function requestHint(options = {}) {
@@ -7087,7 +7167,10 @@ function requestHint(options = {}) {
   if (hint.level === 1) {
     announceHint(t("core.hint.said.1", { pieceDef, square: from, pct }));
   } else if (hint.level === 2) {
-    announceHint(t("core.hint.said.2", { pieceDef, from, to, pct }));
+    hint.clue = hintClue(position, base, hint);
+    announceHint(t("core.hint.said.2", { clue: hintClueText(hint.clue), pct }));
+    // The live region is only heard: the panel shows the clue.
+    renderThinkingPanel();
   } else {
     announceHint(t("core.hint.said.3", { san: sanForPerson(hint.san, true) }));
     STATE.revealed = { ...STATE.revealed, best: { from: hint.from, to: hint.to, promotion: hint.promotion || undefined } };
@@ -7100,7 +7183,7 @@ function requestHint(options = {}) {
     void resolveRound(null, { noMoveReason: "hint_reveal" });
     return { level: 3, from, to, uci: hint.uci };
   }
-  return hint.level === 1 ? { level: 1, from } : { level: 2, from, to };
+  return hint.level === 1 ? { level: 1, from } : { level: 2, from, clue: hint.clue.key };
 }
 
 // The reference analysis of a position that brings no lines of its own, started
@@ -7229,8 +7312,7 @@ async function resolveRound(move, options = {}) {
     nextBtn.disabled = true;
     setUiPhase("playing", false);
     // The answer was not scored, so the round goes back to how it was. A revealed
-    // move is taken back one level (it stays on the screen of the person who saw it
-    // and still costs what the second hint cost).
+    // move is taken back one level (it still costs what the second hint cost).
     if (STATE.hint && STATE.hint.level >= 3) {
       STATE.hint.level = 2;
       STATE.hintsUsed = 2;
@@ -7797,6 +7879,7 @@ function emitRoundCompleted(record) {
       if (result && result.ok && !result.duplicate) {
         outcome = {
           xpGained: result.xpGained || 0,
+          repeat: Boolean(result.repeat),
           level: result.level || null,
           levelUp: Boolean(result.levelUp),
           card: result.card || null,
@@ -8204,7 +8287,7 @@ async function drawFreshPositions(played) {
   if (typeof classics.load === "function") await classics.load();
   const playedIds = new Set(played.map((position) => position.id));
   const wanted = played.length;
-  const games = Array.from(new Set(played.map((position) => position.classic && position.classic.gameId).filter(Boolean)));
+  const games = Array.from(new Set(played.map((position) => position.source !== "notebook" && position.classic && position.classic.gameId).filter(Boolean)));
   let fresh = [];
   if (games.length === 1) {
     fresh = (classics.positions(games[0], { shuffle: true }) || []).filter((position) => !playedIds.has(position.id)).slice(0, wanted);
@@ -8826,6 +8909,24 @@ function normalizeSessionPositions(list, kind) {
   return out;
 }
 
+// A review of a classic brings back what the game's data says about it (the master's move, its note and its kind), so it
+// explains as much as the first time. The card keeps only the FEN and the data file may still have to be loaded: the
+// session does not wait for it, the note is needed when the answer is in.
+function attachClassicData(positions) {
+  const classics = ludusModule("Classics");
+  const reviews = positions.filter((position) => position.source === "notebook" && !position.classic && ["classic", "daily"].includes(position.origin));
+  if (!reviews.length || !classics || typeof classics.byFen !== "function") return;
+  const attach = () => reviews.forEach((position) => {
+    const found = classics.byFen(position.fen);
+    if (!found) return;
+    ["gameMoveUci", "gameMoveSan", "gameEvalText", "classic"].forEach((key) => {
+      position[key] = found[key];
+    });
+  });
+  if (classics.isLoaded()) attach();
+  else classics.load().then(attach).catch((error) => console.warn("[Ludus] the notes of the classics are not available", error));
+}
+
 function publicSessionInfo(session) {
   if (!session) return null;
   return {
@@ -8887,6 +8988,7 @@ async function startSession(config = {}) {
   // The very first session has no clock (unless a screen asked for one): see isFirstRun().
   const firstRun = isFirstRun();
   if (firstRun && !(cfg.options && cfg.options.clock)) STATE.clockMode = "untimed";
+  attachClassicData(positions);
   STATE.positions = positions;
   STATE.targetPositions = positions.length;
   STATE.index = 0;

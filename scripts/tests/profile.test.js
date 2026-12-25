@@ -1099,7 +1099,13 @@ const CTRL = String.fromCharCode(0, 7, 27);
   p.recordRound(rr(4, { accuracy: 90, points: 9, timeSpentMs: 3000 }));
   ok(!ids(p).includes("quick_draw"), "too slow, unknown time, hints or too weak: no quick_draw");
   p.recordRound(rr(5, { accuracy: 96, points: 9.6, timeSpentMs: 4900 }));
-  ok(ids(p).includes("quick_draw"));
+  ok(!ids(p).includes("quick_draw"), "being fast on a position seen for the first time earns nothing");
+  const recall = (n, ts) => p.recordRound(rr(n, { fen: fenN(6), source: "notebook", accuracy: 96, points: 9.6, timeSpentMs: 4900, ts }));
+  p.recordRound(bad(6));
+  recall(7, T0 + 1000);
+  ok(!ids(p).includes("quick_draw"), "nor repeating the answer just seen");
+  recall(8, p.notebook.list()[0].due);
+  ok(ids(p).includes("quick_draw"), "a due review answered from memory another day does");
 
   ({ p } = fresh());
   for (let i = 0; i < 9; i += 1) p.recordRound(rr(i, { accuracy: 85, points: 8.5, ts: T0 + i }));
@@ -1539,9 +1545,66 @@ const CTRL = String.fromCharCode(0, 7, 27);
   eq(hinted2.newlyCleared, false);
   const revealed = p.notebook.grade(id, 100, T0 + 3000, { hintsUsed: 3 });
   eq(revealed.passed, false, "a revealed answer still is not");
-  const unaided = p.notebook.grade(id, 100, T0 + 4000, { hintsUsed: 0 });
+  const unaided = p.notebook.grade(id, 100, p.notebook.get(id).due, { hintsUsed: 0 });
   eq(unaided.passed, true);
   eq(unaided.box, 2, "and an unaided pass moves up one box");
+}
+
+{
+  // Practicing early does not skip the spacing, and repeating a position pays no XP (learning-1, learning-6).
+  const { p, storage, clock } = make();
+  p.recordRound(bad(1, { ts: clock.now() }));
+  const card = p.notebook.list()[0];
+  const again = (n, extra) => p.recordRound(rr(n, Object.assign({ fen: card.fen, source: "notebook", sessionId: "s2", accuracy: 100, points: 10, qualityCode: "perfect", isBest: true, ts: clock.now() }, extra)));
+  const first = again(2);
+  eq(first.card.box, 1, "the first review was due: it counts");
+  eq(first.xpGained, 100, "and pays");
+  const xp = p.stats().xp;
+  for (let i = 3; i < 9; i += 1) {
+    clock.advance(60000);
+    const early = again(i);
+    eq(early.card.practice, true);
+    eq(early.card.due, first.card.due, "the review date stays");
+    eq(early.xpGained, 0, "no XP for a repeat");
+    eq(early.repeat, true);
+  }
+  eq(p.notebook.get(card.id).box, 1, "six quick repeats do not move the box");
+  eq(p.notebook.get(card.id).clearedAt, null, "nor clear the card");
+  eq(p.notebook.get(card.id).history.length, 2, "nor push its real reviews out of the history");
+  eq(p.stats().xp, xp);
+  eq(p.notebook.grade(card.id, 100, clock.now()).practice, true, "the explicit grade follows the same rule");
+  // A perfect session made of repeats pays no bonus.
+  eq(p.recordSession({ id: "s2", ts: clock.now(), kind: "review", mode: "solo", positions: 5, points: 50, maxPoints: 50 }).xpGained, 0);
+  // An early miss still sends the card back.
+  clock.set(first.card.due + 1000);
+  eq(again(20).card.box, 2, "once due it advances");
+  eq(again(21, { accuracy: 20, points: 2, qualityCode: "bad", isBest: false }).card.box, 1, "an early miss demotes");
+  // The mark survives a reload, and rounds stored before it existed keep their XP.
+  const total = p.stats().xp;
+  eq(make({ storage }).p.stats().xp, total);
+  const old = make();
+  seed(old.storage, "p1", { rounds: [1, 2, 3].map((n) => rr(n, { fen: fenN(1), points: 10, accuracy: 100 })) });
+  eq(old.p.stats().xp, 300, "XP already earned with repeats is kept");
+}
+
+{
+  // Without a card: the same position again the same day pays nothing, another day it does.
+  const { p, clock } = make();
+  eq(p.recordRound(rr(1, { ts: clock.now(), repeat: true })).xpGained, 75, "the caller cannot mark a round as a repeat");
+  eq(p.recordRound(rr(2, { fen: fenN(1), ts: clock.now() + 1000 })).xpGained, 0);
+  eq(p.recordRound(rr(3, { ts: clock.now() + 1000 })).xpGained, 75, "a different position does");
+  clock.advance(86400000);
+  ok(p.recordRound(rr(4, { fen: fenN(1), ts: clock.now() })).xpGained >= 75);
+}
+
+{
+  // learning-2: a perfect move after the second hint was not solved alone, so it becomes a card; one hint does not.
+  const { p } = make();
+  const perfect = { accuracy: 100, points: 6.5, qualityCode: "perfect", isBest: true };
+  eq(p.recordRound(rr(1, Object.assign({}, perfect, { hintsUsed: 1 }))).card, null);
+  const helped = p.recordRound(rr(2, Object.assign({}, perfect, { hintsUsed: 2 })));
+  eq(helped.card.created, true);
+  eq(p.notebook.counts().total, 1);
 }
 
 {

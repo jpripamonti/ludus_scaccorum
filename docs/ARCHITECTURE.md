@@ -392,11 +392,11 @@ ahead of this device that it does not know, it writes nothing and answers `clock
 
 Spaced repetition: Leitner boxes `[0,1,3,7,14,30]` days. A card is created from
 any round with `accuracy < 70` (configurable constant) or `isBest === false &&
-qualityCode in {bad, blunder, dubious}`. Passing a review (`accuracy >= 70`)
-moves it up one box; failing sends it back to box 1 (due next day). A card
+qualityCode in {bad, blunder, dubious}`, or `hintsUsed >= 2`. Passing a review (`accuracy >= 70`)
+moves it up one box, only once the card is due (an early pass is practice: `card.practice`, box and date unchanged); failing sends it back to box 1 (due next day). A card
 remembers `fen`, the reference `lines`, tags, source meta.
 
-XP: `round(points × 10)` per position + streak/daily bonuses. Levels are
+XP: `round(points × 10)` per new position or due review (a repeat pays 0, `round.repeat`; `docs/SCORING.md` section 8) + streak/daily bonuses. Levels are
 chess-themed (`Peón → Caballo → Alfil → Torre → Dama → Rey → Gran Maestro` with
 sub-levels), thresholds in code, titles registered via i18n.
 
@@ -713,7 +713,7 @@ this section lists the differences that matter to integrators. Per-module detail
   confirmation as "Volver al inicio", then goes home; resolves to a boolean), `session()` (a copy of the session info).
 * `openOwnGamesSetup({ mode?, names?, profileIds? })`: the wizard of the person's own games with the mode already chosen;
   step 1 is skipped when the mode is `solo`, or `duel` with both names given ("Step 1 of 2").
-* `hint()` -> `{ level, from?, to?, uci? } | null`: level 1 marks the piece, 2 also its destination, 3 shows the move and ends
+* `hint()` -> `{ level, from?, clue?, to?, uci? } | null`: level 1 marks the piece, 2 tells the idea of the move in words (`hintClue`; also in the panel), 3 shows the move and ends
   the round for 0 points (`reason: "skip"`, `hintsUsed: 3`). The cost is `Scoring.DEFAULTS.hintCost` (settings). The button is `#hint-btn`.
 * `analyzePosition(fen, { multiPv, movetimeMs, depth, searchMoves, onProgress, signal })` -> `{ lines, source: "stockfish"|"local", depth, cached?, aborted? }`
   (cached, joins a running identical request, falls back to a 3-ply search of `app.js` with the same line shape).
@@ -1195,7 +1195,7 @@ on `profile:changed` / `notebook:changed` / `session:completed` while visible, a
 **notebook** (`titleKey "notebook.title"`, nav label "Notebook"): the summary (due now, cards, cleared = box >= 3, new, the next review in words
 and how many cards come back that day, a hand-written SVG of the six boxes with a table for screen readers), "Review N now" (N = 5 / 10 / 20, remembered
 in `ludus.notebook.prefs.v1`) -> `Ludus.game.startSession({ kind: "review", title, mode: "solo", positions })`; with nothing due it offers "Practise
-anyway" (the lowest boxes: passing early still moves the card up, the screen says so). **A position is built from a card** (`helpers.positionFromCard`):
+anyway" (the lowest boxes: passing early moves neither the box nor the date, the screen says so). **A position is built from a card** (`helpers.positionFromCard`; `origin` is the card's source, and for a classic the game core adds the master's move, note and kind with `Classics.byFen`):
 `{ id: "notebook:<cardId>", fen, source: "notebook", cardId, meta, tags, phase }` plus `reference: { origin: "precomputed", lines }` and
 `bestMoveUci` / `bestMoveSan` ONLY when the stored lines are a complete top-lines set (>= 2 lines, best first, every move legal, or as many lines
 as legal moves); a card made under the fallback engine has none of that and the round analyses at the root. Weak spots (themes of the cards that are

@@ -397,6 +397,7 @@ test("position from a card: fen, source notebook, card id, meta, tags; the refer
   assert.strictEqual(position.fen, fen);
   assert.strictEqual(position.source, "notebook");
   assert.strictEqual(position.cardId, "c_abc");
+  assert.strictEqual(position.origin, "own", "where the position first came from");
   assert.strictEqual(position.phase, "opening");
   deepEq(position.tags, ["hangs_piece"]);
   assert.strictEqual(position.meta.players, "A vs B");
@@ -418,6 +419,18 @@ test("position from a card: fen, source notebook, card id, meta, tags; the refer
   const onlyBest = h.positionFromCard(Object.assign({}, card, { lines: [] }), { chess: env.Ludus.chess });
   assert.strictEqual(onlyBest.reference, undefined);
   assert.strictEqual("bestMoveUci" in onlyBest, false);
+});
+
+test("a card made because of the hints says so and never gives the answer away as the person's move", () => {
+  const env = createEnv();
+  const h = helpers(env);
+  const card = { id: "c_1", bestUci: "e2e4", history: [{ ts: 1, accuracy: 100, passed: false, box: 0, roundId: "r1" }] };
+  const mine = (extra) => h.yourMoveOf(card, new Map([["r1", Object.assign({ userSan: "e4", userUci: "e2e4", accuracy: 100, points: 6.5, qualityCode: "perfect", isBest: true, hintsUsed: 2 }, extra)]]));
+  assert.strictEqual(mine().helped, true);
+  assert.strictEqual(mine().san, null);
+  assert.strictEqual(mine().uci, null);
+  assert.strictEqual(mine().quality, null);
+  assert.strictEqual(mine({ userSan: "a3", userUci: "a2a3", isBest: false, accuracy: 30 }).san, "a3", "a wrong move is shown as always");
 });
 
 test("reference lines: one line of many legal moves, unordered scores, illegal moves and junk are not a complete set", () => {
@@ -629,8 +642,8 @@ test("nothing due: it says so, when the next card comes back, and offers to prac
   const env = createEnv();
   const cards = seedCards(env, 4);
   cards.forEach((card, i) => {
-    passCard(env, card, NOW - 3600000 - i); // box 1: due at the next midnight
-    if (i < 2) passCard(env, card, NOW - 1800000 - i); // box 2
+    if (i < 2) passCard(env, card, NOW - DAY * 2 - i); // box 1, due since yesterday
+    passCard(env, card, NOW - 3600000 - i); // box 2 for those, box 1 (due at the next midnight) for the rest
   });
   assert.strictEqual(env.Ludus.Profile.notebook.counts(NOW).due, 0);
   open(env);
@@ -640,7 +653,7 @@ test("nothing due: it says so, when the next card comes back, and offers to prac
   assert.ok(/Próximo repaso: Mañana · /.test(text(q(el, ".notebook-due-note"))), text(q(el, ".notebook-due-note")));
   assert.ok(text(q(el, ".notebook-due-note")).includes("(2 posiciones)"), "the two box-1 cards return the same day");
   assert.strictEqual(text(startBtn(el)), "Practicar igual");
-  assert.ok(q(el, ".notebook-hint") && text(q(el, ".notebook-hint")).includes("tarda más en volver"));
+  assert.ok(q(el, ".notebook-hint") && text(q(el, ".notebook-hint")).includes("no mueve la fecha de repaso"));
   startBtn(el).click();
   const call = env.calls[0];
   assert.strictEqual(call.kind, "review");
