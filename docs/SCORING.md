@@ -199,7 +199,8 @@ centipawns is a mate worth" has no good answer.
   slower costs about 0.6 points and the deduction never goes below "interesting"
   (about 5.8 points, Table 4). The same rule applies to a defender who gets mated sooner
   than necessary when every move loses to mate. The coach says it ("your move
-  also leads to a forced mate, but X gets there sooner").
+  also leads to a forced mate, but X gets there sooner"; to the defender, that X
+  held out longer, and the opponent's mating move when there is a mate in one).
 * A mate that is faster than the reference, or a mate when the reference is not
   one, is simply better than the best: loss 0, full marks.
 
@@ -516,7 +517,8 @@ choices that depend on these numbers live here so that one document explains the
   shorter mate later, never a longer one. Up to 8 for a mate the learner missed and up
   to 6 for one they allowed (the claims above that length were not reproducible); beyond
   that the sentence says "a forced mate" / "a decisive attack" without a number.
-* **When nothing is found.** The fallback sentence claims nothing about what is *not*
+* **When nothing is found.** First the reasons the best move would have got had it been
+  played (`missReasons`); only without any of those the fallback sentence, which claims nothing about what is *not*
   there ("the engine prefers X; the reason may be positional or a longer tactic"; when
   the move lost 8 win% or more, "X was clearly better" and the advice to check the
   opponent's captures, checks and threats): it used to say "no simple tactic explains

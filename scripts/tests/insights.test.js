@@ -87,7 +87,7 @@ assert.strictEqual(tagLabelKey("no_such_tag"), "insight.tag.other", "unknown tag
     "insight.missed_check", "insight.missed_check.after", "insight.missed_promotion", "insight.time_trouble", "insight.time_trouble.out",
     "insight.pin", "insight.discovered", "insight.outpost", "insight.open_file", "insight.open_file.seventh",
     // what the engine's own line shows (the wording already says "line"), and what the tool could not find
-    "insight.slower_mate", "insight.no_clear_reason", "insight.no_clear_reason.big"]);
+    "insight.stalemate", "insight.slower_mate", "insight.no_clear_reason", "insight.no_clear_reason.big"]);
   // Praise is only given for what the board or the engine's line shows, so it is stated plainly.
   const isFact = (key) => FACTS.has(key) || key.startsWith("insight.good.");
   let rendered = 0;
@@ -813,6 +813,75 @@ assert.deepStrictEqual(positionFeatures("4k3/8/8/8/8/8/8/R3K3 w - - 0 1").materi
     if (result.verdict === "worse" || result.verdict === "nomove") assert.ok(!result.tags.includes("solid"), `${entry.id}: no "solid" next to a mistake`);
     renderMessages(result.messages, "es").concat(renderMessages(result.messages, "en")).forEach((out) => assert.ok(out && !/[{}]/.test(out), `${entry.id}: ${out}`));
     assert.ok(Number.isFinite(assessment.points));
+  });
+}
+
+// ---------- Stalemate, a mate allowed sooner, and the reason of the best move on a miss ----------
+
+{
+  // A stalemate that throws the win away says so first, and nothing about winning material or looking at checks (chess-2).
+  const keysOf = (result) => result.messages.map((entry) => entry.key);
+  const pawn = analyzeChoice({
+    fen: "k7/P7/8/1K6/8/8/7P/8 w - - 0 1", userUci: "b5b6", bestUci: "h2h4",
+    assessment: { isBest: false, winLossPct: 48, reason: "ok", bestScore: 900, userScore: 0 },
+    lines: [{ uci: "h2h4", score: 900, pv: ["h2h4", "a8a7", "h4h5", "a7b7", "h5h6", "b7c7", "h6h7", "c7d7"] }], userPv: ["b5b6"],
+  });
+  assert.deepStrictEqual(pawn.tags, ["stalemate"]);
+  assert.deepStrictEqual(keysOf(pawn), ["insight.stalemate"]);
+  assert.ok(/ahogado/.test(renderMessage(pawn.messages[0], "es")) && /stalemate, a draw/.test(renderMessage(pawn.messages[0], "en")));
+  const queen = analyzeChoice({
+    fen: "7k/8/5K2/8/8/8/P7/6Q1 w - - 0 1", userUci: "g1g6", bestUci: "g1g7",
+    assessment: { isBest: false, winLossPct: 50, reason: "missed_mate", bestScore: Scoring.encodeScore({ type: "mate", value: 1 }), userScore: 0 },
+    lines: [line("g1g7")], userPv: ["g1g6"],
+  });
+  assert.deepStrictEqual(keysOf(queen), ["insight.stalemate", "insight.good.mate"], "the mate is named, without the advice to look at checks");
+  assert.deepStrictEqual(queen.tags, ["stalemate", "missed_mate"]);
+  // The same draw found by the losing side is the best move, and its reason.
+  const saved = analyzeChoice({ fen: "k7/P7/8/1K6/8/8/7P/8 w - - 0 1", userUci: "b5b6", bestUci: "b5b6", assessment: { isBest: true, winLossPct: 0, reason: "ok" } });
+  assert.deepStrictEqual([keysOf(saved), saved.tags], [["insight.good.stalemate"], []]);
+
+  // The learner is the one being mated: the mate allowed at once is named, never "your move also leads to a forced mate" (chess-4).
+  const lost = (userUci, n) => analyzeChoice({
+    fen: "6k1/5ppp/8/8/8/2q5/r4PPP/6K1 w - - 0 1", userUci, bestUci: "g2g3",
+    assessment: {
+      isBest: false, winLossPct: 0, reason: "ok", mateExtraMoves: 4 - n,
+      bestScore: Scoring.encodeScore({ type: "mate", value: -4 }), userScore: Scoring.encodeScore({ type: "mate", value: -n }),
+    },
+  });
+  const atOnce = lost("f2f4", 1);
+  assert.deepStrictEqual([keysOf(atOnce), atOnce.tags], [["insight.allows_mate.san"], ["allows_mate"]]);
+  assert.ok(/^After f4, the opponent has Q[a-h]1#/.test(renderMessage(atOnce.messages[0], "en")), renderMessage(atOnce.messages[0], "en"));
+  assert.deepStrictEqual(keysOf(lost("h2h3", 3)).filter((key) => key === "insight.slower_mate"), []);
+}
+
+{
+  // A miss gets the reason the best move would have got, not the stock sentence (learning-3).
+  require(path.join(jsDir, "classics.js"));
+  const miss = (id, ply, san) => {
+    const position = globalThis.Ludus.Classics.positions(id).find((entry) => entry.classic.ply === ply);
+    const { lines } = position.reference;
+    const user = lines.find((entry) => entry.san === san);
+    const assessment = Scoring.assess({ lines, userUci: user.uci, hintsUsed: 0 }, {});
+    return analyzeChoice({ fen: position.fen, userUci: user.uci, bestUci: lines[0].uci, lines, assessment, userPv: user.pv });
+  };
+  const says = (result, lang) => renderMessages(result.messages, lang || "en");
+  const short = miss("short-timman-1991", 44, "Rd4");
+  assert.deepStrictEqual(says(short), ["Bh6 attacks the bishop on g7, which stands next to the enemy king and shelters it."]);
+  assert.deepStrictEqual(short.tags, [], "the reason of the best move is not a theme that went wrong");
+  assert.deepStrictEqual(says(miss("evergreen-1852", 14, "Re1"), "es"), ["Db3 amenaza el peón de f7."]);
+  // A sacrifice is told as one, about the move and not about "you", and never as a quiet move.
+  const offer = miss("botvinnik-capablanca-1938", 58, "h3");
+  assert.strictEqual(says(offer)[0], "Ba3 offers the bishop on a3: the queen on e7 can take it, but the engine prefers Qe8.");
+  assert.strictEqual(says(offer, "es")[0], "Aa3 ofrece el alfil de a3: la dama de e7 puede capturar, pero para el motor es mejor De8.");
+  assert.deepStrictEqual(says(miss("rotlewi-rubinstein-1907", 39, "Nd5")), ["Ng4 gives up the knight on g4: the queen on e2 can take it. After Qxg4, the engine continues Rxd3."]);
+  const both = miss("byrne-fischer-1956", 33, "Nb5");
+  assert.deepStrictEqual(both.messages.map((entry) => entry.key), ["insight.loses_material", "insight.good.left.declined.miss"], "next to what the move itself lost");
+  [offer, both, short].forEach((result) => assert.ok(!/quiet move|clearly better/.test(says(result).join(" ")), says(result).join(" ")));
+  // Every wording for a miss names the best move and does not say that "you" played it.
+  const { STRINGS } = Insights.internals;
+  Object.keys(STRINGS.es).filter((key) => key.endsWith(".miss")).forEach((key) => {
+    assert.ok(STRINGS.es[key.slice(0, -5)], `${key} rewords an existing reason`);
+    ["es", "en"].forEach((lang) => assert.ok(/\{best\}/.test(STRINGS[lang][key]) && !/^(You|Ofrecés|Entregás|Dejás)\b/.test(STRINGS[lang][key]), `${lang} ${key}`));
   });
 }
 

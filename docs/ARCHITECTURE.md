@@ -274,7 +274,7 @@ Insights.positionFeatures(fen) -> { phase:"opening"|"middlegame"|"endgame", mate
 Insights.analyzeChoice({ fen, userUci, bestUci, assessment, lines?, userPv?, masterUci? })
   -> { tags: string[],            // e.g. "hangs_piece","missed_capture","missed_mate","allows_mate","missed_check",
                                   //      "quiet_best","sacrifice_best","back_rank","fork_available","pin","development","king_safety",
-                                  //      "loses_material","tactic_available"...
+                                  //      "loses_material","tactic_available","stalemate"...
        phase,
        messages: [{ key, params }],   // i18n keys registered by insights.js; already ordered by importance, max 3 (2 when a mate explains it)
        conceptIds: string[] }          // ids into Concepts
@@ -289,6 +289,8 @@ Tags are heuristics, never claims of certainty: wording must be hedged
 **Reasons for a good move.** When the verdict is `same` (or `equivalent`) the messages say why the move is good, from facts checked on the board and the
 engine's line, stated as facts and not hedged; `tags` and `conceptIds` stay empty so a good move never counts as a weak theme. Their labels are
 `Insights.GOOD_TAGS`. With nothing to verify there is no message, and the panel shows the master's note or the first moves of the best line.
+On a miss that nothing else explains, the same reasons are given for the best move (`missReasons`; a sentence that says "you" has a `.miss` wording) and
+they do not add tags either.
 
 ## 9. Data shapes
 

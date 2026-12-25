@@ -1798,7 +1798,10 @@ test("a slower mate is never said to give up ground: the verdict says it still w
     // The same extra moves while LOSING (mated sooner than it had to be) are not "still winning".
     const sooner = context([{ uci: "e2e4", score: mate(-5) }, { uci: "d2d4", score: mate(-2) }, { uci: "a2a3", score: mate(-1) }], "d2d4");
     assert.ok(sooner.answer.assessment.mateExtraMoves > 0, "Scoring records the extra moves here too");
-    assert.notStrictEqual(Coach.verdictKey(sooner.context, sooner.answer, lang).key, "coach.verdict.slowerMate", "mated sooner is not a slower mate of the mover");
+    assert.strictEqual(Coach.verdictKey(sooner.context, sooner.answer, lang).key, "coach.verdict.soonerMate", "mated sooner is not a slower mate of the mover");
+    // A win thrown away by stalemate is named, even when a mate was missed too (chess-2).
+    const drawn = { uci: "g1g6", userScore: 0, assessment: { reason: "missed_mate", qualityCode: "blunder", userScore: 0 }, insights: { tags: ["stalemate", "missed_mate"], messages: [] } };
+    assert.strictEqual(Coach.verdictText({ best: { san: "Qg7#" } }, drawn, "es"), "Ahogaste al rival y la partida termina en tablas. Era mejor Dg7#.");
     // An assessment that carries the extra moves but not the move's score says nothing it cannot know.
     const bare = { uci: "d2d4", assessment: { reason: "ok", qualityCode: "interesting", mateExtraMoves: 2 } };
     assert.notStrictEqual(Coach.verdictKey({ best: { san: "Qh4#" } }, bare, lang).key, "coach.verdict.slowerMate");

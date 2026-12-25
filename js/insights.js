@@ -124,7 +124,7 @@
     "quiet_best", "sacrifice_best", "back_rank", "fork_available", "pin_or_skewer",
     "discovered_attack", "missed_promotion", "development", "king_safety",
     "endgame_technique", "open_file", "outpost", "trade_when_ahead",
-    "time_trouble", "solid", "loses_material", "tactic_available",
+    "time_trouble", "solid", "loses_material", "tactic_available", "stalemate",
   ]);
 
   // Labels of the reasons given for a good move. They only name a message: a result
@@ -135,7 +135,7 @@
 
   // Lower number = shown first. Tags that explain a concrete loss come first.
   const PRIORITY = {
-    allows_mate: 10, missed_mate: 12, hangs_piece: 20, loses_material: 22,
+    stalemate: 5, allows_mate: 10, missed_mate: 12, hangs_piece: 20, loses_material: 22,
     // Among the tactics the pattern comes before the plain capture: it says WHY the capture wins.
     fork_available: 28, pin_or_skewer: 29, discovered_attack: 31, missed_capture: 32, back_rank: 38,
     sacrifice_best: 40, missed_promotion: 42, tactic_available: 44, missed_check: 50, king_safety: 52,
@@ -204,6 +204,9 @@
       "insight.missed_mate.forced": "{best} empieza un mate forzado en {n} jugadas o menos. Los jaques y las jugadas forzadas merecen la primera mirada.",
       "insight.missed_mate.generic": "Parecía haber un mate forzado empezando con {best}. Mirá primero jaques y jugadas forzadas.",
       "insight.slower_mate": "Tu jugada también lleva a un mate forzado, pero {best} llega antes. Cuando veas un mate, contá si hay uno más corto.",
+      "insight.sooner_mate": "El rival ya tenía un mate forzado, pero con {san} parece llegar antes. Para aguantar más, mirá primero sus jaques.",
+      "insight.stalemate": "{san} deja al rival sin jugadas legales y sin jaque: es ahogado, tablas. Antes de mover, fijate que le quede alguna jugada.",
+      "insight.good.stalemate": "{best} deja al rival sin jugadas legales y sin estar en jaque: es ahogado, o sea tablas.",
       "insight.hangs_piece.moved": "Después de {san}, tu {piece} en {sq} {why}, así que probablemente perdés material.",
       "insight.hangs_piece.left": "Tu {piece} en {sq} ya estaba en peligro ({why}) y {san} quizá no lo resolvió.",
       "insight.hangs_piece.exposed": "Después de {san}, tu {piece} en {sq} {why}. Quizá la jugada abrió una línea o quitó un defensor.",
@@ -312,6 +315,18 @@
       "insight.good.center": "{best} pone un peón en el centro del tablero.",
       "insight.good.mobility": "Con {best}, {pieceDef} pasa de alcanzar {n} casillas a alcanzar {n2}, sin contar las que ataca un peón rival.",
 
+      // The same reasons told to someone who played another move (missReasons): only the sentences that speak of what "you" gave up
+      // or do not name the best move need their own wording.
+      "insight.good.offer.taken.miss": "{best} entrega {pieceDef} de {sq}: {byDef} de {sq2} puede capturar. Si {reply}, el motor sigue con {next}.",
+      "insight.good.offer.declined.miss": "{best} ofrece {pieceDef} de {sq}: {byDef} de {sq2} puede capturar, pero para el motor es mejor {reply}.",
+      "insight.good.offer.miss": "{best} ofrece {pieceDef} de {sq}: {byDef} de {sq2} puede capturar.",
+      "insight.good.left.taken.miss": "{best} deja {pieceDef} en {sq}, donde {byDef} de {sq2} puede capturar. Si {reply}, el motor sigue con {next}.",
+      "insight.good.left.declined.miss": "{best} deja {pieceDef} en {sq}, donde {byDef} de {sq2} puede capturar, pero para el motor es mejor {reply}.",
+      "insight.good.trade.pin.miss": "Tras {best}, si el rival recaptura con {reply}, {next} clava {pinnedDef} de {sq} contra el rey.",
+      "insight.good.trade.tempo.miss": "Tras {best}, si el rival recaptura con {reply}, {next} ataca la dama en {sq}.",
+      "insight.good.trade.passed.miss": "Tras {best}, si el rival recaptura con {reply}, te queda un peón pasado en {sq}.",
+      "insight.good.trade.rim.miss": "Tras {best}, si el rival recaptura con {reply}, su caballo queda en el borde, donde controla menos casillas.",
+
       "insight.tag.hangs_piece": "Pieza colgada",
       "insight.tag.missed_capture": "Captura perdida",
       "insight.tag.missed_mate": "Mate perdido",
@@ -334,6 +349,7 @@
       "insight.tag.solid": "Alternativa sólida",
       "insight.tag.loses_material": "Pierde material",
       "insight.tag.tactic_available": "Táctica disponible",
+      "insight.tag.stalemate": "Ahogado",
       "insight.tag.good_mate": "Mate",
       "insight.tag.good_offer": "Entrega de material",
       "insight.tag.good_capture": "Captura",
@@ -363,6 +379,9 @@
       "insight.missed_mate.forced": "{best} starts a forced mate in {n} moves or fewer. Checks and forcing moves deserve the first look.",
       "insight.missed_mate.generic": "There looked to be a forced mate starting with {best}. Look at checks and forcing moves first.",
       "insight.slower_mate": "Your move also leads to a forced mate, but {best} gets there sooner. When you see a mate, count whether a shorter one exists.",
+      "insight.sooner_mate": "Your opponent already had a forced mate, but {san} seems to speed it up. To hold out longer, look at their checks first.",
+      "insight.stalemate": "{san} leaves your opponent with no legal move and no check: stalemate, a draw. Before you move, make sure they have a move left.",
+      "insight.good.stalemate": "{best} leaves your opponent with no legal move and not in check: that is stalemate, a draw.",
       "insight.hangs_piece.moved": "After {san}, your {piece} on {sq} {why}, so you probably lose material.",
       "insight.hangs_piece.left": "Your {piece} on {sq} was already in danger ({why}) and {san} may not have solved that.",
       "insight.hangs_piece.exposed": "After {san}, your {piece} on {sq} {why}. The move may have opened a line or removed a defender.",
@@ -471,6 +490,17 @@
       "insight.good.center": "{best} puts a pawn in the center of the board.",
       "insight.good.mobility": "With {best}, {pieceDef} goes from reaching {n} squares to reaching {n2}, not counting those an enemy pawn attacks.",
 
+      // The same reasons told to someone who played another move (see the Spanish table).
+      "insight.good.offer.taken.miss": "{best} gives up {pieceDef} on {sq}: {byDef} on {sq2} can take it. After {reply}, the engine continues {next}.",
+      "insight.good.offer.declined.miss": "{best} offers {pieceDef} on {sq}: {byDef} on {sq2} can take it, but the engine prefers {reply}.",
+      "insight.good.offer.miss": "{best} offers {pieceDef} on {sq}: {byDef} on {sq2} can take it.",
+      "insight.good.left.taken.miss": "{best} leaves {pieceDef} on {sq}, where {byDef} on {sq2} can take it. After {reply}, the engine continues {next}.",
+      "insight.good.left.declined.miss": "{best} leaves {pieceDef} on {sq}, where {byDef} on {sq2} can take it, but the engine prefers {reply}.",
+      "insight.good.trade.pin.miss": "After {best}, if your opponent recaptures with {reply}, {next} pins {pinnedDef} on {sq} against the king.",
+      "insight.good.trade.tempo.miss": "After {best}, if your opponent recaptures with {reply}, {next} attacks the queen on {sq}.",
+      "insight.good.trade.passed.miss": "After {best}, if your opponent recaptures with {reply}, you get a passed pawn on {sq}.",
+      "insight.good.trade.rim.miss": "After {best}, if your opponent recaptures with {reply}, their knight ends up on the edge, where it controls fewer squares.",
+
       "insight.tag.hangs_piece": "Hanging piece",
       "insight.tag.missed_capture": "Missed capture",
       "insight.tag.missed_mate": "Missed mate",
@@ -493,6 +523,7 @@
       "insight.tag.solid": "Solid alternative",
       "insight.tag.loses_material": "Loses material",
       "insight.tag.tactic_available": "Tactic available",
+      "insight.tag.stalemate": "Stalemate",
       "insight.tag.good_mate": "Checkmate",
       "insight.tag.good_offer": "Material offer",
       "insight.tag.good_capture": "Capture",
@@ -1567,6 +1598,11 @@
 
   function analyzeUserSide(ctx, list) {
     const { chess, user, best, mover } = ctx;
+    // The game ends right there, in a draw: nothing else about the move matters.
+    if (user.after.isStalemate()) {
+      pushCandidate(list, "stalemate", "insight.stalemate", { san: user.san }, { concept: null });
+      return;
+    }
     // Allowing an immediate checkmate: exact.
     const reply = findMateInOne(user.after);
     if (reply) {
@@ -1802,7 +1838,9 @@
 
     // A quiet best move: say why when we can. Without a reason the tag is only
     // given when the user went for a forcing move (capture or check) instead.
-    if (isQuiet(best) && !best.mate) {
+    // A move that puts material on offer is not called quiet: missReasons tells the offer.
+    if (isQuiet(best) && !best.mate && (offerReason(best, () => {}) || givenUp(best))) ctx.offered = true;
+    else if (isQuiet(best) && !best.mate) {
       const afterBest = threatsAfter(best);
       const rescued = ctx.beforeThreats.filter((entry) => {
         const now = entry.idx === best.fromIdx ? best.toIdx : entry.idx;
@@ -1889,6 +1927,15 @@
     const drop = (...tags) => {
       for (let i = list.length - 1; i >= 0; i -= 1) if (tags.includes(list[i].tag)) list.splice(i, 1);
     };
+    if (has("stalemate")) {
+      // A missed mate is still worth naming, as a plain fact: "look at checks first" is not the lesson of a stalemate.
+      for (let i = list.length - 1; i >= 0; i -= 1) {
+        const wording = list[i].tag === "missed_mate" ? GOOD_WORDING[list[i].key] : null;
+        if (wording) list[i].key = wording[1];
+        else if (list[i].tag !== "stalemate" && !list[i].late) list.splice(i, 1);
+      }
+      return;
+    }
     const mateFact = has("missed_mate") || has("allows_mate");
     if (list.some((entry) => entry.key === "insight.missed_mate.san")) {
       drop("missed_capture", "fork_available", "pin_or_skewer", "discovered_attack", "sacrifice_best", "missed_promotion",
@@ -2299,6 +2346,12 @@
     return false;
   }
 
+  // The moved piece is taken on its new square, and that costs material on the square itself.
+  function givenUp(move) {
+    const steps = lineSteps(move);
+    return !move.capture && steps.length >= 2 && steps[0].move.to === move.toIdx && destLoss(move) >= SACRIFICE_MIN;
+  }
+
   // Reasons that take more looking for: the pawns, the plan of the line, the rooks. Most telling first.
   function quietReasons(ctx, move, add) {
     const { mover, phase } = ctx;
@@ -2314,7 +2367,7 @@
     const rank = relativeRank(mover, toIdx);
 
     // A piece given up on its new square although something else is won for it.
-    if (!move.capture && steps.length >= 2 && steps[0].move.to === toIdx && destLoss(move) >= SACRIFICE_MIN) {
+    if (givenUp(move)) {
       add("good_offer", "insight.good.offer.taken", {
         piece: move.onTo, sq: move.to, by: typeOf(steps[0].move.piece), sq2: sqOf(steps[0].move.from), reply: steps[0].san, next: steps[1].san,
       });
@@ -2450,6 +2503,10 @@
 
     praise(["missed_mate"]);
     if (move.mate) return out;
+    if (move.after.isStalemate()) {
+      add("good_move", "insight.good.stalemate", { best: move.san });
+      return out;
+    }
     const offers = offerReason(move, add);
     // What the line wins is said by the offer when there is one.
     praise(offers ? TACTIC_TAGS.filter((tag) => tag !== "tactic_available" && tag !== "missed_capture") : TACTIC_TAGS);
@@ -2496,6 +2553,19 @@
     }
     if (!out.length && !(mate && !mate.forMover)) quietReasons(Object.assign({ count: () => out.length }, ctx), move, add);
     return out;
+  }
+
+  // The reasons for the best move, for someone who played `user` (or nothing): the ones that hold for that move too explain nothing.
+  function missReasons(ctx, best, user) {
+    const id = (reason) => JSON.stringify([reason.key, Object.assign({}, reason.raw, { best: null })]);
+    const shared = user ? goodReasons(ctx, user).map(id) : [];
+    // A check that only checks is no reason to have played it (CNT-009).
+    // ("cxd6 leaves the bishop on h6, but the engine prefers cxd6": two captures written the same way only confuse.)
+    const clear = (reason) => !shared.includes(id(reason)) && reason.raw.reply !== best.san && reason.key !== "insight.good.check";
+    return goodReasons(ctx, best).filter(clear).slice(0, MAX_GOOD_MESSAGES).map((reason) => {
+      const key = `${reason.key}.miss`;
+      return key in STRINGS.es ? Object.assign({}, reason, { key, raw: Object.assign({ best: best.san }, reason.raw) }) : reason;
+    });
   }
 
   function emptyResult(extra) {
@@ -2560,6 +2630,7 @@
     const verdict = judged.verdict;
     const result = emptyResult({ phase, verdict, features: { best: publicMove(best), user: publicMove(user) } });
     const list = [];
+    let ctx = null;
 
     const timing = input.timing && typeof input.timing === "object" ? input.timing : {};
     const timedOut = timing.timedOut === true || (assessment && assessment.reason === "timeout");
@@ -2572,8 +2643,18 @@
 
     if (verdict === "equivalent" || verdict === "close") {
       if (assessment && assessment.mateExtraMoves > 0 && best) {
-        // Both moves mate (or win by force); the user's is just slower.
-        pushCandidate(list, "solid", "insight.slower_mate", { best: best.san }, { late: true, concept: null });
+        const userMate = mateOfScore(assessment.userScore);
+        const reply = userMate && !userMate.forMover ? findMateInOne(user.after) : null;
+        if (reply) {
+          // Mated either way, but this move allows it at once.
+          pushCandidate(list, "allows_mate", "insight.allows_mate.san",
+            { san: user.san, reply: chessApi().moveToSan(user.after, reply) }, { late: true, concept: null });
+        } else if (userMate && !userMate.forMover) {
+          pushCandidate(list, "allows_mate", "insight.sooner_mate", { san: user.san }, { late: true, concept: null });
+        } else {
+          // Both moves mate; the user's is just slower.
+          pushCandidate(list, "solid", "insight.slower_mate", { best: best.san }, { late: true, concept: null });
+        }
       } else if (verdict === "close" && best) {
         // "The gap is small" is only said up to 2.5 win% (beyond it a second search put
         // the move clearly further behind one time in three): above that, nothing.
@@ -2584,7 +2665,7 @@
         pushCandidate(list, "solid", "insight.solid", { san: user.san }, { late: true, concept: null });
       }
     } else if (verdict === "worse" || verdict === "nomove") {
-      const ctx = Object.assign(threatContext(), { best, user, allowsMateHint: null, missedMateHint: null });
+      ctx = Object.assign(threatContext(), { best, user, allowsMateHint: null, missedMateHint: null });
       // Engine facts about forced mates that a mate-in-one search cannot see.
       if (assessment) {
         const userMate = mateOfScore(assessment.userScore);
@@ -2627,6 +2708,12 @@
       chosen.push(entry);
     };
     list.filter((entry) => !entry.late).forEach((entry) => take(entry, strongLimit));
+    // Nothing found by comparing the moves: what the best one does, as it would be told to whoever played it.
+    // A sacrifice is told next to a remark that is only about the person's move, too.
+    if (ctx && best && !chosen.length) chosen.push(...missReasons(ctx, best, user));
+    else if (ctx && ctx.offered && chosen.every((entry) => ["loses_material", "king_safety"].includes(entry.tag))) {
+      chosen.push(...missReasons(ctx, best, user).slice(0, 1));
+    }
     if (!chosen.length) list.filter((entry) => entry.filler).forEach((entry) => take(entry, strongLimit));
     if (!chosen.length && (verdict === "worse" || verdict === "nomove") && best) {
       // We do not know why. Say so; and when the move was clearly worse do not

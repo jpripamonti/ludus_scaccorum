@@ -200,6 +200,8 @@
       "coach.verdict.missed_mate": "Había un mate forzado y no lo jugaste: {best}.",
       "coach.verdict.missedMateWinning": "Seguías ganando ({eval}), pero había un mate forzado: {best}. Un mate perdido cuesta puntos igual.",
       "coach.verdict.slowerMate": "Seguís ganando: tu jugada también lleva a un mate, pero tarda más. {best} llegaba antes.",
+      "coach.verdict.soonerMate": "El rival ya tenía un mate forzado. Con {best} aguantabas más.",
+      "coach.verdict.stalemate": "Ahogaste al rival y la partida termina en tablas. Era mejor {best}.",
       "coach.label.missedMate": "Mate perdido",
       "coach.verdict.timeout": "Se acabó el tiempo antes de que movieras. La mejor era {best}.",
       "coach.verdict.skip": "Salteaste esta posición. La mejor era {best}.",
@@ -391,6 +393,8 @@
       "coach.verdict.missed_mate": "There was a forced mate and you did not play it: {best}.",
       "coach.verdict.missedMateWinning": "You were still winning ({eval}), but there was a forced mate: {best}. A missed mate still costs points.",
       "coach.verdict.slowerMate": "Still winning: your move also leads to a mate, but it takes longer. {best} gets there sooner.",
+      "coach.verdict.soonerMate": "Your opponent already had a forced mate. {best} would have held out longer.",
+      "coach.verdict.stalemate": "That is stalemate, and the game ends in a draw. {best} was better.",
       "coach.label.missedMate": "Missed mate",
       "coach.verdict.timeout": "Time ran out before you moved. The best move was {best}.",
       "coach.verdict.skip": "You skipped this position. The best move was {best}.",
@@ -633,14 +637,18 @@
   // A move that also leads to a forced mate, only later than the best one (RK-3). Scoring records the extra moves (`mateExtraMoves`), but it
   // records the same number for a LOST position that is mated sooner than it had to be: only a move whose own score is a mate FOR the mover
   // is "still winning", so the score is decoded here and a record without it says nothing.
-  function isSlowerMate(answer) {
+  const isSlowerMate = (answer) => mateRace(answer) > 0;
+
+  // 1: the move mates, later than the best one. -1: the mover is mated, sooner than with the best one. 0: neither, or not known.
+  function mateRace(answer) {
     const assessment = (answer && answer.assessment) || {};
-    if (!(assessment.mateExtraMoves > 0) || assessment.reason !== "ok") return false;
+    if (!(assessment.mateExtraMoves > 0) || assessment.reason !== "ok") return 0;
     const score = Number.isFinite(answer.userScore) ? answer.userScore : assessment.userScore;
     const scoring = L().Scoring;
-    if (!Number.isFinite(score) || !scoring || typeof scoring.decodeScore !== "function") return false;
+    if (!Number.isFinite(score) || !scoring || typeof scoring.decodeScore !== "function") return 0;
     const decoded = scoring.decodeScore(score);
-    return Boolean(decoded && decoded.kind === "mate" && decoded.mateMoves > 0);
+    if (!decoded || decoded.kind !== "mate") return 0;
+    return decoded.mateMoves > 0 ? 1 : -1;
   }
 
   // The i18n key of the one-sentence verdict, and the parameters it needs. The third argument is only
@@ -657,6 +665,9 @@
       return { key: "coach.verdict.no_move", params };
     }
     const assessment = ans.assessment || {};
+    // Insights only gives this tag to a stalemate that threw something away.
+    if (ans.insights && Array.isArray(ans.insights.tags) && ans.insights.tags.includes("stalemate")) return { key: "coach.verdict.stalemate", params };
+    if (mateRace(ans) < 0) return { key: "coach.verdict.soonerMate", params };
     if (assessment.reason === "allows_mate") return { key: "coach.verdict.allows_mate", params };
     if (assessment.reason === "missed_mate") {
       if (stillWinningAfterMissedMate(ans)) {
@@ -1059,7 +1070,7 @@
   // One picture for every tag Insights can emit (Insights.TAGS; a test keeps the two lists together). The picture sits next to the sentence
   // that already says everything, so it is decoration (aria-hidden) and only has to tell the tags apart at a glance.
   const INSIGHT_ICONS = {
-    hangs_piece: "alert", missed_capture: "target", missed_mate: "trophy", allows_mate: "alert", missed_check: "target",
+    hangs_piece: "alert", missed_capture: "target", missed_mate: "trophy", allows_mate: "alert", stalemate: "alert", missed_check: "target",
     quiet_best: "lightbulb", sacrifice_best: "sparkles", back_rank: "shield", fork_available: "swords", pin_or_skewer: "target",
     discovered_attack: "eye", missed_promotion: "star", development: "rook", king_safety: "shield", endgame_technique: "book",
     open_file: "rook", outpost: "flag", trade_when_ahead: "refresh", time_trouble: "clock", solid: "check", other: "info",
