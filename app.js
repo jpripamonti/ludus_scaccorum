@@ -153,6 +153,8 @@ const revealBestBtn = document.getElementById("reveal-best-btn");
 const revealGameBtn = document.getElementById("reveal-game-btn");
 const resultAnalysisBtn = document.getElementById("result-analysis-btn");
 const resultAnalysisResetBtn = document.getElementById("result-analysis-reset-btn");
+const retryLookBtn = document.getElementById("retry-look-btn");
+const retryShowBtn = document.getElementById("retry-show-btn");
 const boardArrowsEl = document.getElementById("board-arrows");
 const roundStatusEl = document.getElementById("round-status");
 const roundTurnEl = document.getElementById("round-turn");
@@ -328,6 +330,8 @@ const TRANSLATIONS = {
     "play.handoff.cta": "Tocar para empezar",
     "play.expand": "Ver todo el análisis",
     "play.collapse": "Volver al tablero",
+    "play.retry.look": "Mirar de nuevo",
+    "play.retry.show": "Ver la respuesta",
     "play.key.next": "Siguiente",
     "play.key.explore": "Explorar",
     "play.key.best": "Mejor",
@@ -621,6 +625,8 @@ const TRANSLATIONS = {
     "play.handoff.cta": "Tap to start",
     "play.expand": "Show the full analysis",
     "play.collapse": "Back to the board",
+    "play.retry.look": "Look again",
+    "play.retry.show": "Show the answer",
     "play.key.next": "Next",
     "play.key.explore": "Explore",
     "play.key.best": "Best",
@@ -1412,6 +1418,8 @@ const STATE = {
     pv: null,
     review: null,
     shown: { best: false, game: false },
+    // The unscored second try after a clear mistake (see "Look again"): null, or { stage: "offer" | "look" | "checking" | "done", last }.
+    retry: null,
   },
   duel: {
     players: [...DUEL_DEFAULT_PLAYERS],
@@ -2148,7 +2156,8 @@ function syncMoveQuality() {
   if (!gameLayoutEl || !gameLayoutEl.dataset) return;
   const context = STATE.resultView.visible ? STATE.resultView.context : null;
   const answer = context && context.kind === "round_solo" ? context.answers[0] : null;
-  if (answer && answer.uci) gameLayoutEl.dataset.moveQ = answer.assessment.qualityCode;
+  // The verdict of the first move must not colour the one being tried.
+  if (answer && answer.uci && !(retryActive() && STATE.resultView.analysisMode)) gameLayoutEl.dataset.moveQ = answer.assessment.qualityCode;
   else delete gameLayoutEl.dataset.moveQ;
 }
 
@@ -2166,13 +2175,15 @@ function updateResultAnalysisControls() {
   if (resultOverlayEl) resultOverlayEl.classList.toggle("analysis-mode", analysisMode);
   if (resultAnalysisBtn) {
     resultAnalysisBtn.disabled = !visible || analysisMode;
-    resultAnalysisBtn.classList.toggle("hidden", analysisMode);
+    resultAnalysisBtn.classList.toggle("hidden", analysisMode || retryActive());
     resultAnalysisBtn.setAttribute("aria-pressed", analysisMode ? "true" : "false");
   }
+  if (retryLookBtn) retryLookBtn.classList.toggle("hidden", !retryActive() || STATE.resultView.retry.stage !== "offer");
+  if (retryShowBtn) retryShowBtn.classList.toggle("hidden", !retryActive());
   if (resultAnalysisLabelEl) resultAnalysisLabelEl.textContent = t("buttons.exploreBoard");
   if (resultAnalysisResetBtn) {
     resultAnalysisResetBtn.disabled = !visible || !analysisMode;
-    resultAnalysisResetBtn.classList.toggle("hidden", !analysisMode);
+    resultAnalysisResetBtn.classList.toggle("hidden", !analysisMode || retryActive());
   }
 }
 
@@ -2204,6 +2215,123 @@ function resetResultAnalysisBoard() {
   updateResultAnalysisControls();
   if (hadFocus && resultAnalysisBtn) resultAnalysisBtn.focus();
   renderResultViewContext();
+}
+
+// ---------- "Look again": an unscored second try after a clear mistake ----------
+// The score, the record and the notebook card are those of the first move: they are done before the offer is drawn. Until the
+// person finds a good move or asks for the answer, neither the panel nor the dock names the best move. The clock has stopped
+// by then, so a timed session offers it too; a duel does not, nor does a round reopened from the summary.
+
+function retryActive() {
+  const retry = STATE.resultView.retry;
+  return Boolean(retry && retry.stage !== "done");
+}
+
+function retryOffered(context) {
+  const coach = ludusModule("Coach");
+  const answer = context && context.kind === "round_solo" ? context.answers[0] : null;
+  if (!coach || typeof coach.renderRetry !== "function" || !answer || !answer.uci || answer.hit) return false;
+  // The second hint already draws the best move on the board.
+  if (answer.hintsUsed >= 2 || !context.best || !context.best.uci || context.best.uci === answer.uci) return false;
+  return ["bad", "blunder"].includes(answer.assessment.qualityCode);
+}
+
+// The message of the panel has just changed under the person's feet: the focus goes to it, which also reads it out.
+function focusRetryMessage() {
+  const message = roundResultEl && typeof roundResultEl.querySelector === "function" ? roundResultEl.querySelector(".co-retry-msg") : null;
+  if (coachScrollEl) coachScrollEl.scrollTop = 0;
+  if (message && typeof message.focus === "function") message.focus({ preventScroll: true });
+}
+
+function startRetry() {
+  const retry = STATE.resultView.retry;
+  if (!STATE.resultView.visible || !retry || retry.stage !== "offer") return;
+  STATE.resultView.retry = { stage: "look", last: null };
+  STATE.resultView.analysisMode = true;
+  setUiPhase("result_analysis", false);
+  setCoachExpanded(false);
+  applyResultSnapshotToBoard();
+  // The first move's arrow would only be in the way of a fresh look.
+  STATE.revealed = { best: null, game: null, user: null, userAlt: null };
+  renderBoard();
+  renderResultViewContext();
+  updateResultAnalysisControls();
+  const square = boardEl && typeof boardEl.querySelector === "function" ? boardEl.querySelector('.square[tabindex="0"]') : null;
+  if (square && typeof square.focus === "function") square.focus({ preventScroll: true });
+  announcePlay(`${t("coach.retry.looking", { san: sanForPerson(STATE.resultView.context.answers[0].san) })} ${roundTurnEl ? roundTurnEl.textContent : ""}`);
+}
+
+// A move played during the second look: judged like an answer (same reference, same engine budget) but never recorded.
+async function tryRetryMove(move) {
+  const context = STATE.resultView.context;
+  const position = STATE.positions[STATE.index];
+  if (!position || STATE.resultView.retry.stage !== "look") return;
+  const base = new Chess(context.fen);
+  const uci = moveToUci(move);
+  const last = { kind: "failed", san: moveToSan(base, move), replySan: "", score: NaN };
+  STATE.selection = null;
+  STATE.legalMoves = [];
+  if (uci === context.answers[0].uci) {
+    STATE.resultView.retry = { stage: "look", last: { ...last, kind: "same" } };
+    renderBoard();
+    renderResultViewContext();
+    announcePlay(t("coach.retry.same", { san: sanForPerson(last.san) }));
+    return;
+  }
+  const checking = { stage: "checking", last: null };
+  STATE.resultView.retry = checking;
+  setUiPhase("result_analysis", true);
+  STATE.board.makeMove(move);
+  noteBoardMove(move);
+  renderBoard();
+  updateRoundTurn();
+  moveFeedback(move);
+  renderResultViewContext();
+  announcePlay(t("coach.retry.checking"));
+  const sessionToken = STATE.sessionToken;
+  try {
+    const answers = [{ move, noMoveReason: "", hintsUsed: 0, timeSpentMs: 0, playerIndex: 0 }];
+    const evaluation = await evaluateRoundAnswers(base, position, answers, getRoundEvaluationPlan(base, position, 1));
+    const answer = evaluation && evaluation.answers[0];
+    if (answer) {
+      last.kind = uci === context.best.uci ? "best" : answer.hit ? "good" : "wrong";
+      last.replySan = answer.replySan;
+      last.score = answer.userScore;
+    }
+  } catch (error) {
+    console.warn("[Ludus] the second try could not be evaluated", error);
+  }
+  // The answer was shown, or the person went on, while the engine was looking.
+  if (!isCurrentSessionWork(sessionToken) || STATE.resultView.retry !== checking) return;
+  if (last.kind === "best" || last.kind === "good") {
+    playSound("correct");
+    finishRetry(last);
+    return;
+  }
+  if (last.kind === "wrong") playSound("wrong");
+  STATE.resultView.retry = { stage: "offer", last };
+  STATE.resultView.analysisMode = false;
+  setUiPhase("result", true);
+  applyResultSnapshotToBoard();
+  renderResultViewContext();
+  updateResultAnalysisControls();
+  clearAnnouncements();
+  focusRetryMessage();
+}
+
+// The full result, with the best move drawn on the board. `found` is the move of the second look that was right.
+function finishRetry(found = null) {
+  if (!STATE.resultView.visible || !retryActive()) return;
+  STATE.resultView.retry = found ? { stage: "done", last: found } : null;
+  STATE.resultView.analysisMode = false;
+  closePromotionPicker({ skipFocusReturn: true });
+  setUiPhase("result", true);
+  applyResultSnapshotToBoard();
+  renderResultViewContext();
+  updateResultAnalysisControls();
+  revealSpecificMove("best");
+  clearAnnouncements();
+  bringResultIntoView();
 }
 
 // Coach panel -> board: shows the position after `ply` moves of an engine line (0 =
@@ -2385,8 +2513,8 @@ function revealsNewMove(type) {
 }
 
 function prepareRevealButtons(hasGameMove) {
-  if (revealBestBtn) revealBestBtn.classList.toggle("hidden", !revealsNewMove("best"));
-  if (revealGameBtn) revealGameBtn.classList.toggle("hidden", !hasGameMove || !revealsNewMove("game"));
+  if (revealBestBtn) revealBestBtn.classList.toggle("hidden", retryActive() || !revealsNewMove("best"));
+  if (revealGameBtn) revealGameBtn.classList.toggle("hidden", retryActive() || !hasGameMove || !revealsNewMove("game"));
   syncRevealButtons();
 }
 
@@ -2396,7 +2524,16 @@ function renderSoloResultPanels(context) {
   setResultLive(qualityLabel(answer.uci ? answer.assessment.qualityCode : "no_move"), roundSummaryText(answer));
   if (roundResultEl) roundResultEl.textContent = "";
   let drawn = false;
-  if (coach && typeof coach.renderRound === "function" && roundResultEl) {
+  if (retryActive() && roundResultEl) {
+    try {
+      coach.renderRetry(roundResultEl, context, coachApi());
+      drawn = true;
+    } catch (error) {
+      console.error("[Ludus] the coach panel failed to offer a second try", error);
+      STATE.resultView.retry = null;
+    }
+  }
+  if (!drawn && coach && typeof coach.renderRound === "function" && roundResultEl) {
     try {
       coach.renderRound(roundResultEl, context, coachApi());
       drawn = true;
@@ -2461,6 +2598,7 @@ function coachApi() {
     pv: STATE.resultView.pv || null,
     onStep: stepEngineLine,
     onOpenRound: openSummaryRound,
+    retry: STATE.resultView.retry,
     matchText: isDuelMode() ? duelMatchScoreText() : "",
   };
 }
@@ -2543,6 +2681,7 @@ function hideResultOverlay() {
   STATE.resultView.context = null;
   STATE.resultView.pv = null;
   STATE.resultView.review = null;
+  STATE.resultView.retry = null;
   STATE.resultView.shown = { best: false, game: false };
   syncRevealButtons();
   resultOverlayEl.classList.add("hidden");
@@ -2559,6 +2698,8 @@ function captureResultViewSnapshot() {
     context: STATE.resultView.context,
     snapshotFen: STATE.resultView.snapshotFen,
     snapshotRevealed: STATE.resultView.snapshotRevealed,
+    // A second try under way comes back as the offer it started from.
+    retry: retryActive() ? { stage: "offer", last: null } : STATE.resultView.retry,
     duel: isDuelMode() ? {
       roundResults: STATE.duel.roundResults.slice(),
       currentPlayer: STATE.duel.currentPlayer,
@@ -2575,6 +2716,7 @@ function restoreResultView(snapshot) {
   STATE.resultView.context = snapshot.context;
   STATE.resultView.snapshotFen = snapshot.snapshotFen;
   STATE.resultView.snapshotRevealed = snapshot.snapshotRevealed;
+  STATE.resultView.retry = snapshot.retry || null;
   if (snapshot.duel) {
     STATE.duel.roundResults = snapshot.duel.roundResults;
     STATE.duel.currentPlayer = snapshot.duel.currentPlayer;
@@ -2833,7 +2975,7 @@ function shortcutsEnabled() {
 // The keys are also told to assistive technology (the legend under the next button is decorative).
 function syncShortcutAttributes() {
   const on = shortcutsEnabled();
-  [[hintBtn, "H"], [nextBtn, "N"], [resultAnalysisBtn, "E"], [revealBestBtn, "B"], [revealGameBtn, "M"]].forEach(([el, key]) => {
+  [[hintBtn, "H"], [nextBtn, "N"], [resultAnalysisBtn, "E"], [retryLookBtn, "E"], [revealBestBtn, "B"], [retryShowBtn, "B"], [revealGameBtn, "M"]].forEach(([el, key]) => {
     if (!el) return;
     if (on) el.setAttribute("aria-keyshortcuts", key);
     else el.removeAttribute("aria-keyshortcuts");
@@ -2850,7 +2992,10 @@ function renderKeyLegend() {
   const entry = (key, label) => util.h("span", { class: "co-legend-entry" }, util.h("kbd", { class: "kbd" }, key), label);
   const reviewing = Boolean(STATE.resultView.review);
   legendEl.appendChild(entry("N", t("play.key.next")));
-  if (!reviewing || STATE.resultView.snapshotFen) {
+  if (retryActive()) {
+    if (STATE.resultView.retry.stage === "offer") legendEl.appendChild(entry("E", t("play.retry.look")));
+    legendEl.appendChild(entry("B", t("play.retry.show")));
+  } else if (!reviewing || STATE.resultView.snapshotFen) {
     legendEl.appendChild(entry("E", t("play.key.explore")));
     if (revealsNewMove("best")) legendEl.appendChild(entry("B", t("play.key.best")));
     if (revealsNewMove("game")) legendEl.appendChild(entry("M", t("play.key.master")));
@@ -5430,6 +5575,8 @@ async function evaluateRoundAnswers(base, position, answers, plan, hooks = {}) {
       provisional,
       assessment,
       userScore,
+      // What the rival answers to this move, when the engine's line goes that far.
+      replySan: uci ? pvToSan(fen, userPv || (lines.find((line) => lineFirstUci(line) === uci) || {}).pv, 2)[1] || "" : "",
       userEvalText: Number.isFinite(userScore) ? formatScoreText(userScore) : t("common.notAvailable"),
       hit: Boolean(uci) && !estimated && hintsUsed < 3 && (assessment.isBest || assessment.accuracy >= HIT_ACCURACY),
       insights: insight,
@@ -6827,6 +6974,10 @@ function moveFeedback(move, forcedKind) {
 
 // A move made on the analysis board (no scoring): it is played, remembered as the last move and felt like any other.
 function playAnalysisMove(move) {
+  if (retryActive()) {
+    void tryRetryMove(move);
+    return;
+  }
   STATE.board.makeMove(move);
   noteBoardMove(move);
   STATE.selection = null;
@@ -7832,6 +7983,7 @@ function buildRoundContext(kind, position, evaluation) {
     hit: answer.hit,
     isSacrifice: answer.isSacrifice,
     userScore: answer.userScore,
+    replySan: answer.replySan,
     assessment: answer.assessment,
     insights: {
       tags: answer.insights.tags || [],
@@ -8176,6 +8328,7 @@ function renderSoloRoundOutcome(base, position, evaluation) {
   STATE.revealed = soloResultMarks(context, answer.move);
   captureResultSnapshot(position.fen);
   STATE.resultView.context = context;
+  STATE.resultView.retry = retryOffered(context) ? { stage: "offer", last: null } : null;
   placeResultBoard();
   renderBoard();
   context.rewards = recordRoundOutcome(position, base, evaluation);
@@ -9330,6 +9483,11 @@ function refreshLocalizedUi() {
 function revealSpecificMove(type) {
   const context = STATE.resultView.context;
   if (!context || !STATE.resultView.visible || context.kind === "session_summary") return;
+  // Before the answer is out, asking for the best move is asking for the answer.
+  if (retryActive()) {
+    if (type === "best") finishRetry();
+    return;
+  }
   if (!STATE.revealed) STATE.revealed = {};
   const shown = STATE.resultView.shown || (STATE.resultView.shown = { best: false, game: false });
   const source = type === "best" ? context.best : context.master;
@@ -10793,6 +10951,8 @@ if (resultAnalysisBtn) {
     enterResultAnalysisMode();
   });
 }
+if (retryLookBtn) retryLookBtn.addEventListener("click", () => startRetry());
+if (retryShowBtn) retryShowBtn.addEventListener("click", () => finishRetry());
 if (resultAnalysisResetBtn) {
   resultAnalysisResetBtn.addEventListener("click", () => {
     resetResultAnalysisBoard();
@@ -10867,7 +11027,8 @@ function onGameKeydown(event) {
     }
   } else if (key === "e") {
     event.preventDefault();
-    if (STATE.resultView.analysisMode) resetResultAnalysisBoard();
+    if (retryActive()) startRetry();
+    else if (STATE.resultView.analysisMode) resetResultAnalysisBoard();
     else enterResultAnalysisMode();
   } else if (key === "b") {
     event.preventDefault();

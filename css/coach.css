@@ -1037,6 +1037,9 @@ html[data-motion="reduce"] .co-score.is-bump .co-score-value { animation: none; 
   border-radius: var(--radius-xl);
   background-color: var(--color-surface-2);
 }
+/* The second look after a clear mistake (js/ui/coach.js renderRetry). */
+.co-retry { display: grid; gap: var(--space-2); }
+.co-retry p { margin: 0; }
 /* The how-to-play line of the very first session (app.js prependFirstRunNote, QA UX-027): a quiet note, not a card of its own. */
 .co-first-run {
   margin: 0;

@@ -179,6 +179,21 @@
       "coach.note.provisional": "Puntos estimados: esta jugada no se pudo medir a fondo.",
       "coach.note.fallback": "El motor fuerte todavía no estaba listo: esta ronda la evaluó el de respaldo, que analiza menos a fondo. Tomá los puntos como una estimación.",
       "coach.note.refining": "Refinando el análisis…",
+      "coach.retry.title": "Segunda mirada",
+      "coach.retry.verdict.bad": "Esta jugada empeora tu posición.",
+      "coach.retry.verdict.blunder": "Te cuesta muchas chances de ganar.",
+      "coach.retry.verdict.allows_mate": "Esta jugada le permite un mate forzado al rival.",
+      "coach.retry.verdict.missed_mate": "Había un mate forzado y no lo jugaste.",
+      "coach.retry.reply": "Después de {san}, tu rival puede responder {reply}.",
+      "coach.retry.ask": "¿Buscás una mejor antes de ver la respuesta? Tus puntos no cambian.",
+      "coach.retry.looking": "Buscá una jugada mejor que {san} y jugala en el tablero.",
+      "coach.retry.checking": "Revisando tu jugada…",
+      "coach.retry.same": "{san} es la jugada que ya hiciste. Buscá otra.",
+      "coach.retry.wrong": "{san} tampoco alcanza.",
+      "coach.retry.wrongPct": "{san} tampoco alcanza: te deja con {user}% de chances de ganar, y con la mejor tenés {best}%.",
+      "coach.retry.failed": "No se pudo revisar {san}. Probá de nuevo o mirá la respuesta.",
+      "coach.retry.foundBest": "En la segunda mirada encontraste la mejor jugada: {san}. Tus puntos no cambian.",
+      "coach.retry.foundGood": "En la segunda mirada encontraste una buena jugada: {san}. Tus puntos no cambian.",
       "coach.verdict.brilliant": "Encontraste la mejor jugada, y es un sacrificio: entregás material a cambio de algo mejor.",
       "coach.verdict.brilliantMaster": "Encontraste la jugada de {master}, la mejor. Es un sacrificio: entregás material a cambio de algo mejor.",
       "coach.verdict.brilliantEquivalent": "Tu jugada es tan buena como la mejor, y es un sacrificio: entregás material a cambio de algo mejor.",
@@ -377,6 +392,21 @@
       "coach.note.provisional": "Estimated points: this move could not be measured in depth.",
       "coach.note.fallback": "The strong engine was not ready yet: this round was scored by the backup engine, which looks less deeply. Take the points as an estimate.",
       "coach.note.refining": "Refining the analysis…",
+      "coach.retry.title": "Second look",
+      "coach.retry.verdict.bad": "This move makes your position worse.",
+      "coach.retry.verdict.blunder": "It costs you a lot of win chance.",
+      "coach.retry.verdict.allows_mate": "This move lets the opponent force a checkmate.",
+      "coach.retry.verdict.missed_mate": "There was a forced mate and you did not play it.",
+      "coach.retry.reply": "After {san}, your opponent can answer {reply}.",
+      "coach.retry.ask": "Want to look for a better one before seeing the answer? Your points do not change.",
+      "coach.retry.looking": "Look for a better move than {san} and play it on the board.",
+      "coach.retry.checking": "Checking your move…",
+      "coach.retry.same": "{san} is the move you already played. Look for another one.",
+      "coach.retry.wrong": "{san} is not good enough either.",
+      "coach.retry.wrongPct": "{san} is not good enough either: it leaves you with a {user}% win chance, and the best move gives {best}%.",
+      "coach.retry.failed": "{san} could not be checked. Try again or see the answer.",
+      "coach.retry.foundBest": "On your second look you found the best move: {san}. Your points do not change.",
+      "coach.retry.foundGood": "On your second look you found a good move: {san}. Your points do not change.",
       "coach.verdict.brilliant": "You found the best move, and it is a sacrifice: you give up material for something better.",
       "coach.verdict.brilliantMaster": "You found {master}'s move, the best one. It is a sacrifice: you give up material for something better.",
       "coach.verdict.brilliantEquivalent": "Your move is as good as the best one, and it is a sacrifice: you give up material for something better.",
@@ -1352,7 +1382,7 @@
         h("h2", { class: "co-hero-title", tabindex: "-1", "data-focus": "" },
           h("span", { class: "co-glyph", "aria-hidden": "true" }, info.glyph),
           h("span", null, info.label, answer.uci && answer.san ? [" ", h("span", { class: "co-hero-move" }, showSan(answer.san, lang))] : null)),
-        h("p", { class: "co-hero-verdict" }, reason ? reason.text : verdictText(context, answer, lang))),
+        h("p", { class: "co-hero-verdict" }, (options && options.verdict) || (reason ? reason.text : verdictText(context, answer, lang)))),
       chips.length ? h("div", { class: "co-chips" }, chips) : null);
   }
 
@@ -1815,6 +1845,70 @@
       category || year ? h("p", { class: "co-fact-meta" }, [category, year].filter(Boolean).join(" · ")) : null);
   }
 
+  // ---------- DOM: the second look (app.js "Look again") ----------
+
+  // What to say of a clear mistake without naming the best move.
+  function retryVerdict(answer, lang) {
+    const assessment = answer.assessment || {};
+    if (assessment.reason === "allows_mate") return t("coach.retry.verdict.allows_mate", {}, lang);
+    if (assessment.reason === "missed_mate") return t("coach.retry.verdict.missed_mate", {}, lang);
+    return t(assessment.qualityCode === "bad" ? "coach.retry.verdict.bad" : "coach.retry.verdict.blunder", {}, lang);
+  }
+
+  function retryReply(move, lang) {
+    return move && move.san && move.replySan ? t("coach.retry.reply", { san: showSan(move.san, lang), reply: showSan(move.replySan, lang) }, lang) : "";
+  }
+
+  function retryMessage(context, answer, retry, lang) {
+    const last = retry.last;
+    if (retry.stage === "checking") return t("coach.retry.checking", {}, lang);
+    if (last) {
+      const san = showSan(last.san, lang);
+      if (last.kind === "same") return t("coach.retry.same", { san }, lang);
+      if (last.kind === "failed") return t("coach.retry.failed", { san }, lang);
+      const user = Number.isFinite(last.score) ? winPercent(last.score) : null;
+      const best = context.best && Number.isFinite(context.best.score) ? winPercent(context.best.score) : null;
+      const lead = Number.isFinite(user) && Number.isFinite(best) && Math.round(best) > Math.round(user)
+        ? t("coach.retry.wrongPct", { san, user: Math.round(user), best: Math.round(best) }, lang)
+        : t("coach.retry.wrong", { san }, lang);
+      return [lead, retryReply(last, lang)].filter(Boolean).join(" ");
+    }
+    if (retry.stage === "look") return t("coach.retry.looking", { san: showSan(answer.san, lang) }, lang);
+    return retryReply(answer, lang);
+  }
+
+  // The result while the answer is still held back. api: { retry: { stage, last } }; its two buttons ("Look again", "Show the
+  // answer") are in the dock under the board (index.html), always in view on a phone.
+  // The verdict is only drawn with the first offer: after that the message is what matters, and on a phone the panel is short.
+  function renderRetry(el, context, api) {
+    if (!el || !getDoc() || !context) return;
+    const opts = api || {};
+    const lang = langOf(opts.lang);
+    const answer = answerOf(context, 0);
+    const retry = opts.retry;
+    if (!answer || !retry) return;
+    const message = retryMessage(context, answer, retry, lang);
+    const offer = retry.stage === "offer";
+    const first = offer && !retry.last;
+    clear(el);
+    [
+      first ? hero(context, answer, lang, { gaugeSize: opts.gaugeSize, verdict: retryVerdict(answer, lang) }) : null,
+      h("section", { class: "co-card co-retry", "aria-label": t("coach.retry.title", {}, lang) },
+        message ? h("p", { class: "co-retry-msg", tabindex: "-1" }, message) : null,
+        offer ? h("p", { class: "co-retry-ask" }, t("coach.retry.ask", {}, lang)) : null),
+      ...(first ? notesFor(context, answer, lang) : []),
+      first ? rewardsCard(context.rewards && context.rewards[0], lang) : null,
+    ].filter(Boolean).forEach((node) => el.appendChild(node));
+  }
+
+  // On the full result: the second look had found it.
+  function retryFoundNote(retry, lang) {
+    const last = retry && retry.stage === "done" ? retry.last : null;
+    if (!last) return null;
+    const text = t(last.kind === "best" ? "coach.retry.foundBest" : "coach.retry.foundGood", { san: showSan(last.san, lang) }, lang);
+    return h("p", { class: "co-note co-note-success", role: "note" }, icon("check", 16), h("span", null, text));
+  }
+
   function renderRound(el, context, api) {
     if (!el || !getDoc() || !context) return;
     const opts = api || {};
@@ -1824,6 +1918,7 @@
     clear(el);
     [
       hero(context, answer, lang, { gaugeSize: opts.gaugeSize }),
+      retryFoundNote(opts.retry, lang),
       ...notesFor(context, answer, lang),
       insightsCard(context, answer, lang),
       conceptsRow(answer, lang),
@@ -2248,6 +2343,7 @@
     renderTurn,
     renderEvaluating,
     renderRound,
+    renderRetry,
     renderDuel,
     renderDots,
     renderSummary,

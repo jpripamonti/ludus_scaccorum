@@ -216,6 +216,14 @@ async function playUci(page, uci) {
 }
 
 // A legal move that is not in the reference lines: the engine has to search it.
+// A clear mistake first offers a second look ("Look again" / "Show the answer"): the full result is one press away.
+async function showAnswer(page) {
+  const button = page.locator("#retry-show-btn");
+  if (!(await button.isVisible())) return;
+  await button.click();
+  await settle(page, 300);
+}
+
 const weakMove = (page) => page.evaluate(() => {
   const position = STATE.positions[STATE.index];
   const known = position.reference.lines.map((line) => line.uci);
@@ -595,6 +603,7 @@ async function regimeFlow(browser, vp, lang, axeMode) {
     if (stacked) assert.ok(await page.evaluate(() => document.querySelector(".co-hero-verdict").getBoundingClientRect().bottom <= document.querySelector("#coach-scroll").getBoundingClientRect().bottom), "the whole sentence is above the footer");
     else assert.ok(sameRect(thinking.board, result.board), `the result moved the board: ${thinking.board} -> ${result.board}`);
     assert.strictEqual(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains("co-hero-title")), true, "the verdict takes the focus");
+    await showAnswer(page);
     const verdict = await textOf(page, ".co-hero-verdict");
     assert.ok(verdict.length > 10, "a verdict in words");
     assert.ok((await page.locator(".co-cmp-row").count()) >= 2, "your move and the best one are compared");
@@ -1289,6 +1298,17 @@ async function keyboardScenario(browser) {
     await playUci(page, await weakMove(page));
     await waitResult(page);
     await settle(page, 700);
+
+    if (await page.locator("#retry-look-btn").isVisible()) {
+      step("a clear mistake: Tab reaches the two buttons, E looks again (the focus goes to the board) and B shows the answer");
+      audit("second look", await focusProbe(page, 40, "#game-layout"), ["#retry-look-btn", "#retry-show-btn", "#next-btn"]);
+      await page.keyboard.press("e");
+      await page.waitForFunction(() => document.activeElement && document.activeElement.matches("#board .square"));
+      await page.keyboard.press("b");
+      await page.waitForFunction(() => document.activeElement && document.activeElement.classList.contains("co-hero-title"));
+      assert.strictEqual(await page.locator("#reveal-best-btn").getAttribute("aria-pressed"), "true", "the answer is drawn on the board");
+      await page.keyboard.press("b");
+    }
 
     step("result: Tab reaches the tools, the lines, the panel and the next button, each with a ring");
     audit("result", await focusProbe(page, 40, "#game-layout"), ["#reveal-best-btn", "#result-analysis-btn", "co-line", "#next-btn"]);

@@ -85,7 +85,12 @@ async function playUci(page, uci) {
   await square(page, uci.slice(0, 2)).click();
   await square(page, uci.slice(2, 4)).click();
 }
-const waitResult = (page) => page.waitForFunction(() => STATE.ui.phase === "result" && Boolean(STATE.resultView.context) && document.querySelector("#game-layout").getAttribute("data-phase") === "result", null, { timeout: RESULT_TIMEOUT_MS });
+// After a clear mistake the full result waits for "Show the answer" (app.js "Look again").
+async function waitResult(page) {
+  await page.waitForFunction(() => STATE.ui.phase === "result" && Boolean(STATE.resultView.context) && document.querySelector("#game-layout").getAttribute("data-phase") === "result", null, { timeout: RESULT_TIMEOUT_MS });
+  const show = page.locator("#retry-show-btn");
+  if (await show.isVisible()) await show.click();
+}
 const startSession = (page, fens) => page.evaluate(async (list) => {
   await Ludus.game.startSession({ kind: "classic", title: "Teach", positions: list.map((fen, index) => ({ fen, source: "classic", id: `teach:${index}` })) });
 }, fens);

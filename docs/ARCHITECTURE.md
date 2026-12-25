@@ -900,6 +900,10 @@ left; on a phone the turn strip and the dock take the width of the screen and on
 skip while thinking, best / game / explore / reset on a result) at the same height, and the evaluating state draws skeletons in
 the shape of the result: nothing moves when the answer arrives.
 
+**The second look.** After a clear mistake (`bad` / `blunder`, solo, at most the first hint) the result first shows the verdict and what the move allows
+(`Ludus.Coach.renderRetry`), with "Look again" and "Show the answer" in the dock; `STATE.resultView.retry` = `{ stage: offer | look | checking | done, last }`.
+The round is already scored and recorded by then: the second try (`tryRetryMove`) is judged by `evaluateRoundAnswers` and never recorded.
+
 **Who draws what.** `app.js` owns the state, the flow and the words it needs even without the coach (`play.*`, `game.*`,
 `core.*`: the header, the live regions `#play-announce` and `#result-overlay-live`, a plain-text fallback of the result and of the
 summary when `Ludus.Coach` is missing). `Ludus.Coach` owns the words and pictures of the panel (`coach.*`, registered through

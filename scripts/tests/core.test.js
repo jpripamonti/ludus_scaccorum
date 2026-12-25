@@ -3473,6 +3473,99 @@ test("what a session earned is null only without a profile", async () => {
   await t.Ludus.game.abort();
 });
 
+// ---------- "Look again": the unscored second try (learning-7) ----------
+
+const panelText = (t) => {
+  const read = (node) => (node.children && node.children.length ? node.children.map(read).join(" ") : node.textContent || "");
+  return read(t.dom.document.getElementById("round-result"));
+};
+// This file stands in for the screens; the second look is drawn by the real coach panel.
+function makeRetryEnv() {
+  const t = makeEnv();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "..", "js/ui/coach.js"), "utf8"), t.env.context, { filename: "js/ui/coach.js" });
+  return t;
+}
+const hiddenButton = (t, id) => t.dom.document.getElementById(id).classList.contains("hidden");
+const retryStage = (t) => state(t, "STATE.resultView.retry ? STATE.resultView.retry.stage : null");
+
+test("a clear mistake offers a second look before naming the best move, in classics, own games and the notebook; it is never scored", async () => {
+  for (const kind of ["classic", "own", "review"]) {
+    const t = makeRetryEnv();
+    const source = { classic: "classic", own: "own", review: "notebook" }[kind];
+    await t.Ludus.game.startSession({ kind, title: "Retry", positions: [position(t, 0, { source, gameMoveUci: "d2d4", gameMoveSan: "d4" }), position(t, 1, { source })] });
+    await playAndWait(t, "g2", "g4");
+    assert.strictEqual(retryStage(t), "offer", kind);
+    assert.ok(!hiddenButton(t, "retry-look-btn") && !hiddenButton(t, "retry-show-btn"), "the two buttons are in the dock");
+    assert.ok(!/\be4\b|\bd4\b/.test(panelText(t)), `the answer is not named: ${panelText(t)}`);
+    ["reveal-best-btn", "reveal-game-btn", "result-analysis-btn"].forEach((id) => assert.ok(hiddenButton(t, id), `${id} waits for the answer`));
+    assert.strictEqual(state(t, "nextBtn.disabled"), false, "going on needs no second try");
+    const scored = JSON.stringify([t.events.rounds, state(t, "[STATE.score, STATE.sessionPlayed, STATE.sessionHits]"), t.Ludus.Profile.notebook.list()]);
+
+    // Another bad move: said so, with a new offer.
+    t.env.run("startRetry()");
+    assert.strictEqual(state(t, "STATE.revealed.user"), null, "the first arrow is out of the way");
+    click(t, "f2", "f3");
+    assert.strictEqual(retryStage(t), "checking");
+    await waitFor(() => retryStage(t) === "offer", "the verdict of the second look");
+    assert.ok(/f3 is not good enough either/.test(panelText(t)) && !/\be4\b/.test(panelText(t)), panelText(t));
+    assert.strictEqual(state(t, "STATE.board.fen()"), t.fens[0], "the position is back");
+
+    // The same move again is not searched; a good one opens the full result.
+    t.env.run("startRetry()");
+    click(t, "g2", "g4");
+    assert.strictEqual(retryStage(t), "look");
+    assert.ok(/already played/.test(panelText(t)));
+    click(t, "e2", "e4");
+    await waitFor(() => retryStage(t) === "done", "the best move found");
+    assert.ok(/second look you found the best move: e4/.test(panelText(t)), panelText(t));
+    assert.ok(!hiddenButton(t, "result-analysis-btn") && hiddenButton(t, "retry-look-btn") && hiddenButton(t, "retry-show-btn"));
+    assert.strictEqual(JSON.stringify([t.events.rounds, state(t, "[STATE.score, STATE.sessionPlayed, STATE.sessionHits]"), t.Ludus.Profile.notebook.list()]), scored, `${kind}: score, record and card are the first move's`);
+    await t.env.run("nextPosition()");
+    assert.strictEqual(retryStage(t), null);
+    assert.strictEqual(state(t, "STATE.index"), 1);
+    assertClean(t);
+    await t.Ludus.game.abort();
+  }
+});
+
+test("the second look: showing the answer, going on while a move is checked, and when it is not offered", async () => {
+  const t = makeRetryEnv();
+  const start = (extra = {}) => t.Ludus.game.startSession({ kind: "classic", title: "Retry", positions: [position(t, 0), position(t, 1)], ...extra });
+  await start();
+  await playAndWait(t, "g2", "g4");
+  // The "B" key and "Show the answer" are the same request.
+  t.env.run('revealSpecificMove("best")');
+  assert.strictEqual(retryStage(t), null);
+  assert.ok(/\be4\b/.test(panelText(t)) && state(t, "Boolean(STATE.revealed.best)"), "the full result, with the best move on the board");
+
+  // Going on while the engine is still checking: its verdict is dropped.
+  await start();
+  await playAndWait(t, "g2", "g4");
+  t.env.run("startRetry()");
+  click(t, "a2", "a4");
+  assert.strictEqual(retryStage(t), "checking");
+  await t.env.run("nextPosition()");
+  await delay(60);
+  assert.strictEqual(state(t, "STATE.ui.phase"), "playing");
+  assert.strictEqual(state(t, "STATE.board.fen()"), t.fens[1]);
+  assert.strictEqual(retryStage(t), null);
+
+  // A good move, a skipped position, a hint that drew the move: nothing to look for.
+  await start();
+  await playAndWait(t, "d2", "d4");
+  assert.strictEqual(retryStage(t), null);
+  await start();
+  t.env.run('resolveRound(null, { noMoveReason: "manual_skip" })');
+  await waitForResult(t);
+  assert.strictEqual(retryStage(t), null);
+  await start();
+  await playAndWait(t, "g2", "g4");
+  assert.strictEqual(state(t, "retryOffered({ ...STATE.resultView.context, answers: [{ ...STATE.resultView.context.answers[0], hintsUsed: 2 }] })"), false);
+  assert.strictEqual(state(t, 'retryOffered({ ...STATE.resultView.context, kind: "round_duel" })'), false, "never in a duel");
+  assertClean(t);
+  await t.Ludus.game.abort();
+});
+
 // ---------- run ----------
 
 (async () => {

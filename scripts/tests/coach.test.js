@@ -1788,6 +1788,26 @@ test("the coach degrades: no kit, no document, no target and empty data never th
   assert.ok(none.Coach.verdictText({ best: { san: "e4" } }, { uci: "a2a3", assessment: { qualityCode: "bad" } }, "en"), "the pure helpers do not need a document");
 });
 
+test("renderRetry: what the mistake allows, without the best move, in both languages", () => {
+  for (const lang of ["es", "en"]) {
+    const env = createEnv({ language: lang });
+    const el = env.doc.createElement("div");
+    env.doc.body.appendChild(el);
+    const api = { lang };
+    for (const reason of ["ok", "allows_mate", "missed_mate"]) {
+      const answer = makeAnswer(env, { uci: "a2a3", san: "a3" });
+      Object.assign(answer.assessment, { qualityCode: "blunder", reason });
+      answer.replySan = "Nf6";
+      const context = makeContext(env, [answer], { best: { uci: "d1h5", san: "Qh5", score: 300 } });
+      env.Coach.renderRetry(el, context, { ...api, retry: { stage: "offer", last: null } });
+      assert.ok(text(el).includes(lang === "es" ? "Cf6" : "Nf6"), text(el));
+      assert.ok(!/[QD]h5/.test(text(el)), `the answer is not named: ${text(el)}`);
+      env.Coach.renderRetry(el, context, { ...api, retry: { stage: "offer", last: { kind: "wrong", san: "Na3", replySan: "", score: -200 } } });
+      assert.ok(/32%.*75%/.test(text(el)) && !/[QD]h5/.test(text(el)), text(el));
+    }
+  }
+});
+
 test("Coach registers its text with Ludus.i18n and follows the language of the page", () => {
   const env = createEnv({ language: "es" });
   const { Coach, Ludus } = env;

@@ -614,6 +614,12 @@ async function hintScenario(browser) {
   await context.close();
 }
 
+// After a clear mistake "Show the answer" is what draws the best move (app.js "Look again").
+async function showBest(page) {
+  const show = page.locator("#retry-show-btn");
+  await ((await show.isVisible()) ? show : page.locator("#reveal-best-btn")).click();
+}
+
 async function analysisScenario(browser) {
   const { context, page, problems } = await newSession(browser);
   await startFen(page, MATE_FEN, { bestMoveUci: "h5f7", bestMoveSan: "Qxf7#", gameMoveUci: "c4b5", gameMoveSan: "Bb5" });
@@ -623,7 +629,7 @@ async function analysisScenario(browser) {
   step("the result shows the position again with your arrow; best and game arrows are asked for");
   assert.strictEqual(await pieceAt(page, "c4"), "wB");
   assert.strictEqual(await page.locator("#board-arrows .bd-arrow-user").count(), 1);
-  await page.locator("#reveal-best-btn").click();
+  await showBest(page);
   await page.locator("#reveal-game-btn").click();
   assert.strictEqual(await page.locator("#board-arrows .bd-arrow-best").count(), 1);
   assert.strictEqual(await page.locator("#board-arrows .bd-arrow-game").count(), 1);
@@ -813,7 +819,7 @@ async function axeScenario(browser) {
   await square(page, "c4").click();
   await square(page, "f7").click();
   await waitForResult(page);
-  await page.locator("#reveal-best-btn").click();
+  await showBest(page);
   await scan("result with arrows");
   await page.locator("#result-analysis-btn").click();
   await scan("analysis");
