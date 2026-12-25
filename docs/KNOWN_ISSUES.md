@@ -40,6 +40,11 @@ finished app (regression, visual, copy). Ids (V03, C-12, ...) are the reviewers'
   from the sandbox. Re-verify against chessgames.com before trusting its annotations.
 * Daily challenge: adding positions reshuffles which position is "today's"; use a stable per-position hash if that matters.
 
+* XP totals that an app version before December 2026 already folded (more than 4000 XP events), or beyond about 12,000 events, have no detail: joining a
+  never-synced device whose rounds are older than that total does not add their XP.
+* If a device synced with its clock days ahead and is no longer around to be corrected, the other devices answer "check the date" and do not sync until
+  those dates pass.
+
 ## Copy backlog (the reviewer's low-severity list, C-14 to C-43)
 
 * The manifest is one static file, so the installed web app's name card is in Spanish only.

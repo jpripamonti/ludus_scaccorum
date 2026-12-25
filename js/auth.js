@@ -107,7 +107,7 @@
     "scope-denied", "gis-load-failed", "auth-failed", "identity", "busy",
     "network", "timeout", "unauthorized", "forbidden", "rate-limited", "quota-full", "server",
     "not-found", "bad-request", "http-error",
-    "bad-remote", "remote-newer", "too-large", "import-failed", "profile-unavailable",
+    "bad-remote", "remote-newer", "too-large", "import-failed", "profile-unavailable", "clock",
     "link-required", "linked-elsewhere", "already-linked", "link-failed", "profile-not-found",
     "signed-out", "unknown",
     "icloud-off", "icloud-changed", "icloud-waiting", "icloud-quota", "icloud-error",
@@ -340,6 +340,7 @@
       "auth.error.remote-newer": "El progreso en la nube viene de una versión más nueva de la app. Recargá la página para actualizar.",
       "auth.error.too-large": "El progreso es demasiado grande para sincronizarlo.",
       "auth.error.import-failed": "No pudimos guardar en este dispositivo el progreso descargado.",
+      "auth.error.clock": "En la nube hay progreso con una fecha posterior a la de este dispositivo. Revisá la fecha y la hora acá y en tus otros dispositivos: hasta entonces no cambiamos nada en la nube.",
       "auth.error.profile-unavailable": "Los perfiles todavía no están disponibles.",
       "auth.error.link-required": "Elegí qué perfil guardar en la nube antes de sincronizar.",
       "auth.error.linked-elsewhere": "Ese perfil ya está vinculado a otra cuenta de Google. Desvinculalo primero si querés usarlo con esta.",
@@ -384,6 +385,7 @@
       "auth.error.remote-newer": "The progress in the cloud comes from a newer version of the app. Reload the page to update.",
       "auth.error.too-large": "The progress is too large to sync.",
       "auth.error.import-failed": "Could not save the downloaded progress on this device.",
+      "auth.error.clock": "The cloud holds progress dated later than this device's date. Check the date and time here and on your other devices: until then nothing changes in the cloud.",
       "auth.error.profile-unavailable": "Profiles are not available yet.",
       "auth.error.link-required": "Choose which profile to save to the cloud before syncing.",
       "auth.error.linked-elsewhere": "That profile is already linked to another Google account. Unlink it first if you want to use it with this one.",
@@ -1098,7 +1100,7 @@
       ctx.check();
 
       const importOnly = mode === "import";
-      const localDoc = readLocalDoc(profile, sub);
+      let localDoc = readLocalDoc(profile, sub);
       const linkedIds = () => linkedProfiles().map((entry) => entry.id).join();
       const linkedBefore = linkedIds();
       // Nothing is linked: there is nothing to sync until the person chooses.
@@ -1109,6 +1111,17 @@
       // Only this account's entries are ever imported (SEC-006).
       remote.primaryDoc = restrictToAccount(remote.primaryDoc, sub);
       remote.extraDocs = remote.extraDocs.map((doc) => restrictToAccount(doc, sub)).filter(Boolean);
+
+      // A clock that is behind would take the newest progress for a mistake: nothing is written then. (Bringing the copy to
+      // this device writes nothing in the cloud.)
+      if (!importOnly && typeof profile.datedAhead === "function" && [remote.primaryDoc].concat(remote.extraDocs).some((doc) => doc && profile.datedAhead(doc, localDoc) > 0)) throw new AuthError("clock");
+      // This device's own progress from when its clock was ahead gets today's date and is saved like the rest.
+      applying = true;
+      try {
+        if (typeof profile.fixDates === "function" && linkedProfiles().filter((entry) => profile.fixDates(entry.id)).length) localDoc = readLocalDoc(profile, sub);
+      } finally {
+        applying = false;
+      }
 
       // One shared id per account, then let Profile.merge (which sanitizes) do the folding.
       const remoteDocs = [remote.primaryDoc].concat(remote.extraDocs).filter(Boolean);
@@ -1262,7 +1275,8 @@
       const now = nowMs();
       const debounce = onICloud() ? ICLOUD_DEBOUNCE_MS : AUTO_DEBOUNCE_MS;
       const interval = onICloud() ? ICLOUD_MIN_INTERVAL_MS : MIN_AUTO_INTERVAL_MS;
-      const earliest = Math.max(now + debounce, lastSyncStartedAt + interval, backoffUntil);
+      // Never further away than the waits themselves, also when the clock was moved back.
+      const earliest = Math.max(now + debounce, Math.min(lastSyncStartedAt, now) + interval, Math.min(backoffUntil, now + MAX_BACKOFF_MS));
       autoTimer = setT(() => {
         autoTimer = null;
         if (canSyncAuto() && !inflightSync) syncNow();

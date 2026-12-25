@@ -64,6 +64,8 @@
     notebook: 1000,
     days: 800,
     xpLog: 4000,
+    xpFold: 8000, // older XP events kept in short form (see "folded events")
+    removed: 1000, // notebook cards taken out by hand
     dailyHistory: 120,
     cardHistory: 20,
     lines: 3,
@@ -116,6 +118,7 @@
   const FORBIDDEN_KEYS = Object.freeze(["__proto__", "constructor", "prototype"]);
   const ID_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
   const PROFILE_ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
+  const CARD_ID_RE = /^c_[0-9a-f]{14}$/;
   const UCI_RE = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
   const SAN_RE = /^[A-Za-z0-9+#=!?-]{1,16}$/;
   const TAG_RE = /^[a-z][a-z0-9_]{0,39}$/;
@@ -288,8 +291,9 @@
 
   // ---------- Validation contexts ----------
   //
-  // strict: what an import / merge / new record may contain (nothing dated more
-  //   than a day ahead of `now`);
+  // strict: what an import / merge / new record may contain. A record dated more
+  //   than a day ahead of `now` was made with a wrong clock: it is kept, with its
+  //   date brought back to clampTs;
   // trusted: our own stored data, which must survive the device clock moving
   //   backwards, so only an absolute sanity bound applies.
 
@@ -305,7 +309,8 @@
   function tsIn(value, ctx) {
     if (!finite(value)) return null;
     const ts = Math.floor(value);
-    return ts >= MIN_TS && ts <= ctx.maxTs ? ts : null;
+    if (ts < MIN_TS || ts > MAX_TS) return null;
+    return ts > ctx.maxTs ? ctx.clampTs : ts;
   }
 
   // Non-critical timestamps are repaired instead: garbage -> fallback, the far
@@ -745,13 +750,22 @@
 
   function trimHistory(list) {
     list.sort((a, b) => (a.ts - b.ts) || (historyKey(a) < historyKey(b) ? -1 : historyKey(a) > historyKey(b) ? 1 : 0));
+    // One round is one review, also when a wrong clock left it with two dates: the earliest stays.
+    const seen = new Set();
+    list = list.filter((entry) => {
+      if (!entry.roundId) return true;
+      const key = `${entry.roundId}|${entry.box}|${entry.passed ? 1 : 0}|${entry.accuracy}`;
+      return !seen.has(key) && Boolean(seen.add(key));
+    });
     return list.length > CAPS.cardHistory ? list.slice(list.length - CAPS.cardHistory) : list;
   }
 
   function sanitizeCard(raw, ctx) {
     if (!isObject(raw)) return null;
     if (!validFen(raw.fen)) return null;
-    const createdAt = tsOrClamp(raw.createdAt, ctx, ctx.now);
+    // The newest version of a card wins a merge, so a date that had to be brought back must not beat today's reviews.
+    const changeCtx = Object.assign({}, ctx, { clampTs: ctx.clampTs - DAY_MS });
+    const createdAt = tsOrClamp(raw.createdAt, changeCtx, ctx.now);
     const box = intIn(raw.box, 0, LEITNER_DAYS.length - 1, 0);
     const due = Math.min(tsOrClamp(raw.due, ctx, createdAt), ctx.maxTs + MAX_DUE_AHEAD_DAYS * DAY_MS);
     const source = pickEnum(raw.source, SOURCES, "own");
@@ -770,7 +784,7 @@
       box,
       due,
       createdAt,
-      updatedAt: Math.max(createdAt, tsOrClamp(raw.updatedAt, ctx, createdAt)),
+      updatedAt: Math.max(createdAt, tsOrClamp(raw.updatedAt, changeCtx, createdAt)),
       lastReviewAt: raw.lastReviewAt === null || raw.lastReviewAt === undefined ? null : tsOrClamp(raw.lastReviewAt, ctx, null),
       clearedAt: raw.clearedAt === null || raw.clearedAt === undefined ? null : tsOrClamp(raw.clearedAt, ctx, null),
       reviews: intIn(raw.reviews, 0, 100000, 0),
@@ -831,6 +845,8 @@
       days: [],
       xpLog: {},
       xpFloor: { upTo: 0, xp: 0, rounds: 0, bonuses: 0 },
+      xpFold: { upTo: 0, items: "" },
+      removed: {},
       updatedAt: now || 0,
     };
   }
@@ -900,11 +916,127 @@
     const rounds = intIn(raw.rounds, 0, 1e6, 0);
     const bonuses = intIn(raw.bonuses, 0, 1e6, 0);
     return {
-      upTo: Math.min(Math.floor(raw.upTo), ctx.maxTs),
+      upTo: raw.upTo > ctx.maxTs ? ctx.clampTs - 1 : Math.floor(raw.upTo),
       xp: Math.min(intIn(raw.xp, 0, 1e9, 0), rounds * 100 + bonuses * 200),
       rounds,
       bonuses,
     };
+  }
+
+  // ----- folded events -----
+  //
+  // The ledger keeps the newest CAPS.xpLog events in full. Older ones are folded:
+  // xpFloor is their total (all that app versions before December 2026 know) and
+  // xpFold.items says which ones they are, so joining a device with older rounds
+  // adds the ones that were missing and counts none twice. One item is 21
+  // characters: time (9, base 36), hash of the ledger key (10) and XP (2, base 36,
+  // + 300 for a bonus). What is not itemized (a total from an old version, or what
+  // no longer fits in CAPS.xpFold) is the "base": everything up to xpFold.upTo.
+
+  const FOLD_CHARS = 21;
+  const foldKey = (key) => hashString(key).slice(0, 10);
+
+  function foldPut(items, key, item) {
+    const known = items.get(key);
+    items.set(key, known ? { ts: Math.min(known.ts, item.ts), code: Math.max(known.code, item.code) } : item);
+  }
+
+  const foldAdd = (total, code) => {
+    if (code >= 300) total.bonuses += 1;
+    else total.rounds += 1;
+    total.xp += code % 300;
+  };
+
+  // -> { base: { upTo, xp, rounds, bonuses }, items: Map(hash -> { ts, code }) }
+  function openFold(floor, fold) {
+    const items = new Map();
+    const sum = { xp: 0, rounds: 0, bonuses: 0 };
+    for (let i = 0; i + FOLD_CHARS <= fold.items.length; i += FOLD_CHARS) {
+      const item = { ts: parseInt(fold.items.slice(i, i + 9), 36), code: parseInt(fold.items.slice(i + 19, i + FOLD_CHARS), 36) };
+      foldAdd(sum, item.code);
+      items.set(fold.items.slice(i + 9, i + 19), item);
+    }
+    return { base: { upTo: fold.upTo, xp: floor.xp - sum.xp, rounds: floor.rounds - sum.rounds, bonuses: floor.bonuses - sum.bonuses }, items };
+  }
+
+  // Writes xpFloor and xpFold; the oldest items over the cap go to the base.
+  function sealFold(data, base, items) {
+    const list = Array.from(items).filter((entry) => entry[1].ts > base.upTo);
+    list.sort((a, b) => (a[1].ts - b[1].ts) || (a[0] < b[0] ? -1 : 1));
+    let cut = Math.max(0, list.length - CAPS.xpFold);
+    while (cut > 0 && cut < list.length && list[cut][1].ts === list[cut - 1][1].ts) cut += 1; // whole timestamps only
+    const rest = Object.assign({}, base);
+    for (let i = 0; i < cut; i += 1) foldAdd(rest, list[i][1].code);
+    if (cut) rest.upTo = list[cut - 1][1].ts;
+    const total = Object.assign({}, rest);
+    const kept = list.slice(cut);
+    kept.forEach((entry) => foldAdd(total, entry[1].code));
+    if (kept.length) total.upTo = kept[kept.length - 1][1].ts;
+    data.xpFloor = total;
+    data.xpFold = { upTo: rest.upTo, items: kept.map(([key, item]) => item.ts.toString(36).padStart(9, "0") + key + item.code.toString(36).padStart(2, "0")).join("") };
+  }
+
+  // The detail is used only when it adds up to the total next to it: an old app
+  // version moves the total and knows nothing of the detail.
+  function sanitizeFold(src, data, ctx) {
+    const floor = sanitizeFloor(src.xpFloor, ctx);
+    data.xpFloor = floor;
+    data.xpFold = { upTo: floor.upTo, items: "" };
+    const raw = src.xpFold;
+    if (!floor.upTo || !isObject(raw) || typeof raw.items !== "string" || !raw.items) return;
+    if (raw.items.length % FOLD_CHARS || raw.items.length > CAPS.xpFold * 2 * FOLD_CHARS || !/^(?:[0-9a-z]{9}[0-9a-f]{10}[0-9a-z]{2})+$/.test(raw.items)) return;
+    const upTo = finite(raw.upTo) && raw.upTo >= MIN_TS ? Math.floor(raw.upTo) : 0;
+    const { base, items } = openFold(floor, { upTo, items: raw.items });
+    let last = 0;
+    for (const item of items.values()) {
+      if (item.ts <= Math.max(upTo, MIN_TS - 1) || item.ts > MAX_TS || item.code > 500 || (item.code > 100 && item.code < 300)) return;
+      last = Math.max(last, item.ts);
+      item.ts = tsIn(item.ts, ctx);
+    }
+    if (items.size * FOLD_CHARS !== raw.items.length || last !== Math.floor(src.xpFloor.upTo)) return;
+    if (base.rounds < 0 || base.bonuses < 0 || base.xp < 0 || base.xp > base.rounds * 100 + base.bonuses * 200 || (!upTo && base.rounds + base.bonuses > 0)) return;
+    if (upTo > ctx.maxTs) base.upTo = ctx.clampTs - 1;
+    sealFold(data, base, items);
+  }
+
+  // Cards taken out by hand: { cardId: when }, the newest CAPS.removed.
+  function capRemoved(removed) {
+    const ids = Object.keys(removed);
+    if (ids.length <= CAPS.removed) return sortedMap(removed);
+    const out = {};
+    ids.sort((a, b) => (removed[b] - removed[a]) || (a < b ? -1 : 1)).slice(0, CAPS.removed).forEach((id) => {
+      out[id] = removed[id];
+    });
+    return sortedMap(out);
+  }
+
+  function sanitizeRemoved(raw, ctx) {
+    const out = {};
+    if (!isObject(raw)) return out;
+    // Just before a card whose date had to be brought back too: in doubt the card stays.
+    const removedCtx = Object.assign({}, ctx, { clampTs: ctx.clampTs - DAY_MS - 1 });
+    Object.keys(raw).slice(0, CAPS.inputCards).forEach((id) => {
+      const ts = CARD_ID_RE.test(id) ? tsIn(raw[id], removedCtx) : null;
+      if (ts !== null) out[id] = ts;
+    });
+    return out;
+  }
+
+  // A removed card is gone unless something happened to it later. Then it is as
+  // new: nothing from before the removal stays in it, whatever the order in which
+  // the copies of the card and the removal arrive.
+  function applyRemovals(data) {
+    data.removed = capRemoved(data.removed);
+    data.notebook = data.notebook.filter((card) => !(hasOwn(data.removed, card.id) && card.updatedAt <= data.removed[card.id])).map((card) => {
+      if (!hasOwn(data.removed, card.id)) return card;
+      const at = data.removed[card.id];
+      const out = Object.assign({}, card, { createdAt: at, history: card.history.filter((entry) => entry.ts > at) });
+      if (card.clearedAt && card.clearedAt <= at) {
+        const cleared = out.history.find((entry) => entry.passed && entry.box >= CLEARED_BOX);
+        out.clearedAt = cleared ? cleared.ts : null;
+      }
+      return out;
+    });
   }
 
   // Raw (stored or imported) -> canonical, capped, self-consistent data.
@@ -919,7 +1051,8 @@
     data.daily = sanitizeDaily(src.daily, ctx);
     data.days = sanitizeDays(src.days, ctx);
     data.xpLog = sanitizeLedger(src.xpLog, ctx);
-    data.xpFloor = sanitizeFloor(src.xpFloor, ctx);
+    sanitizeFold(src, data, ctx);
+    data.removed = sanitizeRemoved(src.removed, ctx);
     data.updatedAt = tsOrClamp(src.updatedAt, ctx, 0);
     return finalizeData(data);
   }
@@ -944,24 +1077,40 @@
 
   const cardOrder = (a, b) => (a.createdAt - b.createdAt) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-  // Keeps the ledger a superset of the rounds it must pay for, drops what the
-  // floor already summarizes, trims to the cap advancing the floor, and derives xp.
-  function rebuildLedger(data) {
-    const floor = data.xpFloor;
+  // Keeps the ledger a superset of the rounds it must pay for, folds what is
+  // older than the floor or over the cap, and derives xp. `joined`: the data come
+  // from two copies. The folded events are opened only when something changes in
+  // them (they can be thousands and this runs with every recorded round).
+  function rebuildLedger(data, joined) {
+    let folded = null;
+    const open = () => folded || (folded = openFold(data.xpFloor, data.xpFold));
+    const upTo = data.xpFloor.upTo;
     const log = {};
+    const fold = (key, xp, ts) => {
+      if (ts > data.xpFold.upTo) foldPut(open().items, foldKey(key), { ts, code: xp + (key.startsWith("r:") ? 0 : 300) });
+    };
     Object.keys(data.xpLog).forEach((key) => {
       const entry = data.xpLog[key];
-      if (entry[1] > floor.upTo) log[key] = entry;
+      if (entry[1] > upTo) log[key] = entry;
+      else fold(key, entry[0], entry[1]);
     });
     data.rounds.forEach((round) => {
       const key = `r:${round.id}`;
-      if (round.ts <= floor.upTo) {
+      if (round.ts <= upTo) {
         delete log[key];
+        fold(key, roundXp(round), round.ts);
         return;
       }
       log[key] = [roundXp(round), round.ts]; // the round record is the authority on its own XP
     });
-    let keys = Object.keys(log);
+    // The same event on both sides (a wrong clock gave it two dates) is paid once.
+    if (joined && data.xpFold.items) {
+      const { items } = open();
+      Object.keys(log).forEach((key) => {
+        if (items.has(foldKey(key))) delete log[key];
+      });
+    }
+    const keys = Object.keys(log);
     if (keys.length > CAPS.xpLog) {
       const entries = keys.map((key) => ({ key, xp: log[key][0], ts: log[key][1] }));
       entries.sort((a, b) => (a.ts - b.ts) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
@@ -969,16 +1118,13 @@
       const lastTs = entries[cut - 1].ts;
       while (cut < entries.length && entries[cut].ts === lastTs) cut += 1; // whole timestamps only
       for (let i = 0; i < cut; i += 1) {
-        floor.xp += entries[i].xp;
-        if (entries[i].key.startsWith("r:")) floor.rounds += 1;
-        else floor.bonuses += 1;
+        fold(entries[i].key, entries[i].xp, entries[i].ts);
         delete log[entries[i].key];
       }
-      floor.upTo = lastTs;
-      keys = Object.keys(log);
     }
-    let total = floor.xp;
-    keys.forEach((key) => {
+    if (folded) sealFold(data, folded.base, folded.items);
+    let total = data.xpFloor.xp;
+    Object.keys(log).forEach((key) => {
       total += log[key][0];
     });
     data.xpLog = sortedMap(log);
@@ -993,6 +1139,7 @@
     if (data.rounds.length > CAPS.rounds) data.rounds = data.rounds.slice(data.rounds.length - CAPS.rounds);
     if (!isSortedBy(data.sessions, byTsThenId)) data.sessions.sort(byTsThenId);
     if (data.sessions.length > CAPS.sessions) data.sessions = data.sessions.slice(data.sessions.length - CAPS.sessions);
+    applyRemovals(data);
     data.notebook = capCards(data.notebook);
     if (!isSortedBy(data.notebook, cardOrder)) data.notebook.sort(cardOrder);
     const days = Array.from(new Set(data.days)).sort();
@@ -1115,14 +1262,28 @@
     return normalizeDaily({ lastDate, streak, best: Math.max(a.best, b.best, streak), history });
   }
 
-  function lexMaxFloor(a, b) {
-    const key = (f) => [f.upTo, f.xp, f.rounds, f.bonuses];
-    const ka = key(a);
-    const kb = key(b);
-    for (let i = 0; i < ka.length; i += 1) {
-      if (ka[i] !== kb[i]) return ka[i] > kb[i] ? a : b;
+  // Joins the folded events of both sides. The items simply add up; of two bases
+  // (totals without detail) only one can count, the one that leaves more XP, so a
+  // merge never takes XP away. In a tie the older one, which keeps more detail.
+  function mergeFolds(out, a, b) {
+    const left = openFold(a.xpFloor, a.xpFold);
+    const right = openFold(b.xpFloor, b.xpFold);
+    right.items.forEach((item, key) => foldPut(left.items, key, item));
+    const settle = (base) => {
+      const data = Object.assign({}, out);
+      sealFold(data, base, left.items);
+      rebuildLedger(data, true);
+      return { data, order: [-data.xp, base.upTo, -base.xp, -base.rounds, -base.bonuses] };
+    };
+    let best = settle(left.base);
+    if (canonical(left.base) !== canonical(right.base)) {
+      const other = settle(right.base);
+      const at = best.order.findIndex((value, i) => value !== other.order[i]);
+      if (at >= 0 && other.order[at] < best.order[at]) best = other;
     }
-    return a;
+    ["xpLog", "xpFloor", "xpFold"].forEach((key) => {
+      out[key] = best.data[key];
+    });
   }
 
   function mergeLedgers(a, b) {
@@ -1147,8 +1308,13 @@
     out.achievements = mergeAchievements(a.achievements, b.achievements);
     out.daily = mergeDaily(a.daily, b.daily);
     out.days = Array.from(new Set(a.days.concat(b.days)));
-    out.xpFloor = Object.assign({}, lexMaxFloor(a.xpFloor, b.xpFloor));
+    [a.removed, b.removed].forEach((removed) => {
+      Object.keys(removed).forEach((id) => {
+        out.removed[id] = Math.max(removed[id], out.removed[id] || 0);
+      });
+    });
     out.xpLog = mergeLedgers(a.xpLog, b.xpLog);
+    mergeFolds(out, a, b);
     out.updatedAt = Math.max(a.updatedAt, b.updatedAt);
     return finalizeData(out);
   }
@@ -1172,6 +1338,8 @@
     if (raw.v > EXPORT_VERSION) return { ok: false, error: "unsupported-version" };
     if (!Array.isArray(raw.profiles)) return { ok: false, error: "invalid-format" };
     if (raw.profiles.length === 0) return { ok: false, error: "no-profiles" };
+    // A date brought back goes to the moment of the export, so loading the same file twice gives the same dates.
+    ctx.clampTs = finite(raw.exportedAt) && raw.exportedAt >= MIN_TS ? Math.min(ctx.now, Math.floor(raw.exportedAt)) : ctx.now;
     const profiles = [];
     raw.profiles.slice(0, MAX_PROFILES * 4).forEach((entry, index) => {
       if (profiles.length >= MAX_PROFILES * 2) return;
@@ -1211,6 +1379,23 @@
     });
     const profiles = Array.from(byId.values()).sort((x, y) => (x.createdAt - y.createdAt) || (x.id < y.id ? -1 : 1));
     return { ok: true, profiles, exportedAt: Math.max(a.exportedAt, b.exportedAt) };
+  }
+
+  // Everything in raw profile data that is dated after `maxTs`: ["round:<id>", ...].
+  function datedAfter(data, maxTs) {
+    const out = [];
+    const add = (key, ts) => {
+      if (finite(ts) && ts > maxTs && ts <= MAX_TS) out.push(key);
+    };
+    if (!isObject(data)) return out;
+    const each = (list, kind, field) => (Array.isArray(list) ? list : []).forEach((item) => isObject(item) && add(`${kind}:${item.id}`, item[field]));
+    each(data.rounds, "round", "ts");
+    each(data.sessions, "session", "ts");
+    each(data.notebook, "card", "updatedAt");
+    if (isObject(data.removed)) Object.keys(data.removed).forEach((id) => add(`card:${id}`, data.removed[id]));
+    if (isObject(data.xpLog)) Object.keys(data.xpLog).forEach((key) => Array.isArray(data.xpLog[key]) && add(`xp:${key}`, data.xpLog[key][1]));
+    if (isObject(data.xpFloor)) add("floor", data.xpFloor.upTo);
+    return out;
   }
 
   function documentToJson(doc, includeSub) {
@@ -1634,6 +1819,7 @@
       () => slimCards(data),
       () => slimRounds(data, 0),
       () => slimCardsHard(data),
+      () => { data.xpFold = { upTo: data.xpFloor.upTo, items: "" }; }, // the total stays
       () => dropOldestRounds(data, 0.25),
       () => dropOldestRounds(data, 0.34),
     ];
@@ -1871,6 +2057,10 @@
 
     // Caps, ledger, budget. Returns nothing; `data` is finalized in place.
     function prepareData(data, evaluate) {
+      // A card that is here now is newer than its removal, whatever the clock says.
+      data.notebook.forEach((card) => {
+        if (hasOwn(data.removed, card.id)) card.updatedAt = Math.max(card.updatedAt, data.removed[card.id] + 1);
+      });
       finalizeData(data);
       let unlocked = [];
       if (evaluate) unlocked = evaluateAchievements(data, nowMs());
@@ -2371,7 +2561,9 @@
       if (!target) return fail("no-profile");
       if (!readData(target).notebook.some((card) => card.id === id)) return fail("not-found");
       const tx = mutate(target, (data, state) => {
-        data.notebook = data.notebook.filter((card) => card.id !== id);
+        const card = data.notebook.find((item) => item.id === id);
+        data.removed[id] = Math.max(nowMs(), card.updatedAt); // so that no other copy brings it back
+        data.notebook = data.notebook.filter((item) => item !== card);
         state.notebook = true;
       }, false);
       return Boolean(tx);
@@ -2617,6 +2809,38 @@
         return mergeData(sanitizeData(left.value, ctx), sanitizeData(right.value, ctx));
       }
       return null;
+    }
+
+    // How many records of a document are dated after tomorrow and are not in `own` (a document of this device). More than
+    // zero: this device's clock is behind, or another device's was ahead. The records this device has too do not count:
+    // it made them, or took them, and its clock was corrected since.
+    function datedAhead(value, own) {
+      const { maxTs } = strict();
+      const keysOf = (doc) => (isObject(doc) && Array.isArray(doc.profiles) ? doc.profiles : []).reduce((all, entry) => all.concat(isObject(entry) ? datedAfter(entry.data, maxTs) : []), []);
+      const known = new Set(keysOf(own));
+      const ids = new Set(); // rounds and sessions already brought back to a right date
+      (isObject(own) && Array.isArray(own.profiles) ? own.profiles : []).forEach((entry) => {
+        entry.data.rounds.forEach((item) => ids.add(`round:${item.id}`).add(`xp:r:${item.id}`));
+        entry.data.sessions.forEach((item) => ids.add(`session:${item.id}`));
+        entry.data.notebook.forEach((item) => ids.add(`card:${item.id}`));
+        Object.keys(entry.data.removed).forEach((id) => ids.add(`card:${id}`));
+        Object.keys(entry.data.xpLog).forEach((key) => ids.add(`xp:${key}`));
+        if (entry.data.xpFloor.upTo) ids.add("floor");
+      });
+      return keysOf(value).filter((key) => !known.has(key) && !ids.has(key)).length;
+    }
+
+    // Brings the records of a profile dated after tomorrow back to now, once the clock was corrected. The days played and
+    // the daily challenge stay as they are. True when something changed.
+    function fixDates(id) {
+      lastError = "";
+      const target = resolveRead(id);
+      const ctx = strict();
+      if (!target || !datedAfter(readData(target), ctx.maxTs).length) return false;
+      return Boolean(mutate(target, (data) => {
+        const { days, daily } = data;
+        Object.assign(data, sanitizeData(clone(data), ctx), { days, daily });
+      }, false));
     }
 
     function summarize(doc) {
@@ -2926,6 +3150,8 @@
       exportJSON,
       importJSON,
       merge,
+      datedAhead,
+      fixDates,
       wipe,
       reload,
       attach,

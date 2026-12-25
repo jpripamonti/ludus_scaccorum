@@ -132,8 +132,9 @@ function makePhone(cloud, options = {}) {
     phone.auth.start();
     return settle();
   };
-  phone.play = (n) => phone.profile.recordRound({
-    id: `round-${n}`, at: clock.now, fen: `8/8/8/4k3/8/4K3/8/8 w - - 0 ${n}`, accuracy: 90, points: 9, qualityCode: "best", source: "lichess", isBest: true,
+  phone.play = (n, accuracy = 90, tag = "") => phone.profile.recordRound({
+    id: `round-${n}${tag}`, at: clock.now, fen: accuracy < 70 ? `8/8/8/4k3/8/4K3/${n}P${7 - n}/8 w - - 0 1` : `8/8/8/4k3/8/4K3/8/8 w - - 0 ${n}`,
+    accuracy, points: accuracy / 10, qualityCode: "best", source: "lichess", isBest: true,
   });
   phone.rounds = (id) => JSON.parse(phone.profile.exportJSON(id || phone.profile.active().id)).profiles[0].data.rounds.length;
   if (cloud) cloud.phones.push(phone);
@@ -599,6 +600,87 @@ const tests = {
     await phone.open();
     assert.ok(phone.map.has(KEY) && !phone.bus.seen.includes("auth:restore"));
     assert.deepStrictEqual([phone.rounds(), roundsIn(cloud.text)], [0, 1]);
+  },
+
+  async "a card taken out of the notebook stays out, on this phone and on the other; a new mistake brings it back"() {
+    for (const kind of ["icloud", "google"]) {
+      const cloud = makeICloud();
+      const drive = kind === "google" ? makeDrive() : null;
+      const options = drive ? { noICloud: true, drive } : {};
+      const a = makePhone(cloud, options);
+      const b = makePhone(cloud, options);
+      const cards = (phone) => phone.profile.notebook.list().length;
+      const join = async (phone) => {
+        if (!drive) return phone.auth.useICloud();
+        await phone.auth.signIn();
+        return cards(phone) ? phone.auth.linkProfile(phone.profile.active().id) : phone.auth.importFromDrive();
+      };
+      await a.open();
+      a.play(1, 20);
+      a.play(2, 20);
+      await join(a);
+      await b.open();
+      await join(b);
+      assert.deepStrictEqual([cards(a), cards(b)], [2, 2], kind);
+      a.profile.notebook.remove(a.profile.notebook.list()[0].id);
+      await advance(120000);
+      await b.auth.syncNow();
+      await a.auth.syncNow();
+      assert.deepStrictEqual([cards(a), cards(b)], [1, 1], kind);
+      a.play(1, 20, "again");
+      a.play(2, 20, "again");
+      await advance(120000);
+      await b.auth.syncNow();
+      assert.deepStrictEqual([cards(a), cards(b)], [2, 2], kind);
+    }
+  },
+
+  async "a clock that was ahead: once corrected, everything is saved, and the next change does not wait for days"() {
+    for (const whileAhead of [false, true]) {
+      const cloud = makeICloud();
+      const phone = makePhone(cloud);
+      await phone.open();
+      phone.play(1);
+      await phone.auth.useICloud();
+      clock.now += 5 * 86400000;
+      for (let n = 2; n < 7; n += 1) phone.play(n);
+      if (whileAhead) await advance(60000);
+      clock.now -= 5 * 86400000;
+      phone.play(7);
+      await advance(120000);
+      assert.deepStrictEqual([phone.rounds(), roundsIn(cloud.text), phone.auth.state().status], [7, 7, "signed_in"]);
+      const now = clock.now;
+      assert.ok(JSON.parse(cloud.text).profiles[0].data.rounds.every((round) => round.ts <= now));
+      const other = makePhone(cloud);
+      await other.open();
+      await other.auth.useICloud();
+      assert.strictEqual(other.rounds(), 7);
+    }
+  },
+
+  async "a clock that is behind: it says so and leaves the cloud as it is, until the date is right"() {
+    const cloud = makeICloud();
+    const a = makePhone(cloud);
+    const b = makePhone(cloud);
+    await a.open();
+    a.play(1);
+    await a.auth.useICloud();
+    await b.open();
+    await b.auth.useICloud();
+    b.goOffline();
+    clock.now += 5 * 86400000;
+    for (let n = 2; n < 6; n += 1) a.play(n);
+    await advance(6000);
+    const good = cloud.text;
+    clock.now -= 5 * 86400000;
+    b.goOnline();
+    b.play(9);
+    await advance(6000);
+    assert.deepStrictEqual([b.auth.state().status, b.auth.state().error, b.rounds()], ["error", "clock", 2]);
+    assert.strictEqual(cloud.text, good, "nothing was written");
+    clock.now += 5 * 86400000;
+    assert.ok((await b.auth.syncNow()).ok);
+    assert.deepStrictEqual([b.rounds(), roundsIn(cloud.text)], [6, 6]);
   },
 };
 

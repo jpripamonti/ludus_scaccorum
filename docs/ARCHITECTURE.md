@@ -383,6 +383,13 @@ API (all sync): `list()`, `active()`, `create({name,color})`, `rename(id,name)`,
 `exportJSON(id?|"all") -> string`, `importJSON(text, {mode}) -> {ok, error?, profiles, rounds, cards}`,
 `merge(a, b)` (pure, used by sync), `wipe(id?|"all")`.
 
+What a merge needs beyond the records, also stored (missing in profiles of older versions, which load the same):
+`removed: {cardId: ts}` (cards taken out of the notebook, newest 1000: a copy of the card not touched since is dropped, a later mistake makes it anew);
+`xpLog` (the newest 4000 XP events) with `xpFloor` (total of the older ones) and `xpFold` (which ones those are, newest 8000, so a device with older
+rounds adds only what was missing). Merging does not depend on the order, can be repeated and never lowers the XP. Records dated more than a day ahead
+(a clock that was wrong) are kept with the date brought back. `datedAhead(doc, own)` and `fixDates(id)` serve the sync: with records in the cloud dated
+ahead of this device that it does not know, it writes nothing and answers `clock`; its own ones are redated once and saved.
+
 Spaced repetition: Leitner boxes `[0,1,3,7,14,30]` days. A card is created from
 any round with `accuracy < 70` (configurable constant) or `isBest === false &&
 qualityCode in {bad, blunder, dubious}`. Passing a review (`accuracy >= 70`)

@@ -1772,7 +1772,7 @@ const strip = (text) => {
   eq(doc.app, "ludus-scaccorum");
   eq(doc.profiles.length, 1);
   eq(doc.profiles[0].googleSub, undefined, "a plain export does not carry the Google subject");
-  same(Object.keys(doc.profiles[0].data).sort(), ["achievements", "daily", "days", "notebook", "rounds", "sessions", "updatedAt", "v", "xp", "xpFloor", "xpLog"]);
+  same(Object.keys(doc.profiles[0].data).sort(), ["achievements", "daily", "days", "notebook", "removed", "rounds", "sessions", "updatedAt", "v", "xp", "xpFloor", "xpFold", "xpLog"]);
   eq(src.env.p.exportJSON("nope"), "", "an unknown profile exports nothing");
   eq(src.env.p.lastError(), "not-found");
 
@@ -1910,7 +1910,7 @@ const strip = (text) => {
   ok(result.ok, "the document as a whole is accepted");
   const stored = dataOf(target.storage, src.id);
   const kept = stored.rounds.map((round) => round.id).sort();
-  same(kept, ["e_almost_tomorrow", "e_clamped", "e_inf", "x1", "x2", "x3"], "future, malformed, mistyped and unsafe rounds are dropped; a day of clock skew is tolerated");
+  same(kept, ["e_almost_tomorrow", "e_clamped", "e_inf", "e_two_days", "x1", "x2", "x3"], "impossible dates, malformed, mistyped and unsafe rounds are dropped; a round from a clock that was ahead stays");
   ok(result.dropped >= 10, "and the drops are reported");
   const clamped = stored.rounds.find((round) => round.id === "e_clamped");
   eq(clamped.points, 10);
@@ -2547,6 +2547,167 @@ const toDoc = (id, data, extra = {}) => ({ kind: "ludus-progress", v: 1, app: "l
   eq(p.merge(null, {}), null);
   eq(p.merge(docA, { kind: "ludus-progress", v: 2, profiles: [] }).profiles.length, 2, "an unusable document counts as empty next to a good one");
   eq(p.merge({ kind: "ludus-progress", v: 2, profiles: [] }, { kind: "ludus-progress", v: 2, profiles: [] }), null);
+}
+
+// ---------- Removed cards, folded events, wrong clocks ----------
+
+{
+  const { p, clock } = make();
+  const DAY = 86400000;
+  p.recordRound(bad(1, { ts: clock.now() }));
+  p.recordRound(bad(2, { ts: clock.now() }));
+  const copy = p.exportJSON();
+  const [gone, stays] = [internals.cardIdFor(fenN(1)), internals.cardIdFor(fenN(2))];
+  clock.advance(1000);
+  p.notebook.remove(gone);
+  p.importJSON(copy);
+  same(p.notebook.list().map((card) => card.id), [stays], "a copy from before the removal does not bring the card back");
+  const other = make({ clock });
+  other.p.importJSON(copy);
+  other.p.importJSON(p.exportJSON());
+  same(other.p.notebook.list().map((card) => card.id), [stays], "and the removal reaches a device that still had it");
+  clock.advance(1);
+  p.recordRound(bad(1, { id: "again", ts: clock.now() }));
+  p.importJSON(copy);
+  same(p.notebook.get(gone).history.map((entry) => entry.roundId), ["again"], "the same mistake again makes a new card, without the old history");
+  p.notebook.remove(gone);
+  clock.advance(-10 * DAY);
+  ok(p.notebook.add(rr(1, { id: "saved", ts: clock.now() })), "saving it by hand works too");
+  p.recordRound(rr(3, { id: "next", ts: clock.now() }));
+  ok(p.notebook.get(gone), "and it stays, also when the clock went back");
+  clock.advance(10 * DAY);
+
+  const removed = {};
+  for (let i = 0; i < 1500; i += 1) removed[internals.cardIdFor(fenN(i))] = T0 - i * 1000;
+  removed["../bad"] = T0;
+  const capped = p.merge({ removed }, {}).removed;
+  eq(Object.keys(capped).length, Profile.constants.CAPS.removed, "the list of removed cards is capped");
+  ok(internals.cardIdFor(fenN(0)) in capped && !(internals.cardIdFor(fenN(1499)) in capped), "and keeps the newest");
+}
+
+// Two or three devices with coherent copies of the same cards, removed and made again at random.
+function genRemovals(seedValue) {
+  const rnd = mulberry32(seedValue);
+  const notebook = [];
+  const removed = {};
+  for (let k = 0; k < 25; k += 1) {
+    if (rnd() < 0.4) removed[internals.cardIdFor(fenN(k))] = T0 - Math.floor(rnd() * 1000) * 1000;
+    if (rnd() < 0.3) continue;
+    const history = [];
+    let box = 0;
+    let ts = T0 - 1000000 + Math.floor(rnd() * 900000);
+    const createdAt = ts;
+    for (let n = 1 + Math.floor(rnd() * 6); n > 0; n -= 1) {
+      const passed = rnd() < 0.8;
+      box = passed ? Math.min(5, box + 1) : 1;
+      history.push({ ts, accuracy: Math.floor(rnd() * 100), passed, box, roundId: `h${seedValue}_${k}_${n}` });
+      ts += 1 + Math.floor(rnd() * 15000);
+    }
+    const cleared = history.find((entry) => entry.passed && entry.box >= 3);
+    notebook.push({ fen: fenN(k), box, due: T0, createdAt, updatedAt: history[history.length - 1].ts, clearedAt: cleared ? cleared.ts : null, reviews: history.length, history });
+  }
+  return { notebook, removed };
+}
+
+{
+  const { p } = make();
+  for (let seedValue = 1; seedValue <= 60; seedValue += 1) {
+    const [a, b, c] = [0, 1000, 2000].map((n) => genRemovals(seedValue + n));
+    const ab = p.merge(a, b);
+    same(ab, p.merge(b, a), `removals ${seedValue}: commutative`);
+    same(p.merge(ab, b), ab, `removals ${seedValue}: repeatable`);
+    const all = p.merge(ab, c);
+    same(all, p.merge(a, p.merge(b, c)), `removals ${seedValue}: associative`);
+    same(all, p.merge(p.merge(c, a), b), `removals ${seedValue}: any order`);
+    const expected = new Set();
+    [a, b, c].forEach((side) => side.notebook.forEach((card) => {
+      const id = internals.cardIdFor(card.fen);
+      if (card.updatedAt > Math.max(...[a, b, c].map((one) => one.removed[id] || 0))) expected.add(id);
+    }));
+    same(all.notebook.map((card) => card.id).sort(), [...expected].sort(), `removals ${seedValue}: exactly the cards touched after their removal stay`);
+  }
+}
+
+{
+  // Three devices know different parts of 6500 events, more than the ledger keeps in full.
+  const { p } = make();
+  const strip = (data) => { const old = JSON.parse(JSON.stringify(data)); delete old.xpFold; delete old.removed; return old; };
+  const xpOf = (k) => (k * 7) % 101;
+  const sum = (set) => [...set].reduce((n, k) => n + xpOf(k), 0);
+  for (let seedValue = 1; seedValue <= 4; seedValue += 1) {
+    const rnd = mulberry32(seedValue);
+    const device = (from, to, chance) => {
+      const known = new Set();
+      const xpLog = {};
+      const rounds = [];
+      for (let k = from; k < to; k += 1) {
+        if (rnd() > chance) continue;
+        known.add(k);
+        xpLog[`${k % 5 ? "r" : "b"}:e${k}`] = [xpOf(k), T0 - (7000 - k) * 60000];
+        if (k % 5 && k % 40 === 1) rounds.push(rr(k % 2000, { id: `e${k}`, ts: T0 - (7000 - k) * 60000, points: xpOf(k) / 10, accuracy: xpOf(k) }));
+      }
+      return { known, data: p.merge({ xpLog, rounds }, {}) };
+    };
+    const [a, b, c] = [device(0, 6500, 0.95), device(0, 3000, 0.7), device(1000, 6500, 0.5)];
+    const union = new Set([...a.known, ...b.known, ...c.known]);
+    const ab = p.merge(a.data, b.data);
+    eq(ab.xp, sum(new Set([...a.known, ...b.known])), `folded ${seedValue}: older progress of a device never synced adds up`);
+    same(ab, p.merge(b.data, a.data), `folded ${seedValue}: commutative`);
+    same(p.merge(ab, b.data), ab, `folded ${seedValue}: repeatable`);
+    const all = p.merge(ab, c.data);
+    eq(all.xp, sum(union), `folded ${seedValue}: every event once`);
+    eq(all.xpFloor.rounds + Object.keys(all.xpLog).filter((key) => key[0] === "r").length, [...union].filter((k) => k % 5).length, `folded ${seedValue}: and every position`);
+    eq(Object.keys(all.xpLog).length, 4000);
+    same(all, p.merge(a.data, p.merge(b.data, c.data)), `folded ${seedValue}: associative`);
+    same(all, p.merge(p.merge(c.data, a.data), b.data), `folded ${seedValue}: any order`);
+    same(internals.sanitizeData(JSON.parse(JSON.stringify(all)), internals.strictCtx(T0, () => "x")), all, `folded ${seedValue}: stored and read again it is the same`);
+    // An old app version keeps the totals and drops the detail; joining its copy takes nothing away.
+    eq(p.merge(strip(all), {}).xp, all.xp, `folded ${seedValue}: a copy written by an old version is worth the same`);
+    same(p.merge(all, strip(all)), all, `folded ${seedValue}: and does not cost the detail`);
+    ok(p.merge(ab, strip(all)).xp >= all.xp && p.merge(all, strip(a.data)).xp >= all.xp, `folded ${seedValue}: a merge never lowers the XP`);
+  }
+
+  // Beyond what fits in detail the total is still right, and the size is bounded.
+  let data = {};
+  for (let part = 0; part < 5; part += 1) {
+    const xpLog = {};
+    for (let k = 0; k < 3000; k += 1) xpLog[`r:p${part}_${k}`] = [10, T0 - (15000 - part * 3000 - k) * 1000];
+    data = p.merge(data, { xpLog });
+  }
+  eq(data.xp, 150000);
+  eq(data.xpFloor.rounds, 11000);
+  eq(data.xpFold.items.length, Profile.constants.CAPS.xpFold * 21);
+  same(p.merge(data, data), data);
+  const forged = JSON.parse(JSON.stringify(data));
+  forged.xpFold.items = `${forged.xpFold.items.slice(0, -2)}zz`;
+  eq(p.merge(forged, {}).xpFold.items, "", "detail that does not add up is not used");
+  eq(p.merge(forged, {}).xp, 150000);
+}
+
+{
+  // A clock five days ahead, corrected later: a backup brings everything back.
+  const DAY = 86400000;
+  const { p, clock } = make();
+  p.recordRound(rr(1, { id: "ok", ts: clock.now() }));
+  clock.advance(5 * DAY);
+  for (let i = 2; i < 6; i += 1) p.recordRound(bad(i, { id: `ahead${i}`, ts: clock.now() + i }));
+  p.recordSession({ id: "s1", ts: clock.now(), kind: "own", mode: "solo", positions: 5, points: 5, maxPoints: 50, avgAccuracy: 50, durationMs: 1 });
+  const xp = p.stats().xp;
+  clock.advance(-5 * DAY + 60000);
+  const text = p.exportJSON();
+  const fresh = make({ clock });
+  const result = fresh.p.importJSON(text);
+  const id = fresh.p.list()[0].id;
+  same([result.dropped, fresh.p.rounds(id).length, fresh.p.sessions(id).length, fresh.p.stats(id).xp], [0, 5, 1, xp], "rounds dated ahead are kept by a backup, with their XP");
+  ok(fresh.p.rounds(id).every((round) => round.ts <= clock.now()), "with a date that is not in the future");
+  const before = fresh.p.exportJSON(id);
+  clock.advance(60000);
+  fresh.p.importJSON(text);
+  const data = (value) => { const one = JSON.parse(value).profiles[0].data; delete one.updatedAt; return one; };
+  same(data(fresh.p.exportJSON(id)), data(before), "loading the same backup again changes nothing");
+  eq(p.fixDates(), true);
+  eq(p.fixDates(), false, "the dates are put right once");
+  same([p.rounds().length, p.stats().xp, p.rounds().every((round) => round.ts <= clock.now())], [5, xp, true]);
 }
 
 // ---------- Idempotent grading, cross-tab freshness ----------
