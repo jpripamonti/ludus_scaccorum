@@ -35,6 +35,7 @@ There is no npm dependency: Xcode fetches Capacitor through Swift Package Manage
 | Progress | Every localStorage key is also copied to `Application Support/progress-backup.json`, and restored before the page starts if web storage was cleared. Web storage wins while it still has `ludus.native.v1`. |
 | Download of the progress file | Goes through the system share sheet. |
 | Vibration | `navigator.vibrate` is provided on top of the iPhone's haptics. |
+| Text size, zoom | The page starts at the iPhone's text size (up to 200%) and follows it if it changes; a pinch zooms (`zoomEnabled`). |
 | Shared links and the notices link | Point to the website (`Ludus.config.publicUrl`). |
 | First screen | Only the welcome: language, one sentence and the start button. The website's steps, privacy notes and footer are left out. |
 | Service worker, install card | None: the files are already on the device. |

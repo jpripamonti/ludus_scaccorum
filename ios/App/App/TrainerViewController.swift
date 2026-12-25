@@ -63,12 +63,23 @@ final class TrainerViewController: CAPBridgeViewController, WKScriptMessageHandl
             controller.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         controller.addScriptMessageHandler(self, contentWorld: .page, name: "ludusCloud")
+        shareTextSize()
+        NotificationCenter.default.addObserver(self, selector: #selector(shareTextSize), name: UIContentSizeCategory.didChangeNotification, object: nil)
         guard ICloudFile.isBuiltIn else { return }
         controller.addUserScript(WKUserScript(source: "window.LUDUS_ICLOUD = true;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         icloud = ICloudFile { [weak self] event in self?.tellPage(event) }
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(willLeave), name: UIApplication.willResignActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(stay), name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    /// The text size chosen in the iPhone's settings, as a multiple of the standard one (body text is 17 points):
+    /// for the page's next load and, when it changes with the app open, for the page on screen (js/settings.js).
+    @objc private func shareTextSize() {
+        let scale = Double(UIFont.preferredFont(forTextStyle: .body).pointSize / 17)
+        webView?.configuration.userContentController.addUserScript(
+            WKUserScript(source: "window.LUDUS_TEXT_SCALE = \(scale);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        webView?.evaluateJavaScript("window.Ludus && Ludus.Settings && Ludus.Settings.setSystemTextScale(\(scale))")
     }
 
     private func tellPage(_ event: [String: Any]) {

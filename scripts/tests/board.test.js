@@ -835,6 +835,21 @@ test("pointer: nothing starts on the other side's piece, an empty square, a stop
   view.destroy();
 });
 
+test("pointer: a second finger is a pinch: the drag ends and no move is played", () => {
+  const { view, el, log, doc } = makeView();
+  view.render(model(START));
+  const touch = { pointerType: "touch" };
+  pointer(squareEl(el, "e2"), "pointerdown", ...at("e2"), touch);
+  view.render(model(START, { selected: "e2", targets: [{ square: "e4" }] }));
+  pointer(el, "pointermove", ...at("e4"), touch);
+  assert.strictEqual(view.isDragging(), true);
+  pointer(squareEl(el, "e7"), "pointerdown", ...at("e7"), { pointerType: "touch", pointerId: 2, isPrimary: false });
+  assert.strictEqual(view.isDragging(), false);
+  pointer(el, "pointerup", ...at("e4"), touch);
+  same(log.moves, []);
+  assert.strictEqual(findAll(doc.body, (n) => n.classList.contains("bd-ghost")).length, 0);
+});
+
 test("pointer: drag to a legal square shows a ghost, then drops; the ghost is gone and no slide is played for it", () => {
   const { view, el, log, doc } = makeView({ animate: true });
   const legal = [{ square: "e3" }, { square: "e4" }];

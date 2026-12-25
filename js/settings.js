@@ -94,13 +94,15 @@
     entry("scoring", "scoring.tolerancePct", "number", 1, { min: 0, max: 5, step: 0.1, unit: "%" }),
     entry("hints", "hints.enabled", "boolean", true),
     entry("mistakes", "mistakes.sensitivity", "enum", "standard", { options: ["high", "standard", "low"] }),
-    entry("a11y", "a11y.textScale", "enum", 1, { options: [1, 1.15, 1.3] }),
+    entry("a11y", "a11y.textScale", "enum", 1, { options: [1, 1.15, 1.3, 1.5, 2] }),
     entry("a11y", "a11y.contrast", "enum", "normal", { options: ["normal", "high"] }),
     entry("a11y", "a11y.motion", "enum", "auto", { options: ["auto", "reduce"] }),
     entry("a11y", "a11y.shortcuts", "boolean", true),
   ]);
 
   const BY_PATH = new Map(SCHEMA.map((spec) => [spec.path, spec]));
+  const MAX_TEXT_SCALE = Math.max(...BY_PATH.get("a11y.textScale").options.map((option) => option.value));
+  const LARGE_TEXT = 1.45; // from here a phone needs the layouts of css/large-text.css
 
   const GROUPS = Object.freeze(GROUP_IDS.map((id) => Object.freeze({
     id,
@@ -268,7 +270,7 @@
     "mistakes.sensitivity": {
       high: ["Alta", "High"], standard: ["Estándar", "Standard"], low: ["Baja", "Low"],
     },
-    "a11y.textScale": { 1: ["Normal", "Normal"], 1.15: ["Grande", "Large"], 1.3: ["Muy grande", "Extra large"] },
+    "a11y.textScale": { 1: ["Normal", "Normal"], 1.15: ["Grande", "Large"], 1.3: ["Muy grande", "Extra large"], 1.5: ["Enorme", "Huge"], 2: ["El doble", "Double"] },
     "a11y.contrast": { normal: ["Normal", "Normal"], high: ["Alto", "High"] },
     "a11y.motion": { auto: ["Automático", "Automatic"], reduce: ["Reducido", "Reduced"] },
   };
@@ -569,6 +571,21 @@
       return MISTAKE_THRESHOLD_CP[values.get("mistakes.sensitivity")];
     }
 
+    // The size the page is shown at: the chosen one or, in the iPhone app, the system's text size when that is larger
+    // (the native side sets LUDUS_TEXT_SCALE before the page starts). Never past the largest option.
+    function textScale() {
+      ensureLoaded();
+      const system = Number(root.LUDUS_TEXT_SCALE) || 1;
+      return Math.min(MAX_TEXT_SCALE, Math.max(values.get("a11y.textScale"), system));
+    }
+
+    // The iPhone's text size changed while the app was open.
+    function setSystemTextScale(scale) {
+      root.LUDUS_TEXT_SCALE = scale;
+      ensureLoaded();
+      announce(["a11y.textScale"]);
+    }
+
     // Reflects the settings on <html>. Returns false (and does nothing) when
     // there is no document, so it is safe under Node and before the DOM exists.
     function applyToDocument(doc) {
@@ -580,9 +597,10 @@
         el.setAttribute("data-board-theme", String(values.get("board.theme")));
         el.setAttribute("data-contrast", String(values.get("a11y.contrast")));
         el.setAttribute("data-motion", String(values.get("a11y.motion")));
-        const scale = String(values.get("a11y.textScale"));
-        if (el.style && typeof el.style.setProperty === "function") el.style.setProperty("--text-scale", scale);
-        else if (el.style) el.style["--text-scale"] = scale;
+        const scale = textScale();
+        if (el.style && typeof el.style.setProperty === "function") el.style.setProperty("--text-scale", String(scale));
+        else if (el.style) el.style["--text-scale"] = String(scale);
+        el.setAttribute("data-text", scale >= LARGE_TEXT ? "large" : "normal"); // css/large-text.css
         return true;
       } catch (error) {
         return false;
@@ -600,6 +618,8 @@
       engineBudget,
       clockOptions,
       mistakeThresholdCp,
+      textScale,
+      setSystemTextScale,
       applyToDocument,
     };
   }

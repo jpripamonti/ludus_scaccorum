@@ -1,0 +1,85 @@
+/* ==========================================================================
+   Very large text on a phone: html[data-text="large"], set by js/settings.js from 145% up (chosen in Settings, or the
+   iPhone's own text size). Everything here is what would not fit at 200% on 375x812; it is loaded last.
+   Rows become columns, words are never cut, and the chrome of the play screen grows less than the text to read
+   (the pixel floors keep it from being smaller at 150% than it is at 130%).
+   ========================================================================== */
+
+/* The letters and numbers of the board follow the board, or they would cover the pieces. */
+html[data-text="large"] .coord { font-size: min(1.1rem, max(12px, 3.4cqw)); }
+
+/* The narrowest phones (an iPhone with its display zoomed): the longest words of the app do not fit past this size. */
+@media (max-width: 345px) {
+  html[data-text="large"] { font-size: calc(100% * min(var(--text-scale, 1), 1.6)); }
+}
+
+@media (max-width: 719px) {
+  /* ── Header ── */
+  html[data-text="large"] .sh-title { font-size: min(var(--text-xl), 7.4vw); }
+  html[data-text="large"] body[data-titled="yes"]:is([data-screen="settings"], [data-screen="account"]) .language-switch { font-size: 1rem; }
+
+  /* ── Home ── */
+  html[data-text="large"] .home-hero { flex-wrap: wrap; }
+
+  /* ── Progress ── */
+  html[data-text="large"] .progress-level-title { font-size: min(2rem, 12vw); }
+  html[data-text="large"] .progress-activity-facts { grid-template-columns: minmax(0, 1fr); }
+  html[data-text="large"] .progress-session-nums { display: grid; gap: var(--space-1); }
+  html[data-text="large"] .progress-session-num { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-3); }
+
+  /* ── Classics ── */
+  html[data-text="large"] .classics-card-title { font-size: min(1.85rem, 11vw); overflow-wrap: anywhere; }
+
+  html[data-text="large"] .classics-fact { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  html[data-text="large"] .classics-player-tag { max-width: 100%; margin-left: 0; font-size: 0.65rem; }
+
+  /* ── Settings: the example moves, with room for "Perfecta" ── */
+  html[data-text="large"] .settings-case-result { min-width: 45vw; }
+  html[data-text="large"] .settings-case-head { padding-right: var(--space-2); }
+
+  /* ── Dialogs ── */
+  html[data-text="large"] .duel-players { grid-template-columns: minmax(0, 1fr); }
+  html[data-text="large"] .duel-count { padding: 4px 2px; font-size: 0.7rem; line-height: 1.2; text-align: center; white-space: normal; }
+  html[data-text="large"] .consent-overlay-title { font-size: var(--text-xl); }
+
+  /* ── Profiles and data ── */
+  html[data-text="large"] .account-key-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  html[data-text="large"] .account-where-row { flex-wrap: wrap; }
+  html[data-text="large"] .account-where-row .account-link-text { flex-basis: 70%; }
+  html[data-text="large"] .account-where-file .btn { margin-inline: calc(var(--space-3) * -1); }
+}
+
+/* ── Play screen, phone held upright: the board keeps its size and the verdict and "next" stay on the first screen ── */
+@media (max-width: 719px) and (orientation: portrait) {
+  html[data-text="large"] .co-play { --co-head-h: 69px; --co-strip-h: 1.1875rem; --co-dock-h: 2.5rem; }
+  html[data-text="large"] .co-play[data-mode="duel"] { --co-head-h: calc(78px + 1.6rem); }
+  html[data-text="large"] .co-duel-name { font-size: max(0.55rem, 15px); }
+  html[data-text="large"] .co-duel-points { font-size: max(0.7rem, 19px); }
+  html[data-text="large"] .co-head-pos { display: block; font-size: max(0.7rem, 19px); white-space: nowrap; }
+  html[data-text="large"] .co-score-value { font-size: max(0.9rem, 26px); }
+  html[data-text="large"] .co-score-line::after { content: none; }
+  html[data-text="large"] .co-clock { padding-inline: 10px; }
+  html[data-text="large"] .co-clock-ring { display: none; }
+  html[data-text="large"] .co-clock-value { font-size: max(0.7rem, 19px); }
+  html[data-text="large"] .co-turn { font-size: max(0.8rem, 20px); white-space: nowrap; }
+  html[data-text="large"] .co-dock-btn { padding: 4px; font-size: max(0.62rem, 17px); line-height: 1.1; }
+  html[data-text="large"] #shared-actions { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  html[data-text="large"] .co-foot { padding-block: 8px max(8px, calc(env(safe-area-inset-bottom, 0px) - 6px)); }
+  html[data-text="large"] .co-next { min-height: 0; padding: 8px; font-size: max(0.85rem, 22px); }
+  html[data-text="large"] .co-hero-title { font-size: min(var(--text-2xl), 9vw); }
+
+  html[data-text="large"] .co-play[data-mode="duel"] .co-turn { font-size: 0.58rem; }
+  html[data-text="large"] .co-handoff-title { font-size: 1rem; }
+  html[data-text="large"] :is(.co-handoff-eyebrow, .co-handoff-sub) { font-size: 0.6rem; line-height: 1.25; }
+  html[data-text="large"] .co-handoff-cta { padding: 8px 12px; font-size: 0.75rem; }
+
+  /* The summary: the points under the title, the buttons in whole words. */
+  html[data-text="large"] .co-play[data-view="summary"] .co-head-pos { white-space: normal; }
+  html[data-text="large"] .co-play[data-view="summary"] { --co-head-h: 69px; }
+  html[data-text="large"] .co-sum-duel { grid-template-columns: minmax(0, 1fr); }
+  html[data-text="large"] .co-summary-duel .co-pos-grid { grid-template-columns: minmax(0, 1fr); }
+  html[data-text="large"] .co-sum-face { font-size: 0.75rem; }
+  html[data-text="large"] .co-sum-hero { grid-template-columns: minmax(0, 1fr); }
+  html[data-text="large"] .co-play[data-view="summary"] .co-summary-actions .btn { min-height: var(--hit); padding: 6px 8px; font-size: max(0.7rem, 19px); }
+  html[data-text="large"] .co-play[data-view="summary"] .co-summary-actions .btn:not(.btn-primary) .ui-icon { display: none; }
+}

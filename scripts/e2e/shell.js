@@ -506,11 +506,12 @@ async function checkReflow(browser) {
   console.log("reflow and text size");
   const SPACING = "*{line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important} p{margin-bottom:2em !important}";
   for (const [w, h] of [[390, 844], [320, 568]]) {
-    for (const mode of ["spacing", "scale"]) {
+    for (const mode of ["spacing", "scale", "double"]) {
       for (const route of ROUTES) {
         const { context, page } = await newPage(browser, { w, h, touch: true });
         await boot(page, `#/${route}`);
         if (mode === "scale") await page.evaluate(() => Ludus.Settings.set("a11y.textScale", 1.3));
+        else if (mode === "double") await page.evaluate(() => Ludus.Settings.set("a11y.textScale", 2));
         else await page.addStyleTag({ content: SPACING });
         await page.waitForTimeout(450);
         const { sw, vw } = await page.evaluate(OVERFLOW);
@@ -531,12 +532,12 @@ async function checkReflow(browser) {
     assert.ok(sw <= vw, `a 20-letter name at ${w}px does not widen the page (${sw} > ${vw})`);
     await context.close();
   }
-  step("Home, the header and the tab bar never scroll sideways (130% text, text-spacing override, long names)");
+  step("Home, the header and the tab bar never scroll sideways (130% and 200% text, text-spacing override, long names)");
 }
 
 async function checkTabs(browser) {
   console.log("tab bar labels");
-  for (const [w, scale] of [[390, 1], [390, 1.15], [390, 1.3], [360, 1.3], [320, 1], [320, 1.3], [430, 1.3]]) {
+  for (const [w, scale] of [[390, 1], [390, 1.15], [390, 1.3], [360, 1.3], [320, 1], [320, 1.3], [430, 1.3], [375, 2]]) {
     const { context, page } = await newPage(browser, { w, h: 800, touch: true });
     await boot(page, "#/home");
     await page.evaluate((s) => Ludus.Settings.set("a11y.textScale", s), scale);

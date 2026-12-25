@@ -361,14 +361,15 @@ scoring.model      "precision"|"tiers"      scoring.strictness "relaxed"|"standa
 scoring.bestMode   "engine"|"band"|"masters"        scoring.tolerancePct 0..5 (1)
 hints.enabled      boolean (true)
 mistakes.sensitivity "high"|"standard"|"low"   // 50 / 80 / 150 cp for own-game mistake detection
-a11y.textScale     1|1.15|1.3     a11y.contrast "normal"|"high"     a11y.motion "auto"|"reduce"
+a11y.textScale     1|1.15|1.3|1.5|2     a11y.contrast "normal"|"high"     a11y.motion "auto"|"reduce"
 ```
 `Settings.get(path?)`, `Settings.set(path, value)` (validated, emits
 `settings:changed`), `Settings.reset(pathPrefix?)`, `Settings.scoringSettings()`
 (→ Scoring shape), `Settings.engineBudget()` (→ `{movetimeMs, multiPv}` from
 strength preset: fast 700ms · balanced 1500ms · deep 4000ms).
 `Settings.applyToDocument()` sets `data-board-theme`, `data-contrast`,
-`data-motion`, `--text-scale` on `<html>`.
+`data-motion`, `--text-scale` on `<html>`, and `data-text="large"` from 145% up (`css/large-text.css`: what does not fit on a phone
+at 200%). In the iPhone app the scale is never under the system's text size (`LUDUS_TEXT_SCALE`, set by the native side).
 
 ## 11. Profile (`js/profile.js`)
 

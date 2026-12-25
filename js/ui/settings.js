@@ -739,7 +739,9 @@
         : t("settings.ui.summary.sound.off");
     }
     if (id === "access" && has("a11y.textScale")) {
-      const parts = [t("settings.ui.summary.text", { scale: `${Math.round(Number(v["a11y.textScale"]) * 100)}%` })];
+      const api = settingsApi();
+      const shown = Math.max(Number(v["a11y.textScale"]), api && api.textScale ? api.textScale() : 1); // the iPhone's own size may be larger
+      const parts = [t("settings.ui.summary.text", { scale: `${Math.round(shown * 100)}%` })];
       if (v["a11y.contrast"] === "high") parts.push(t("settings.ui.summary.contrast"));
       if (v["a11y.motion"] === "reduce") parts.push(t("settings.ui.summary.motion"));
       return parts.join(", ");

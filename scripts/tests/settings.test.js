@@ -107,7 +107,7 @@ function make(options = {}) {
     "mistakes.sensitivity", "a11y.textScale", "a11y.contrast", "a11y.motion",
   ].forEach((expected) => ok(paths.includes(expected), `schema has ${expected}`));
   same(schema.find((spec) => spec.path === "board.theme").options.map((option) => option.value), ["diagram", "walnut", "classic", "ocean", "forest", "slate", "contrast"]);
-  same(schema.find((spec) => spec.path === "a11y.textScale").options.map((option) => option.value), [1, 1.15, 1.3]);
+  same(schema.find((spec) => spec.path === "a11y.textScale").options.map((option) => option.value), [1, 1.15, 1.3, 1.5, 2]);
   eq(schema.find((spec) => spec.path === "clock.seconds").showWhen.path, "clock.mode", "dependent controls declare showWhen");
   // UX-018, A11Y-003, PERF-018: the guard rails against a slipping finger and the keyboard shortcuts are settings,
   // and the analysis time stops where the game's own cap does.
@@ -488,6 +488,28 @@ function make(options = {}) {
   eq(auto.attrs.get("data-motion"), "reduce");
   live.reset("a11y");
   eq(auto.attrs.get("data-motion"), "auto", "and on reset()");
+
+  // The iPhone's own text size (LUDUS_TEXT_SCALE, set by the native side) is the floor; the chosen size still counts
+  // when it is larger, 200% is the most, and from 145% up the page gets the layouts of css/large-text.css.
+  const phone = fakeDoc();
+  const onPhone = make({ doc: phone, autoApply: true });
+  const seen = [];
+  onPhone.s.onChange("a11y", (change) => seen.push(change.path));
+  globalThis.LUDUS_TEXT_SCALE = 1.65;
+  onPhone.s.applyToDocument();
+  eq(phone.style.get("--text-scale"), "1.65", "a large iPhone text size is the starting size");
+  eq(phone.attrs.get("data-text"), "large");
+  eq(onPhone.s.get("a11y.textScale"), 1, "and is not stored as a choice");
+  onPhone.s.set("a11y.textScale", 2);
+  eq(phone.style.get("--text-scale"), "2");
+  onPhone.s.setSystemTextScale(3.1);
+  eq(onPhone.s.textScale(), 2);
+  onPhone.s.set("a11y.textScale", 1);
+  onPhone.s.setSystemTextScale(0.8);
+  eq(phone.style.get("--text-scale"), "1", "a smaller iPhone size does not shrink the page");
+  eq(phone.attrs.get("data-text"), "normal");
+  ok(seen.length === 4 && seen.every((path) => path === "a11y.textScale"), "a change with the app open reaches the screens");
+  delete globalThis.LUDUS_TEXT_SCALE;
 
   const bare = Settings.create({ storage: memoryStorage(), bus: makeBus(), doc: null, listenStorage: false });
   eq(bare.applyToDocument(), false, "no document: reports false instead of throwing");

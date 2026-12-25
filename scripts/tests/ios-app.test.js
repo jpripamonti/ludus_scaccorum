@@ -76,6 +76,9 @@ const ROOT = path.resolve(__dirname, "..", "..");
   localScripts().filter((file) => !["config.js", "js/ludus.js"].includes(file)).forEach((file) => page.run(fs.readFileSync(path.join(ROOT, file), "utf8"), file));
   collect(page.run("TRANSLATIONS"));
   assert.ok(web.es["account.sub"] && web.es["profile.import.error.storage-failed"] && web.es["wizard.title"], "the texts of the screens, the modules and app.js are all here");
+  assert.ok(/iPhone/.test(texts.es["settings.a11y.textScale.hint"]) && /iPhone/.test(texts.en["settings.a11y.textScale.hint"]), "the text size starts from the iPhone's");
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(ROOT, "ios/App/App/capacitor.config.json"), "utf8")).zoomEnabled, true, "the app can be pinched to zoom, like Safari");
+  assert.ok(/window\.LUDUS_TEXT_SCALE = /.test(fs.readFileSync(path.join(ROOT, "ios/App/App/TrainerViewController.swift"), "utf8")), "the native side hands over the iPhone's text size");
   const WEB_WORDS = /navegador|browser|google|pestaña|\btab\b|la página|the page/i;
   // Never shown in the app: the install card, the website's own update notice, Google's browser window.
   const NOT_IN_APP = /^(account\.install|pwa\.|auth\.error\.(popup-blocked|gis-load-failed))/;

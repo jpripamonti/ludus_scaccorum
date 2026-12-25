@@ -1160,6 +1160,8 @@
     }
 
     function onPointerDown(e) {
+      // A second finger is a pinch to zoom, never a move.
+      if (e.isPrimary === false && S.drag) cancelDrag("pinch");
       if (!dragEnabled() || e.isPrimary === false || (e.pointerType === "mouse" && e.button !== 0)) return;
       const p = pointerPoint(e);
       const m = S.model;
