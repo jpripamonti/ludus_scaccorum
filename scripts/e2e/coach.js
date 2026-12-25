@@ -21,6 +21,7 @@
 //                         is injected as a script, every other scenario enforces it)
 //
 // Scenarios (each in a fresh context with service workers blocked, CSP enforced):
+//   verdict-fits  320x568, 375x647 and 393x793 at 100% and 130% text: the sentence of a mistake ends above the footer.
 //   regimes    Ten viewports (1440x900, 1280x800, 1024x768, 820x1180, 768x1024, 390x844, 360x740, 360x640, 320x568, 844x390)
 //              in Spanish and in English. In each: a classic session, thinking -> hint -> a weak move
 //              (evaluating) -> result -> next -> the best move -> summary -> reopen a position. At every
@@ -28,7 +29,7 @@
 //              header items, board, dock and panel do not overlap, the primary button is on screen,
 //              nothing is wider than its scroll region, every control is at least 44x44, no id is
 //              repeated and no raw text key is on screen. The board does not move (or change size) when
-//              the answer is evaluated and when the result arrives.
+//              the answer is evaluated, nor when the result arrives beside it (under it, the board may shrink for the verdict).
 //   classic    The long path at 1280x800: keyboard shortcuts and hints, the evaluating state, the
 //              verdict and its focus, the engine lines stepped one move at a time (board follows),
 //              exploring the board, the language switch in the middle of a result, a concept dialog, a
@@ -589,7 +590,10 @@ async function regimeFlow(browser, vp, lang, axeMode) {
     await waitResult(page);
     await settle(page, 700);
     const result = await inspect(ctx, "4-result");
-    assert.ok(sameRect(thinking.board, result.board), `the result moved the board: ${thinking.board} -> ${result.board}`);
+    // Beside the board nothing moves; under it (the sheet) the board may give the verdict the height it needs.
+    const stacked = await page.locator("#coach-expand").isVisible();
+    if (stacked) assert.ok(await page.evaluate(() => document.querySelector(".co-hero-verdict").getBoundingClientRect().bottom <= document.querySelector("#coach-scroll").getBoundingClientRect().bottom), "the whole sentence is above the footer");
+    else assert.ok(sameRect(thinking.board, result.board), `the result moved the board: ${thinking.board} -> ${result.board}`);
     assert.strictEqual(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains("co-hero-title")), true, "the verdict takes the focus");
     const verdict = await textOf(page, ".co-hero-verdict");
     assert.ok(verdict.length > 10, "a verdict in words");
@@ -2168,7 +2172,38 @@ async function focusKeptScenario(browser) {
   }
 }
 
+// The whole sentence of a mistake is on screen without scrolling, at the normal and the largest text size.
+async function verdictFitsScenario(browser) {
+  console.log("scenario: verdict-fits");
+  for (const [w, h] of [[320, 568], [375, 647], [393, 793]]) {
+    for (const lang of ["es", "en"]) {
+      const ctx = await open(browser, { w, h, name: `${w}x${h}`, touch: true }, { lang, tag: `fits-${w}x${h}-${lang}`, reducedMotion: true });
+      const { page } = ctx;
+      try {
+        for (const scale of [1, 1.3]) {
+          await page.evaluate((value) => Ludus.Settings.set("a11y.textScale", value), scale);
+          await startClassic(page, { count: 1 });
+          await waitPhase(page, "thinking");
+          await playUci(page, await weakMove(page));
+          await waitResult(page);
+          await settle(page);
+          const seen = await page.evaluate(() => {
+            const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+            return { verdict: box(".co-hero-verdict").bottom, panel: box("#coach-scroll").bottom, foot: box("#coach-foot").bottom, screen: window.innerHeight, text: document.querySelector(".co-hero-verdict").textContent };
+          });
+          assert.ok(seen.verdict <= seen.panel && seen.foot <= seen.screen + 1, `${w}x${h} ${lang} ${scale}: ${JSON.stringify(seen)}`);
+          await page.evaluate(() => Ludus.game.abort());
+        }
+        step(`${w}x${h} ${lang}: the sentence is whole at 100% and 130%`);
+      } finally {
+        await ctx.context.close();
+      }
+    }
+  }
+}
+
 const SCENARIOS = [
+  ["verdict-fits", verdictFitsScenario],
   ["focus-kept", focusKeptScenario],
   ["regimes", regimesScenario],
   ["classic", classicScenario],

@@ -1050,7 +1050,8 @@ textarea.input { min-height: 96px; resize: vertical; }
 }
 .gauge-max {
   color: var(--color-text-muted);
-  font-size: calc(var(--gauge-size, 120px) * 0.12);
+  /* Never under 11px, and in rem: it grows with the text-size setting (it was 7.7px on a phone). */
+  font-size: max(0.6875rem, calc(var(--gauge-size, 120px) * 0.12));
   font-weight: 650;
 }
 .gauge-label {

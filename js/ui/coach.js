@@ -198,6 +198,7 @@
       "coach.verdict.dubiousNoEdge": "{best} era claramente mejor: tu jugada empeora la posición.",
       "coach.verdict.bad": "Esta jugada empeora tu posición. {best} era el camino.",
       "coach.verdict.blunder": "Te cuesta muchas chances de ganar. Mirá {best}.",
+      "coach.hero.reason": "Era mejor {best}. {reason}",
       "coach.verdict.allows_mate": "Esta jugada le permite un mate forzado al rival. Antes de mover, revisá sus jaques. Era mejor {best}.",
       "coach.verdict.missed_mate": "Había un mate forzado y no lo jugaste: {best}.",
       "coach.verdict.missedMateWinning": "Seguías ganando ({eval}), pero había un mate forzado: {best}. Un mate perdido cuesta puntos igual.",
@@ -395,6 +396,7 @@
       "coach.verdict.dubiousNoEdge": "{best} was clearly better: your move worsens the position.",
       "coach.verdict.bad": "This move makes your position worse. {best} was the way to go.",
       "coach.verdict.blunder": "It costs you a lot of win chance. Look at {best}.",
+      "coach.hero.reason": "{best} was better. {reason}",
       "coach.verdict.allows_mate": "This move lets the opponent force a checkmate. Check their checks before you move. {best} was better.",
       "coach.verdict.missed_mate": "There was a forced mate and you did not play it: {best}.",
       "coach.verdict.missedMateWinning": "You were still winning ({eval}), but there was a forced mate: {best}. A missed mate still costs points.",
@@ -1194,6 +1196,21 @@
     return texts.map((text, index) => ({ text: String(text), tag: messages[index] && messages[index].tag ? messages[index].tag : "other" })).filter((entry) => entry.text);
   }
 
+  // The lesson in the first sentence of a wrong move: what the best move does, or what went wrong. On a phone "Why" is below the
+  // fold, so "it costs you a lot" alone let a person go on without it. `lifted` is the insight it uses: "Why" does not repeat it.
+  // Null when no reason was found, and for a forced mate, whose own sentence already says what happened.
+  function heroReason(context, answer, lang) {
+    const assessment = answer && answer.assessment;
+    const best = context && context.best && context.best.san;
+    if (!best || !answer.uci || !assessment || !["dubious", "bad", "blunder"].includes(assessment.qualityCode)) return null;
+    if (assessment.reason === "missed_mate" || assessment.reason === "allows_mate") return null;
+    const list = insightTexts(answer, lang).filter((entry) => !["other", "solid", "time_trouble"].includes(entry.tag));
+    const messages = answer.insights && Array.isArray(answer.insights.messages) ? answer.insights.messages : [];
+    const naming = list.find((entry) => messages.some((message) => message && message.tag === entry.tag && message.raw && message.raw.best === best));
+    if (naming) return { text: naming.text, lifted: naming.text };
+    return list.length ? { text: t("coach.hero.reason", { best: showSan(best, lang), reason: list[0].text }, lang), lifted: list[0].text } : null;
+  }
+
   function tagLabel(tag, lang) {
     const engine = L().Insights;
     try {
@@ -1328,13 +1345,14 @@
     const points = Number.isFinite(assessment.points) ? assessment.points : 0;
     const max = Number.isFinite(assessment.maxPoints) ? assessment.maxPoints : 10;
     const chips = heroChips(context, answer, lang);
+    const reason = heroReason(context, answer, lang);
     return h("section", { class: "co-hero", "data-q": info.code },
       h("div", { class: "co-hero-gauge" }, gaugeNode(points, max, options && options.gaugeSize ? options.gaugeSize : 116, info.tone, t("coach.gauge.label", {}, lang), lang)),
       h("div", { class: "co-hero-copy" },
         h("h2", { class: "co-hero-title", tabindex: "-1", "data-focus": "" },
           h("span", { class: "co-glyph", "aria-hidden": "true" }, info.glyph),
           h("span", null, info.label, answer.uci && answer.san ? [" ", h("span", { class: "co-hero-move" }, showSan(answer.san, lang))] : null)),
-        h("p", { class: "co-hero-verdict" }, verdictText(context, answer, lang))),
+        h("p", { class: "co-hero-verdict" }, reason ? reason.text : verdictText(context, answer, lang))),
       chips.length ? h("div", { class: "co-chips" }, chips) : null);
   }
 
@@ -1523,7 +1541,8 @@
   // the line goes on and a wrong one says that no clear reason was found. An empty card is not drawn.
   function insightsCard(context, answer, lang) {
     if (!answer) return null;
-    const list = insightTexts(answer, lang);
+    const reason = heroReason(context, answer, lang);
+    const list = insightTexts(answer, lang).filter((entry) => !reason || entry.text !== reason.lifted);
     const quote = noteQuote(context, lang);
     const right = answer.uci && (playedBest(context, answer) || Boolean(answer.assessment && (answer.assessment.qualityCode === "perfect" || answer.assessment.isBest)));
     let body = null;
@@ -1536,7 +1555,7 @@
     } else if (right && !quote) {
       const line = bestLineText(context, lang);
       if (line) body = h("p", { class: "co-insight-text" }, line);
-    } else if (!right && !quote) {
+    } else if (!right && !quote && !reason) {
       body = h("p", { class: "co-empty" }, t("coach.insight.unknown", { best: context.best && context.best.san ? showSan(context.best.san, lang) : "-" }, lang));
     }
     // What kind of position this was (sacrifice, only move...): told now that the answer is in, not before.

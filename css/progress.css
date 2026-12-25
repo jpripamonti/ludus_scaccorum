@@ -180,7 +180,7 @@
 .progress-activity-body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5) var(--space-8); }
 .progress-heat { display: grid; flex: 1 1 18rem; gap: var(--space-2); min-width: 0; max-width: 26rem; }
 .progress-heat-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.progress-heat-label { fill: var(--color-text-muted); font: 500 10px var(--font-ui); }
+.progress-heat-label { fill: var(--color-text-muted); font: 500 0.625rem var(--font-ui); }
 .progress-heat-cell { fill: var(--color-surface-2); stroke: var(--color-hairline-strong); stroke-width: 1; }
 .progress-heat-cell.is-l1 { fill: rgba(29, 63, 208, 0.34); stroke: none; }
 .progress-heat-cell.is-l2 { fill: rgba(29, 63, 208, 0.56); stroke: none; }

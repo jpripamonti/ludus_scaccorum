@@ -262,14 +262,16 @@
   /* 10.5px at the smallest boards (it was 9px): the floor is in rem, so it grows with the text-size setting. */
   font-size: 0.6875rem;
   font-size: clamp(0.65625rem, 2.15cqw, 0.9375rem);
+  /* But never over 26% of the square (12.5cqw): a larger text on a small board sat on the pieces. 9px is the floor. */
+  font-size: min(clamp(0.65625rem, 2.15cqw, 0.9375rem), max(9px, 3.25cqw));
   font-weight: 700;
   font-variant-numeric: lining-nums;
   line-height: 1;
   letter-spacing: 0.02em;
   pointer-events: none;
 }
-.coord-rank { top: 0.42em; left: 0.5em; }
-.coord-file { right: 0.5em; bottom: 0.38em; }
+.coord-rank { top: min(0.42em, 0.8cqw); left: min(0.5em, 0.8cqw); }
+.coord-file { right: min(0.5em, 0.8cqw); bottom: min(0.38em, 0.8cqw); }
 .square.light .coord { color: var(--board-coord-on-light); text-shadow: 0 0 2px var(--board-light), 0 0 3px var(--board-light), 0 0 3px var(--board-light); }
 .square.dark .coord { color: var(--board-coord-on-dark); text-shadow: 0 0 2px var(--board-dark), 0 0 3px var(--board-dark), 0 0 3px var(--board-dark); }
 .board[data-coords="off"] .coord { display: none; }

@@ -878,7 +878,8 @@ the panel is its own scroll region and its footer (`#next-btn`, or `#summary-act
 handoff | result | summary`, `data-view` = `play | summary`, `data-mode` = `solo | duel`, `data-expanded` = the phone/tablet sheet
 open over the board. **Regimes**: side (>= 1100px, or landscape >= 560px: board left, panel right, `--board-size` from the
 viewport), stacked (portrait: the board, the dock, the panel as a sheet; on a phone the board runs edge to edge and in a result
-the handle opens the sheet over the board), and **short landscape** (landscape >= 560px wide and <= 700px tall: a phone on its side,
+the handle opens the sheet over the board; `fitResultPanel` in app.js raises `--co-panel-min` so the whole verdict shows and the
+board shrinks for it, down to `--co-board-min`), and **short landscape** (landscape >= 560px wide and <= 700px tall: a phone on its side,
 1024x600, a laptop window; polish-layout PL-A, QA UX-031 / VIS-012): the turn line and the dock are ONE COLUMN beside the board
 (`.co-stage-inner` is a two-column grid, `--co-side-w` wide: 64-100px on a phone, 96px on a tablet) instead of a strip above and a
 dock under it, so the board takes everything under the header (`--co-head-h`) and is 309px at 667x375, 336 at 844x390, 376 at

@@ -63,12 +63,13 @@ body.playing-mode #landing-screen { display: none !important; }
   --co-panel-w: clamp(340px, 31vw, 440px);
   --co-panel-min: 272px;
   --co-gutter: 0px;
+  --co-board-min: 240px;
   --co-radius: var(--radius-3xl);
   /* Stacked regimes: the board is as wide as the screen, unless that would leave the
      panel less than --co-panel-min of height. The two gaps are the ones of the stage (turn
      strip / board / dock); the header is --co-head-h tall as it really is. */
   --board-size: clamp(
-    240px,
+    var(--co-board-min),
     min(calc(100vw - 2 * var(--co-gutter)), calc(100vh - var(--co-head-h) - var(--co-strip-h) - var(--co-dock-h) - 2 * var(--co-gap) - var(--co-panel-min))),
     100vw
   );
@@ -87,7 +88,7 @@ body.playing-mode #landing-screen { display: none !important; }
 @supports (height: 100dvh) {
   .co-play {
     --board-size: clamp(
-      240px,
+      var(--co-board-min),
       min(calc(100vw - 2 * var(--co-gutter)), calc(100dvh - var(--co-head-h) - var(--co-strip-h) - var(--co-dock-h) - 2 * var(--co-gap) - var(--co-panel-min))),
       100vw
     );
@@ -479,6 +480,16 @@ body:has(#consent-overlay:not(.hidden)) .co-play[data-phase="thinking"] .board {
 }
 .co-next { width: 100%; justify-content: center; }
 .co-next[disabled] { opacity: 0.55; }
+/* Beside a verdict the way on is ink: the red of the other screens is the red of a blunder here, and the blue the one of a good move. */
+.co-play[data-phase="result"] .co-next {
+  --_bg: var(--color-text);
+  --_bg-h: #2c3341;
+  --_bg-a: #2c3341;
+  --_fg: #ffffff;
+  --_fg-h: #ffffff;
+  --_bd: var(--color-text);
+  --_bd-h: #2c3341;
+}
 .co-legend {
   display: none;
   flex-wrap: wrap;
@@ -541,6 +552,25 @@ body:has(#consent-overlay:not(.hidden)) .co-play[data-phase="thinking"] .board {
   .co-score-line::after { content: "pts"; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 650; }
   .co-clock { padding-right: 8px; }
   .co-panel { border-inline: 0; }
+  /* In a result the handle of the sheet is a button beside "next": the row it had over the verdict goes to the verdict. */
+  .co-play[data-phase="result"] .co-panel { grid-template-columns: auto minmax(0, 1fr); }
+  .co-play[data-phase="result"] .co-scroll { grid-column: 1 / -1; border-bottom: 1px solid var(--color-hairline); }
+  .co-play[data-phase="result"] .co-foot { grid-column: 2; padding-left: var(--space-2); border-top: 0; }
+  .co-play[data-phase="result"] .co-expand {
+    grid-area: 3 / 1;
+    align-self: start;
+    width: auto;
+    max-width: 5.75rem;
+    min-height: var(--btn-h-lg);
+    margin: var(--space-3) 0 0 var(--space-4);
+    padding: 2px var(--space-2);
+    border: 1px solid var(--color-hairline-strong);
+    border-radius: var(--radius-md);
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  .co-play[data-phase="result"] .co-expand-grip { display: none; }
+  .co-play[data-phase="result"] .co-next { padding-inline: var(--space-2); font-size: var(--text-base); }
   .co-turn { padding-inline: var(--co-pad); }
   .co-dock { padding-inline: var(--co-pad); }
   .co-play[data-expanded="true"] .co-panel { border-radius: 0; box-shadow: none; }
@@ -601,6 +631,12 @@ body:has(#consent-overlay:not(.hidden)) .co-play[data-phase="thinking"] .board {
   }
 }
 @media (max-width: 340px) {
+  /* A verdict in large text needs the room more than the board does. */
+  .co-play[data-phase="result"] { --co-board-min: 200px; }
+  .co-next .ui-icon { display: none; }
+  .co-play[data-phase="result"] .co-next { font-size: 0.875rem; }
+  .co-play[data-phase="result"] .co-expand { max-width: 4.75rem; padding-inline: 2px; font-size: var(--text-xs); }
+  .co-result .co-hero .co-hero-title { gap: var(--space-2); font-size: var(--text-xl); }
   /* Nothing else can give: the ring goes, the time stays. */
   .co-clock-ring { display: none; }
   .co-clock { padding-left: 10px; }
@@ -628,7 +664,7 @@ body:has(#consent-overlay:not(.hidden)) .co-play[data-phase="thinking"] .board {
   .co-play[data-mode="duel"] .co-duel-side { padding: 1px 10px 1px 1px; }
   .co-play[data-mode="duel"] .co-duel-avatar { width: 24px; height: 24px; }
   .co-play[data-mode="duel"] .co-duel-copy { grid-auto-flow: column; align-items: center; gap: 6px; }
-  .co-expand { min-height: var(--hit); }
+  .co-play[data-phase="result"] .co-expand { min-height: 46px; margin: 6px 0 0 var(--space-3); }
   .co-scroll { --co-scroll-pad: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-4); }
   .co-foot { padding: 6px var(--space-3) max(6px, calc(env(safe-area-inset-bottom, 0px) - 6px)); gap: 6px; }
   .co-next { min-height: 46px; }
@@ -1631,6 +1667,17 @@ button.co-concept { min-height: 44px; }
   .co-result .co-hero .gauge-label { display: none; }
   .co-hero-verdict { font-size: var(--text-base); line-height: 1.45; }
   .co-result .co-hero { margin: calc(var(--co-scroll-pad, var(--space-4)) * -1) calc(var(--co-scroll-pad, var(--space-4)) * -1) 0; border-radius: 0; }
+}
+/* A narrow phone, or a large text on any phone (rem follows the text-size setting): the sentence takes the whole width, under the title and the gauge. */
+@media (max-width: 719px) and (orientation: portrait) {
+  @container co-result (max-width: 19rem) {
+    .co-result .co-hero { grid-template-areas: "title gauge" "verdict verdict" "chips chips"; row-gap: var(--space-1); }
+    .co-result .co-hero-copy { display: contents; }
+    .co-result .co-hero-title { grid-area: title; align-self: center; }
+    .co-result .co-hero-verdict { grid-area: verdict; line-height: 1.35; }
+    /* The arc is open at the bottom: the sentence uses that air. */
+    .co-result .co-hero-gauge { margin-bottom: -12px; }
+  }
 }
 /* The verdict card stacks (RK-4): the words over the gauge, as soon as the column the card sits in is too narrow for both. The
    card has `overflow: hidden` (its rounded corners and its tinted gradient), so a headline wider than its column was cut off at the card's edge

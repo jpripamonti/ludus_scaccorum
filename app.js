@@ -2274,6 +2274,7 @@ function syncGamePhase() {
   syncMoveQuality();
   // The sheet only stays open over the board while a result is being read.
   if (phase !== "result" && gameLayoutEl.dataset.expanded) setCoachExpanded(false);
+  fitResultPanel();
 }
 
 // Phones: the coach panel is a sheet under the board; its handle opens it over the board
@@ -2284,8 +2285,30 @@ function setCoachExpanded(expanded) {
   else delete gameLayoutEl.dataset.expanded;
   if (coachExpandBtn) coachExpandBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
   if (coachExpandLabelEl) coachExpandLabelEl.textContent = t(expanded ? "play.collapse" : "play.expand");
+  fitResultPanel();
   // The board comes back at its size: the arrows are drawn again on it.
   renderBoardArrows();
+}
+
+// Stacked layouts: the sheet under the board gets the height its verdict card needs (the title and the whole sentence, at any text size)
+// and the board, whose size follows --co-panel-min (css/coach.css), gives it up, down to its own minimum.
+function fitResultPanel() {
+  if (!gameLayoutEl || !gameLayoutEl.style || typeof gameLayoutEl.style.removeProperty !== "function") return;
+  gameLayoutEl.style.removeProperty("--co-panel-min");
+  if (gameLayoutEl.dataset.phase !== "result" || gameLayoutEl.dataset.expanded) return;
+  const verdict = roundResultEl && roundResultEl.querySelector(".co-hero-verdict");
+  const panel = coachScrollEl && coachScrollEl.parentElement;
+  const wrap = boardEl && boardEl.parentElement;
+  if (!verdict || !panel || !wrap || !coachExpandBtn || !coachExpandBtn.offsetParent) return;
+  const box = (el) => el.getBoundingClientRect();
+  // From the card, not from the region: the card is still rising (a transform) when it is measured.
+  const card = verdict.closest(".co-hero");
+  const above = parseFloat(getComputedStyle(coachScrollEl).paddingTop) + parseFloat(getComputedStyle(card).marginTop);
+  // 10px: the fade over the footer.
+  const need = Math.ceil(above + box(verdict).bottom - box(card).top + 10 + box(panel).height - box(coachScrollEl).height);
+  const room = Math.floor(window.innerHeight - (box(panel).top - box(gameLayoutEl).top) + box(wrap).height - parseFloat(getComputedStyle(gameLayoutEl).getPropertyValue("--co-board-min")));
+  const size = Math.min(need, room);
+  if (size > box(panel).height) gameLayoutEl.style.setProperty("--co-panel-min", `${size}px`);
 }
 
 // Tells a screen reader something without moving the focus (a polite live region).
@@ -2414,23 +2437,26 @@ function renderDuelResultPanels(context) {
 function coachApi() {
   let compact = false;
   let short = false;
+  let tiny = false;
   let sideways = false;
   let narrowSide = false;
   try {
     compact = typeof window.matchMedia === "function" && window.matchMedia("(max-width: 719px) and (orientation: portrait)").matches;
     short = compact && window.matchMedia("(max-height: 760px)").matches;
+    tiny = short && window.matchMedia("(max-width: 340px)").matches;
     sideways = typeof window.matchMedia === "function" && window.matchMedia("(orientation: landscape) and (max-height: 520px)").matches;
     // Board and panel side by side on a screen under 1280px: the panel is 340 to 390px wide, too narrow for the full gauge.
     narrowSide = typeof window.matchMedia === "function" && window.matchMedia("(orientation: landscape) and (min-width: 560px) and (max-width: 1279px)").matches;
   } catch (error) {
     compact = false;
     short = false;
+    tiny = false;
     sideways = false;
     narrowSide = false;
   }
   return {
     // Under a board the size of a phone (upright or on its side) the gauge is smaller so the verdict fits the sheet.
-    gaugeSize: compact ? (short ? 64 : 72) : sideways ? 84 : narrowSide ? 92 : 116,
+    gaugeSize: compact ? (tiny ? 52 : short ? 64 : 72) : sideways ? 84 : narrowSide ? 92 : 116,
     lang: STATE.language,
     pv: STATE.resultView.pv || null,
     onStep: stepEngineLine,
@@ -2453,8 +2479,9 @@ function renderResultViewContext() {
   if (context.kind === "round_solo") renderSoloResultPanels(context);
   else if (context.kind === "round_duel") renderDuelResultPanels(context);
   else if (context.kind === "session_summary") renderSessionSummaryPanel(context);
-  if (coachScrollEl && scrollTop) coachScrollEl.scrollTop = scrollTop;
   updateNextButton();
+  fitResultPanel();
+  if (coachScrollEl && scrollTop) coachScrollEl.scrollTop = scrollTop;
 }
 
 // Shows the result panel and takes the reader to it. Every path that opens the
@@ -10894,6 +10921,7 @@ if (wizardSummaryBoxEl) {
 }
 
 window.addEventListener("resize", () => {
+  fitResultPanel();
   renderBoardArrows();
 });
 

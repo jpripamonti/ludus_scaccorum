@@ -1316,6 +1316,57 @@ test("the summary is laid out in regions a wide screen can fill: the band, the p
   assert.ok(!el.classList.contains("co-summary-duel"), "drawn again as a solo summary it is no longer a duel layout");
 });
 
+test("a mistake says its reason in the first card, and \"Why\" does not repeat it", () => {
+  ["es", "en"].forEach((lang) => {
+    const env = createEnv({ language: lang });
+    const { Coach, doc } = env;
+    const el = doc.createElement("div");
+    const wrong = (messages, assessment) => {
+      const base = makeAnswer(env, { uci: "a2a3", san: "a3" });
+      return Object.assign(base, {
+        assessment: Object.assign({}, base.assessment, { qualityCode: "blunder", reason: null }, assessment),
+        insights: Object.assign({}, base.insights, { messages }),
+      });
+    };
+    const draw = (answer) => {
+      Coach.renderRound(el, makeContext(env, [answer], { masterNote: null }), { lang });
+      return { hero: text(first(el, "co-hero-verdict")), why: all(el, "co-insight-text").map(text) };
+    };
+    const hangs = { key: "insight.hangs_piece.moved", tag: "hangs_piece", raw: { san: "a3", piece: "R", sq: "a1", why: "free" } };
+    const wins = { key: "insight.missed_capture.free", tag: "missed_capture", raw: { best: "e4", target: "R", sq: "e4" } };
+    const [hangsText, winsText] = env.Ludus.Insights.renderMessages([hangs, wins], lang);
+
+    // The reason that names the best move is the sentence; the other one stays under "Why".
+    let seen = draw(wrong([hangs, wins]));
+    assert.strictEqual(seen.hero, winsText);
+    assert.deepStrictEqual(seen.why, [hangsText]);
+    // Without one, the best move goes in front of what went wrong.
+    seen = draw(wrong([hangs]));
+    assert.ok(seen.hero.includes("e4") && seen.hero.endsWith(hangsText), seen.hero);
+    assert.deepStrictEqual(seen.why, []);
+    assert.strictEqual(all(el, "co-empty").length, 0, "and it is not followed by 'no clear reason'");
+    // No reason, only a remark about the clock, a forced mate or a small slip: the sentence of the verdict.
+    const plain = (answer) => assert.strictEqual(draw(answer).hero, Coach.verdictText(makeContext(env, [answer]), answer, lang));
+    plain(wrong([]));
+    plain(wrong([{ key: "insight.no_clear_reason", tag: null, raw: { best: "e4" } }]));
+    plain(wrong([{ key: "insight.time_trouble", tag: "time_trouble", raw: {} }]));
+    plain(wrong([wins], { reason: "allows_mate" }));
+    plain(wrong([wins], { qualityCode: "good" }));
+  });
+});
+
+test("result screen: the next button is not the red of a blunder, and small print follows the text size without covering the board", () => {
+  const read = (file) => fs.readFileSync(path.join(repoRoot, file), "utf8");
+  const coach = read("css/coach.css");
+  const next = /\.co-play\[data-phase="result"\] \.co-next \{([^}]*--_bg:[^}]*)\}/.exec(coach);
+  assert.ok(next && /--_bg:\s*var\(--color-text\)/.test(next[1]), "ink, not the action red");
+  assert.ok(/\.gauge-max \{[^}]*font-size:\s*max\(0\.6875rem,/.test(read("css/system.css")), "\"/10\" is at least 11px and grows");
+  assert.ok(/\.progress-heat-label \{[^}]*font:[^;]*rem /.test(read("css/progress.css")), "the labels of the activity chart grow");
+  assert.ok(/\.coord \{[^}]*font-size:\s*min\(clamp\([^)]*\), max\(9px, 3\.25cqw\)\)/.test(read("css/board.css")), "a coordinate is capped by its square");
+  const app = read("app.js");
+  assert.ok(/addEventListener\("resize", \(\) => \{\s*fitResultPanel\(\);/.test(app) && /syncMoveQuality\(\);[\s\S]{0,250}fitResultPanel\(\);/.test(app), "the sheet is fitted to the verdict when it arrives and when the screen changes");
+});
+
 test("the quality glyph is never tiny and the scroll region has an inset focus ring (VIS-015, A11Y-009)", () => {
   const css = fs.readFileSync(path.join(repoRoot, "css/coach.css"), "utf8");
   const glyph = /\.co-glyph \{([^}]*)\}/.exec(css);
