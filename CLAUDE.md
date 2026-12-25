@@ -33,5 +33,7 @@ README.md covers features and layout; this file only holds what the code does no
 - UI copy is bilingual (es/en): change both languages together.
 - A text that mentions the browser, a tab, the page or Google needs its iPhone wording in `ios/texts.js` (a test checks it).
 - In browser checks, wait for the focus or the scroll to arrive (`waitForFunction`); never read it right after the key press.
+- Lichess answers 404 to game downloads that come from robots (`curl`, headless Chrome). That says nothing about the account or
+  the app: check real downloads in the iPhone app or a normal browser.
 - Learning from errors: when you find a bug, note it only in `PENDING.md`; then turn it into a test, a code
   validation, or a one-line rule in this file, and delete the note.
