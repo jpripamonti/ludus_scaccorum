@@ -1,9 +1,9 @@
 // Unit tests for js/concepts.js: the 17 short lessons. Checks the data shape,
 // that every illustrative position is legal and every bestUci is a legal move
 // in it, that the texts exist in both languages, and that the Insights
-// detector recognises the idea in the concepts it is meant to explain. The
-// engine is not involved here; scripts/dev/verify-concepts.js asks Stockfish
-// whether each move really is the best one.
+// detector recognises the idea in the concepts it is meant to explain. Of the
+// engine there is only a short check of the outpost exercises at the end;
+// scripts/dev/verify-concepts.js asks Stockfish about every position.
 
 "use strict";
 
@@ -295,4 +295,34 @@ assert.deepStrictEqual(Concepts.byTag("no_such_tag"), []);
   }));
 }
 
-console.log("concepts.test.js: all assertions passed");
+// ---------- An exercise is graded: its move is the engine's clear first choice ----------
+
+async function checkExercisesWithEngine() {
+  const { Engine, judge, verifyWithEngine, EXERCISE_DEPTHS } = require(path.join(__dirname, "..", "dev", "verify-concepts.js"));
+  const of = (uci, score, mate = null) => ({ pv: [uci], score, mate });
+  // The old outpost exercise: a hair behind the first choice passed as "the same as best", and the app said another move was better.
+  const close = [of("a2a4", 97), of("c3d5", 88)];
+  assert.strictEqual(judge(close, close[1], false), "band", "good enough for an example");
+  assert.strictEqual(judge(close, close[1], true), null, "not for an exercise");
+  assert.strictEqual(judge([of("c3d5", 87), of("b2b4", 83)], of("c3d5", 87), true), null, "a narrow lead is lost at another depth");
+  assert.strictEqual(judge([of("c3d5", 125), of("c2e2", 102)], of("c3d5", 125), true), "best");
+  assert.strictEqual(judge([of("a1h8", 99000, 1), of("a1a8", 99000, 1)], of("a1a8", 99000, 1), true), "mate", "two mates in one are both right");
+  assert.strictEqual(judge([of("a1h8", 99000, 1), of("a1a7", 98000, 2)], of("a1a7", 98000, 2), true), null, "a slower mate is not");
+  assert.ok(Math.min(...EXERCISE_DEPTHS) <= 14 && Math.max(...EXERCISE_DEPTHS) >= 21, "from the depth of a slow phone to the one of a computer");
+
+  const engine = new Engine();
+  try {
+    await engine.init();
+    for (const { fen, bestUci } of Concepts.get("outpost").exercises) {
+      const result = await verifyWithEngine(engine, { fen, bestUci, strict: true }, 14);
+      assert.ok(result.ok, `outpost exercise ${fen}: ${result.reason}`);
+    }
+  } finally {
+    engine.quit();
+  }
+}
+
+checkExercisesWithEngine().then(() => console.log("concepts.test.js: all assertions passed")).catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

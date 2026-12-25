@@ -42,6 +42,8 @@ finished app (regression, visual, copy). Ids (V03, C-12, ...) are the reviewers'
 
 * XP totals that an app version before December 2026 already folded (more than 4000 XP events), or beyond about 12,000 events, have no detail: joining a
   never-synced device whose rounds are older than that total does not add their XP.
+* Two devices whose clocks were both days ahead while offline, and were corrected before syncing, answer "check the date" to each other
+  until those dates pass. Nothing is lost.
 * If a device synced with its clock days ahead and is no longer around to be corrected, the other devices answer "check the date" and do not sync until
   those dates pass.
 

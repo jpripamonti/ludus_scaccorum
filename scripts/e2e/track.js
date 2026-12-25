@@ -686,7 +686,7 @@ async function notebookStatesScenario(browser) {
   assert.match(await txt(s.page, ".notebook-due-note"), /Next review: Tomorrow · \w+, \w+ \d+/);
   assert.match(await txt(s.page, ".notebook-due-note"), /\(4 positions\)/);
   assert.strictEqual(await txt(s.page, "#notebook-start"), "Practice anyway");
-  assert.match(await txt(s.page, ".notebook-hint"), /Practicing early counts too/);
+  assert.match(await txt(s.page, ".notebook-hint"), /Practicing early does not move the review date or earn XP/);
   assert.strictEqual(await s.page.locator(".notebook-card.is-due").count(), 0);
   assert.ok((await s.page.locator(".notebook-card").first().innerText()).includes("Tomorrow"), "the cards say when they come back");
   await shot(s.page, "notebook-clear-en");

@@ -1573,24 +1573,40 @@
     return t("coach.insight.line", { moves }, lang);
   }
 
-  // Why the answer was right or wrong: what Insights found, then the note of the master. With neither, a right move shows how
-  // the line goes on and a wrong one says that no clear reason was found. An empty card is not drawn.
+  // The idea of the lesson an exercise belongs to (its id is "school:<lesson>:<n>", js/ui/museum.js), or null.
+  function lessonIdea(context, lang) {
+    const match = /^school:([^:]+):/.exec(String((context && context.positionId) || ""));
+    const concepts = L().Concepts;
+    if (!match || !concepts || typeof concepts.parts !== "function") return null;
+    const text = concepts.text(match[1], lang);
+    return text ? { title: text.title, idea: concepts.parts(match[1], lang).idea } : null;
+  }
+
+  // Why the answer was right or wrong: the idea of the lesson when it is one of its positions, what Insights found, then the note of
+  // the master. With no reason found and no note, a right move shows how the line goes on and a wrong one says that no clear reason was found. An empty card is not drawn.
   function insightsCard(context, answer, lang) {
     if (!answer) return null;
     const reason = heroReason(context, answer, lang);
-    const list = insightTexts(answer, lang).filter((entry) => !reason || entry.text !== reason.lifted);
+    const lesson = lessonIdea(context, lang);
+    // "Look at the captures and checks" says less than the lesson does.
+    const list = insightTexts(answer, lang).filter((entry) => (!reason || entry.text !== reason.lifted) && !(lesson && entry.tag === "other"));
     const quote = noteQuote(context, lang);
     const right = answer.uci && (playedBest(context, answer) || Boolean(answer.assessment && (answer.assessment.qualityCode === "perfect" || answer.assessment.isBest)));
+    const line = right && !quote && !list.length ? bestLineText(context, lang) : "";
+    const item = (node, words, label) => h("li", { class: "co-insight" },
+      h("span", { class: "co-insight-icon", "aria-hidden": "true" }, node),
+      h("div", { class: "co-insight-body" },
+        h("p", { class: "co-insight-text" }, words),
+        label ? h("span", { class: "co-insight-tag" }, label) : null));
     let body = null;
-    if (list.length) {
-      body = h("ul", { class: "co-insights" }, list.map((entry) => h("li", { class: "co-insight" },
-        h("span", { class: "co-insight-icon", "aria-hidden": "true" }, insightIcon(entry.tag, 18)),
-        h("div", { class: "co-insight-body" },
-          h("p", { class: "co-insight-text" }, entry.text),
-          h("span", { class: "co-insight-tag" }, tagLabel(entry.tag, lang))))));
-    } else if (right && !quote) {
-      const line = bestLineText(context, lang);
-      if (line) body = h("p", { class: "co-insight-text" }, line);
+    if (lesson || list.length) {
+      body = h("ul", { class: "co-insights" }, [
+        lesson ? item(icon("book", 18), lesson.idea, lesson.title) : null,
+        ...list.map((entry) => item(insightIcon(entry.tag, 18), entry.text, tagLabel(entry.tag, lang))),
+        lesson && line ? item(insightIcon("other", 18), line, "") : null,
+      ].filter(Boolean));
+    } else if (line) {
+      body = h("p", { class: "co-insight-text" }, line);
     } else if (!right && !quote && !reason) {
       body = h("p", { class: "co-empty" }, t("coach.insight.unknown", { best: context.best && context.best.san ? showSan(context.best.san, lang) : "-" }, lang));
     }

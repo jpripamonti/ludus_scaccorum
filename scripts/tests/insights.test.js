@@ -489,6 +489,20 @@ assert.deepStrictEqual(positionFeatures("4k3/8/8/8/8/8/8/R3K3 w - - 0 1").materi
   assert.deepStrictEqual(keys(praise("4k3/8/8/3b4/8/8/8/3RK3 w - - 0 1", ["d1d5", "e8e7", "e1f2"], 500)), ["capture.free"]);
   assert.deepStrictEqual(keys(praise("4k3/8/8/8/8/1n6/8/R3K3 w - - 0 1", ["a1a8"], 300)), ["check.few"], "nothing is said about the rook while the check hides the attack");
   assert.ok(keys(praise("4k3/8/8/8/8/1n6/8/R3K3 w - - 0 1", ["a1a7"], 300)).includes("defense.moved"));
+  // "Protects" is said of a defender only: a knight that steps in front of the rook blocks it (Karpov-Kasparov 1985, game 16).
+  const defense = (fen, pv, score) => {
+    const found = praise(fen, pv, score).messages.find((entry) => /^insight\.good\.defense/.test(entry.key));
+    return [renderMessage(found, "es"), renderMessage(found, "en")];
+  };
+  assert.deepStrictEqual(defense("2r1r3/5pk1/5nbp/8/Np1q1RP1/1P1n2P1/3Q2BP/1N1R3K b - - 4 33", ["f6e4", "h2h3", "e4g3", "h1h2"], 491), [
+    "Ce4 tapa el ataque a tu dama de d4, que se podía perder.", "Ne4 blocks the attack on your queen on d4, which could be lost.",
+  ]);
+  assert.deepStrictEqual(defense("r1b2rk1/1pp2pbp/1n2p1p1/p3P3/PqB1Q3/5N1P/1PP2PP1/R1B1R1K1 w - - 8 18", ["b2b3", "b6c4", "b3c4", "f8e8"], 101), [
+    "b3 protege tu alfil de c4, que se podía perder.", "b3 protects your bishop on c4, which could be lost.",
+  ]);
+  assert.deepStrictEqual(defense("r3kb2/ppp3pr/2p5/4pP2/5B2/6K1/PPPR1P2/R7 w - - 0 26", ["a1e1", "f8d6", "f4e5", "d6e5"], 171), [
+    "Con Te1, tu alfil de f4 ya no se pierde.", "After Re1, your bishop on f4 can no longer be lost.",
+  ]);
   assert.ok(keys(praise("8/P6k/8/8/8/8/8/K7 w - - 0 1", ["a7a8q"], 900)).includes("promotion"));
   assert.deepStrictEqual(keys(praise("k7/8/8/8/8/8/1r6/K7 w - - 0 1", ["a1b2"], 0)), ["only"]);
 

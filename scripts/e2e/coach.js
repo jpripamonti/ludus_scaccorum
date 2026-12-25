@@ -2049,8 +2049,8 @@ async function checkDock(ctx, label, lang) {
   const { page } = ctx;
   const facts = await page.evaluate(dockFacts);
   const expected = lang === "es"
-    ? { "hint-btn": "Pista", "skip-btn": "Saltear esta posición (0 puntos)", "reveal-best-btn": "Mostrar la mejor jugada", "reveal-game-btn": "Mostrar la jugada de la partida", "result-analysis-btn": "Explorar el tablero", "result-analysis-reset-btn": "Volver a la posición", "confirm-move-btn": "Confirmar la jugada" }
-    : { "hint-btn": "Hint", "skip-btn": "Skip this position (0 points)", "reveal-best-btn": "Show the best move", "reveal-game-btn": "Show the move of the game", "result-analysis-btn": "Explore the board", "result-analysis-reset-btn": "Back to the position", "confirm-move-btn": "Confirm your move" };
+    ? { "hint-btn": "Pista", "skip-btn": "Saltear esta posición (0 puntos)", "reveal-best-btn": "Mostrar la mejor jugada", "reveal-game-btn": "Mostrar la jugada de la partida", "result-analysis-btn": "Explorar el tablero", "result-analysis-reset-btn": "Volver a la posición", "confirm-move-btn": "Confirmar la jugada", "retry-look-btn": "Mirar de nuevo", "retry-show-btn": "Ver la respuesta" }
+    : { "hint-btn": "Hint", "skip-btn": "Skip this position (0 points)", "reveal-best-btn": "Show the best move", "reveal-game-btn": "Show the move of the game", "result-analysis-btn": "Explore the board", "result-analysis-reset-btn": "Back to the position", "confirm-move-btn": "Confirm your move", "retry-look-btn": "Look again", "retry-show-btn": "Show the answer" };
   assert.ok(facts.length >= 7, `${label}: the dock has its buttons (${facts.length})`);
   for (const fact of facts) {
     assert.ok(expected[fact.id], `${label}: ${fact.id} is a dock button the tooltips know`);
@@ -2092,6 +2092,15 @@ async function landscapeRun(browser, lang) {
     await waitResult(page);
     await settle(page, 700);
     await checkDock(ctx, `${lang} result`, lang);
+    // A clear mistake first offers the second look: its card has to fit too, then the full result.
+    if (await page.locator("#retry-show-btn").isVisible()) {
+      for (const [w, h] of LANDSCAPE_SIZES) {
+        await page.setViewportSize({ width: w, height: h });
+        await settle(page, 150);
+        await inspect(ctx, `offer@${w}x${h}`, { axe: false });
+      }
+      await showAnswer(page);
+    }
     // A verdict card whose headline or sentence is cut off by the card's own overflow:hidden is a finding of the layout probe (RK-4): every quality
     // of answer, because the label decides how wide the headline is ("Inaccuracy" was the one that ran out of room).
     const codes = await page.evaluate(() => Ludus.Coach.QUALITY_CODES);

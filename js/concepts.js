@@ -5,7 +5,8 @@
 // can always win or improve something concrete) and the move that shows the
 // idea in UCI. `tags` are the Insights tags this lesson explains. `exercises`
 // are two more positions with the same idea, `[{ fen, bestUci }]`: the school
-// plays the example and then these (held to the same checks as the example).
+// plays the example and then these. They are graded, so their move has to be the
+// clear first choice of the engine, not just a good one.
 //
 // The body has the idea first and then the example ("Acá ..." / "Here ...",
 // or the starting position): parts() splits them, because the second half
@@ -208,7 +209,7 @@
       tags: ["endgame_technique"],
       exercises: [
         { fen: "k7/8/8/7p/2K5/8/8/8 b - - 0 1", bestUci: "h5h4" },
-        { fen: "8/ppp5/8/PPP5/8/7k/8/7K w - - 0 1", bestUci: "b5b6" },
+        { fen: "8/ppp5/8/PPP5/6k1/8/8/7K w - - 0 1", bestUci: "b5b6" },
       ],
     },
     {
@@ -223,7 +224,7 @@
       tags: ["open_file"],
       exercises: [
         { fen: "5rk1/pp3ppp/4p3/3p4/3P4/4P3/PP3PPP/5RK1 w - - 0 1", bestUci: "f1c1" },
-        { fen: "3r2k1/pp3ppp/4p3/8/8/4P2P/PP3PP1/2R3K1 w - - 0 1", bestUci: "c1c7" },
+        { fen: "2r3k1/pp3ppp/3b4/8/8/5N2/PP3PPP/R5K1 b - - 0 1", bestUci: "c8c2" },
       ],
     },
     {
@@ -237,8 +238,8 @@
       bestUci: "f3e5",
       tags: ["outpost"],
       exercises: [
-        { fen: "r4rk1/pp2bppp/3p4/2p1p3/2P1P3/2NP4/PP3PPP/R4RK1 w - - 0 1", bestUci: "c3d5" },
-        { fen: "r4rk1/ppp2ppp/5n2/3p4/3P1P2/2P1P3/PP4PP/R1B2RK1 b - - 0 1", bestUci: "f6e4" },
+        { fen: "3r1rk1/ppq2ppp/3p1b2/2p1p3/2P1P3/2NP3P/PPQ2PP1/R4RK1 w - - 0 1", bestUci: "c3d5" },
+        { fen: "r4rk1/ppq2ppp/2p2n2/3p4/3P1P1B/2P1P3/1PQ3PP/2R2RK1 b - - 0 1", bestUci: "f6e4" },
       ],
     },
     {
@@ -252,8 +253,8 @@
       bestUci: "e2e4",
       tags: ["development"],
       exercises: [
-        { fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", bestUci: "g1f3" },
-        { fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2", bestUci: "b8c6" },
+        { fen: "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3", bestUci: "b1c3" },
+        { fen: "rnbqkbnr/pp2pppp/3p4/2p5/4P3/2P2N2/PP1P1PPP/RNBQKB1R b KQkq - 0 3", bestUci: "g8f6" },
       ],
     },
     {
@@ -267,8 +268,8 @@
       bestUci: "e1g1",
       tags: ["king_safety", "development"],
       exercises: [
-        { fen: "rnbq1rk1/ppp2ppp/3b1n2/3p4/3P4/3B1N2/PPP2PPP/RNBQK2R w KQ - 4 7", bestUci: "e1g1" },
-        { fen: "rnbqk2r/ppp2ppp/3b1n2/3p4/3P4/3B1N2/PPP2PPP/RNBQ1RK1 b kq - 5 7", bestUci: "e8g8" },
+        { fen: "rnbqk2r/ppp2ppp/3b4/3p4/3Pn3/3B1N2/PPP2PPP/RNBQK2R w KQkq - 2 7", bestUci: "e1g1" },
+        { fen: "rnbqk2r/ppp1bppp/4p3/3pP3/3P2Q1/2N5/PPP2PPP/R3KBNR b KQkq - 2 7", bestUci: "e8g8" },
       ],
     },
     {

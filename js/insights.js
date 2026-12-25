@@ -271,6 +271,8 @@
       "insight.good.defense.mate": "El rival amenazaba {reply}, que era mate, y {best} lo evita.",
       "insight.good.defense.moved": "{best} saca tu {piece} de {sq}, donde se podía perder.",
       "insight.good.defense": "{best} protege tu {piece} de {sq}, que se podía perder.",
+      "insight.good.defense.block": "{best} tapa el ataque a tu {piece} de {sq}, que se podía perder.",
+      "insight.good.defense.safe": "Con {best}, tu {piece} de {sq} ya no se pierde.",
       "insight.good.check.one": "{best} da jaque y deja una sola respuesta legal: {reply}.",
       "insight.good.check.few": "{best} da jaque y deja solo {n} respuestas legales.",
       "insight.good.check": "{best} da jaque: el rival tiene que resolverlo antes de hacer otra cosa.",
@@ -446,6 +448,8 @@
       "insight.good.defense.mate": "Your opponent was threatening {reply}, which was mate, and {best} stops it.",
       "insight.good.defense.moved": "{best} moves your {piece} away from {sq}, where it could be lost.",
       "insight.good.defense": "{best} protects your {piece} on {sq}, which could be lost.",
+      "insight.good.defense.block": "{best} blocks the attack on your {piece} on {sq}, which could be lost.",
+      "insight.good.defense.safe": "After {best}, your {piece} on {sq} can no longer be lost.",
       "insight.good.check.one": "{best} gives check and leaves only one legal reply: {reply}.",
       "insight.good.check.few": "{best} gives check and leaves only {n} legal replies.",
       "insight.good.check": "{best} gives check: your opponent has to deal with it before anything else.",
@@ -2530,8 +2534,12 @@
       if (saved && saved.idx !== move.fromIdx && move.capture && attackersOf(chess.board, saved.idx, opponent).includes(move.capturedIdx)) {
         add("good_defense", "insight.good.defense.attacker", { best: move.san, target: move.captured, piece: saved.piece, sq: saved.sq });
       } else if (saved) {
-        add("good_defense", saved.idx === move.fromIdx ? "insight.good.defense.moved" : "insight.good.defense",
-          { best: move.san, piece: saved.piece, sq: saved.sq });
+        // How it is safe now: it left, the attack is blocked, the moved piece defends it, or something else (a pin, an opened line).
+        let key = "insight.good.defense.safe";
+        if (saved.idx === move.fromIdx) key = "insight.good.defense.moved";
+        else if (attackersOf(chess.board, saved.idx, opponent).some((from) => typeOf(chess.board[from]) !== "N" && between(from, move.toIdx, saved.idx))) key = "insight.good.defense.block";
+        else if (guards(move.after.board, move.toIdx, saved.idx)) key = "insight.good.defense";
+        add("good_defense", key, { best: move.san, piece: saved.piece, sq: saved.sq });
       }
     }
     praise(["back_rank", "trade_when_ahead", "open_file", "outpost", "endgame_technique"]);

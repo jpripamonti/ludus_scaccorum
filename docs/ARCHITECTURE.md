@@ -565,7 +565,7 @@ reload and never reloaded by itself. A window that comes back after 30 minutes a
 storage quota, `cache.put` rejections, a refused engine file) are logged: `console.warn` on the page, from the worker's `{ type: "ludus-sw", event, detail }`
 messages. With service workers absent or stubbed out (automation, locked-down browsers) nothing is registered and nothing is logged as an error.
 
-**Deploy.** `deploy-pages.yml` has three jobs. `build` (permissions: `contents: read`) regenerates the version, runs `npm test`, copies `index.html app.js styles.css
+**Deploy.** `deploy-pages.yml` has three jobs. `build` (permissions: `contents: read`) regenerates the version, runs `npm test`, copies `index.html privacy.html support.html app.js styles.css
 config.js sw.js manifest.json LICENSE THIRD_PARTY_NOTICES.md js css assets vendor` into `_site` and uploads it; `browser` (same permission) runs the browser checks of `e2e.yml`; `deploy` waits for both (`pages: write`, `id-token: write`, the
 `github-pages` environment) only publishes that artifact and runs no project code. `npm start` is `scripts/dev/serve.js`: loopback only, the deploy list
 only (no `.git`, docs, scripts, data, dotfiles). `scripts/smoke-check.js` verifies: files exist, hash and stamps coherent (index.html, `CACHE_NAME`,
@@ -786,7 +786,7 @@ played) is untimed and starts with a how-to-play note. The first timed solo sess
 (`css/coach.css`) and adds the same words to the result live region.
 
 **Session resume.** While a session runs the tab keeps `sessionStorage["ludus.sessionProgress.v1"]` (the position list and the answered rounds, not the
-profile's data; the iPhone app keeps it in `localStorage` for a day, because iOS may end the app at any time); a reload offers "continue with what is left" once (`offerSessionResume`), and `beforeunload` warns while a session has unanswered
+profile's data; the iPhone app keeps it in `localStorage` for a day, because iOS may end the app at any time); a reload offers "continue with what is left" once (`offerSessionResume`; the record stays until the person answers, and after "Continue" until the next answer), and `beforeunload` warns while a session has unanswered
 rounds. A session that was answered to the end leaves nothing behind. The record carries `unsaved: "" | "blocked" | "quota"` (`sessionUnsavedReason()` at the
 time of the write), and the resume offer / the exit question never say "saved" when it is not "" or when `Profile.storageStatus()` says the storage is not ok
 now (`resumeStorageProblem`): they say that what was answered is only kept in this tab, or that it may not have been saved.
@@ -901,7 +901,7 @@ left; on a phone the turn strip and the dock take the width of the screen and on
 skip while thinking, best / game / explore / reset on a result) at the same height, and the evaluating state draws skeletons in
 the shape of the result: nothing moves when the answer arrives.
 
-**The second look.** After a clear mistake (`bad` / `blunder`, solo, at most the first hint) the result first shows the verdict and what the move allows
+**The second look.** After a clear mistake (`bad` / `blunder`, solo, at most two hints) the result first shows the verdict and what the move allows
 (`Ludus.Coach.renderRetry`), with "Look again" and "Show the answer" in the dock; `STATE.resultView.retry` = `{ stage: offer | look | checking | done, last }`.
 The round is already scored and recorded by then: the second try (`tryRetryMove`) is judged by `evaluateRoundAnswers` and never recorded.
 

@@ -3,8 +3,8 @@
 // concept, so it is NOT part of `npm test` (scripts/tests/concepts.test.js
 // re-checks the engine-free part: legality).
 //
-//   node scripts/dev/verify-concepts.js                 # every concept, depth 16
-//   node scripts/dev/verify-concepts.js --depth 18      # deeper
+//   node scripts/dev/verify-concepts.js                 # examples at depth 16, exercises at 14, 18 and 21
+//   node scripts/dev/verify-concepts.js --depth 18      # everything at one depth
 //   node scripts/dev/verify-concepts.js --only fork pin # some concepts
 //
 // For each concept it checks that
@@ -17,6 +17,10 @@
 //          same tolerance the trainer's default scoring calls "best"), or
 //        - clearly winning: the engine scores it at +300 cp or more and it is
 //          at most 60 cp behind the first choice ("winning").
+//      An exercise is graded like any other position, so it is held to more: at
+//      every depth its move is the engine's first choice, at least 10 cp ahead of
+//      the second, or a mate as short as the shortest one. A phone reaches less
+//      depth than a computer, and a narrow lead turns into "the engine prefers ...".
 // It exits with status 1 when any concept fails and prints one line per
 // concept with the engine's top lines, so a bad example is easy to fix.
 //
@@ -37,10 +41,13 @@ const MULTI_PV = 5;
 const BAND_WIN_PCT = 1;
 const WINNING_CP = 300;
 const WINNING_MAX_LOSS_CP = 60;
+const EXAMPLE_DEPTHS = [16];
+const EXERCISE_DEPTHS = [14, 18, 21];
+const EXERCISE_MIN_LEAD_CP = 10;
 const SEARCH_TIMEOUT_MS = 120000;
 
 function parseArgs(argv) {
-  const out = { depth: 16, only: [] };
+  const out = { depth: null, only: [] };
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === "--depth") {
       out.depth = Number(argv[i + 1]);
@@ -54,7 +61,7 @@ function parseArgs(argv) {
       throw new Error(`unknown argument: ${argv[i]}`);
     }
   }
-  if (!Number.isInteger(out.depth) || out.depth < 1 || out.depth > 40) throw new Error("--depth must be an integer 1..40");
+  if (out.depth !== null && (!Number.isInteger(out.depth) || out.depth < 1 || out.depth > 40)) throw new Error("--depth must be an integer 1..40");
   return out;
 }
 
@@ -127,6 +134,10 @@ class Engine {
   // Score of each line from the side to move's point of view, in centipawns
   // (a forced mate is encoded as +-(100000 - 1000 * moves), like the app does).
   async search(fen, depth, multiPv, searchMoves) {
+    // Every search starts clean: what the engine remembers of the last one moves the scores by some centipawns.
+    this.send("ucinewgame");
+    this.send("isready");
+    await this.waitFor((line) => line === "readyok", "readyok");
     const lines = new Map();
     const collect = (line) => {
       const match = line.match(/^info depth (\d+) .*?multipv (\d+) score (cp|mate) (-?\d+).*? pv (.+)$/);
@@ -167,6 +178,19 @@ function formatScore(line) {
   return line.mate !== null ? `M${line.mate}` : `${line.score >= 0 ? "+" : ""}${line.score}`;
 }
 
+// What the engine says of the taught move: `lines` best first, `mine` the line of that move, `strict` for an exercise.
+// -> "best" | "mate" (as short as the engine's) | "band" | "winning" | null (not good enough)
+function judge(lines, mine, strict) {
+  const [top, second] = lines;
+  const cpLoss = Math.max(0, top.score - mine.score);
+  const first = top.pv[0] === mine.pv[0];
+  if (mine.mate !== null && mine.mate > 0 && cpLoss === 0) return first ? "best" : "mate";
+  if (strict) return first && (!second || top.score - second.score >= EXERCISE_MIN_LEAD_CP) ? "best" : null;
+  if (first) return "best";
+  if (winPercent(top.score) - winPercent(mine.score) <= BAND_WIN_PCT) return "band";
+  return mine.score >= WINNING_CP && cpLoss <= WINNING_MAX_LOSS_CP ? "winning" : null;
+}
+
 async function verifyWithEngine(engine, concept, depth) {
   const lines = await engine.search(concept.fen, depth, MULTI_PV);
   if (!lines.length) return { ok: false, reason: "engine returned no lines", lines };
@@ -178,16 +202,13 @@ async function verifyWithEngine(engine, concept, depth) {
     mine = extra[0] || null;
   }
   if (!mine) return { ok: false, reason: "engine gave no score for bestUci", lines };
-  const cpLoss = Math.max(0, top.score - mine.score);
-  const winLoss = Math.max(0, winPercent(top.score) - winPercent(mine.score));
-  let verdict = null;
-  if (rank === 0) verdict = "best";
-  else if (winLoss <= BAND_WIN_PCT) verdict = "band";
-  else if (mine.score >= WINNING_CP && cpLoss <= WINNING_MAX_LOSS_CP) verdict = "winning";
+  const verdict = judge(lines, mine, concept.strict);
   return {
     ok: verdict !== null,
     verdict,
-    reason: verdict ? "" : `engine prefers ${top.pv[0]} (${formatScore(top)}); ${concept.bestUci} scores ${formatScore(mine)}`,
+    reason: verdict ? "" : rank === 0
+      ? `${concept.bestUci} is first by less than ${EXERCISE_MIN_LEAD_CP} cp`
+      : `engine prefers ${top.pv[0]} (${formatScore(top)}); ${concept.bestUci} scores ${formatScore(mine)}`,
     rank: rank >= 0 ? rank + 1 : null,
     score: mine.score,
     lines,
@@ -202,9 +223,8 @@ async function main() {
     if (unknown.length) throw new Error(`unknown concept id(s): ${unknown.join(", ")}`);
     concepts = concepts.filter((concept) => args.only.includes(concept.id));
   }
-  // The exercises of a lesson are held to the same rules as its example.
-  concepts = concepts.flatMap((concept) => [concept].concat((concept.exercises || []).map((exercise, i) => ({ id: `${concept.id} exercise ${i + 1}`, fen: exercise.fen, bestUci: exercise.bestUci }))));
-  console.log(`Verifying ${concepts.length} concept(s) with Stockfish at depth ${args.depth}`);
+  concepts = concepts.flatMap((concept) => [concept].concat((concept.exercises || []).map((exercise, i) => ({ id: `${concept.id} exercise ${i + 1}`, fen: exercise.fen, bestUci: exercise.bestUci, strict: true }))));
+  console.log(`Verifying ${concepts.length} concept(s) with Stockfish${args.depth ? ` at depth ${args.depth}` : ""}`);
 
   const engine = new Engine();
   let failures = 0;
@@ -221,13 +241,11 @@ async function main() {
         console.log(`skip ${concept.id}: no concrete move`);
         continue;
       }
-      const result = await verifyWithEngine(engine, concept, args.depth);
-      const top = result.lines.slice(0, 3).map((line) => `${line.pv[0]} ${formatScore(line)}`).join(" | ");
-      if (result.ok) {
-        console.log(`ok   ${concept.id}: ${concept.bestUci} is ${result.verdict} (${formatScore({ score: result.score, mate: null })})  [${top}]`);
-      } else {
-        failures += 1;
-        console.log(`FAIL ${concept.id}: ${result.reason}  [${top}]`);
+      for (const depth of args.depth ? [args.depth] : concept.strict ? EXERCISE_DEPTHS : EXAMPLE_DEPTHS) {
+        const result = await verifyWithEngine(engine, concept, depth);
+        const top = result.lines.slice(0, 3).map((line) => `${line.pv[0]} ${formatScore(line)}`).join(" | ");
+        if (!result.ok) failures += 1;
+        console.log(`${result.ok ? "ok  " : "FAIL"} ${concept.id} (depth ${depth}): ${result.ok ? `${concept.bestUci} is ${result.verdict}` : result.reason}  [${top}]`);
       }
     }
   } finally {
@@ -235,13 +253,17 @@ async function main() {
   }
 
   if (failures) {
-    console.error(`\n${failures} concept(s) failed verification`);
+    console.error(`\n${failures} check(s) failed`);
     process.exit(1);
   }
   console.log("\nAll concept positions verified");
 }
 
-main().catch((error) => {
-  console.error(error && error.stack ? error.stack : error);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error && error.stack ? error.stack : error);
+    process.exit(1);
+  });
+}
+
+module.exports = { Engine, judge, verifyWithEngine, EXERCISE_DEPTHS };

@@ -329,6 +329,7 @@ const TRANSLATIONS = {
     "play.handoff.eyebrow": "{name} ya jugó",
     "play.handoff.cta": "Tocar para empezar",
     "play.expand": "Ver todo el análisis",
+    "play.expandMore": "Ver más",
     "play.collapse": "Volver al tablero",
     "play.retry.look": "Mirar de nuevo",
     "play.retry.show": "Ver la respuesta",
@@ -624,6 +625,7 @@ const TRANSLATIONS = {
     "play.handoff.eyebrow": "{name} has played",
     "play.handoff.cta": "Tap to start",
     "play.expand": "Show the full analysis",
+    "play.expandMore": "See more",
     "play.collapse": "Back to the board",
     "play.retry.look": "Look again",
     "play.retry.show": "Show the answer",
@@ -2181,6 +2183,7 @@ function updateResultAnalysisControls() {
   if (retryLookBtn) retryLookBtn.classList.toggle("hidden", !retryActive() || STATE.resultView.retry.stage !== "offer");
   if (retryShowBtn) retryShowBtn.classList.toggle("hidden", !retryActive());
   if (resultAnalysisLabelEl) resultAnalysisLabelEl.textContent = t("buttons.exploreBoard");
+  updateCoachExpandLabel();
   if (resultAnalysisResetBtn) {
     resultAnalysisResetBtn.disabled = !visible || !analysisMode;
     resultAnalysisResetBtn.classList.toggle("hidden", !analysisMode || retryActive());
@@ -2231,8 +2234,8 @@ function retryOffered(context) {
   const coach = ludusModule("Coach");
   const answer = context && context.kind === "round_solo" ? context.answers[0] : null;
   if (!coach || typeof coach.renderRetry !== "function" || !answer || !answer.uci || answer.hit) return false;
-  // The second hint already draws the best move on the board.
-  if (answer.hintsUsed >= 2 || !context.best || !context.best.uci || context.best.uci === answer.uci) return false;
+  // The third hint plays the best move: there is nothing left to look for.
+  if (answer.hintsUsed >= 3 || !context.best || !context.best.uci || context.best.uci === answer.uci) return false;
   return ["bad", "blunder"].includes(answer.assessment.qualityCode);
 }
 
@@ -2294,7 +2297,7 @@ async function tryRetryMove(move) {
     const evaluation = await evaluateRoundAnswers(base, position, answers, getRoundEvaluationPlan(base, position, 1));
     const answer = evaluation && evaluation.answers[0];
     if (answer) {
-      last.kind = uci === context.best.uci ? "best" : answer.hit ? "good" : "wrong";
+      last.kind = uci === context.best.uci ? "best" : answer.hit ? "good" : answer.provisional ? "failed" : "wrong";
       last.replySan = answer.replySan;
       last.score = answer.userScore;
     }
@@ -2405,6 +2408,13 @@ function syncGamePhase() {
   fitResultPanel();
 }
 
+// While the second look is on, the sheet holds no analysis yet: its handle does not promise it.
+function updateCoachExpandLabel() {
+  if (!coachExpandLabelEl) return;
+  const expanded = Boolean(gameLayoutEl && gameLayoutEl.dataset && gameLayoutEl.dataset.expanded);
+  coachExpandLabelEl.textContent = t(expanded ? "play.collapse" : retryActive() ? "play.expandMore" : "play.expand");
+}
+
 // Phones: the coach panel is a sheet under the board; its handle opens it over the board
 // (to read the whole analysis) and closes it again.
 function setCoachExpanded(expanded) {
@@ -2412,7 +2422,7 @@ function setCoachExpanded(expanded) {
   if (expanded) gameLayoutEl.dataset.expanded = "true";
   else delete gameLayoutEl.dataset.expanded;
   if (coachExpandBtn) coachExpandBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
-  if (coachExpandLabelEl) coachExpandLabelEl.textContent = t(expanded ? "play.collapse" : "play.expand");
+  updateCoachExpandLabel();
   fitResultPanel();
   // The board comes back at its size: the arrows are drawn again on it.
   renderBoardArrows();
@@ -4932,7 +4942,11 @@ function showConfirmModal(options = {}) {
 
     const initialFocusEl = consentOverlayCancelBtn;
     requestAnimationFrame(() => {
-      if (initialFocusEl && typeof initialFocusEl.focus === "function") initialFocusEl.focus();
+      // With large text the dialog is taller than the screen: it opens at its title, not at the focused button.
+      if (initialFocusEl && typeof initialFocusEl.focus === "function") initialFocusEl.focus({ preventScroll: true });
+      const panel = consentOverlayTitleEl && consentOverlayTitleEl.parentElement;
+      if (panel) panel.scrollTop = 0;
+      consentOverlayEl.scrollTop = 0;
     });
   });
 }
@@ -6705,6 +6719,8 @@ async function searchNextMistake(ctx, options = {}) {
     return null;
   } finally {
     STATE.analysisInProgress = false;
+    // A cancelled search left "Start session" disabled: the cancel came while the last move was still being analysed.
+    if (!STATE.session) updateAnalyzeButtonState();
   }
 }
 
@@ -7511,8 +7527,12 @@ function requestHint(options = {}) {
   } else if (hint.level === 2) {
     hint.clue = hintClue(position, base, hint);
     announceHint(t("core.hint.said.2", { clue: hintClueText(hint.clue), pct }));
-    // The live region is only heard: the panel shows the clue.
+    // The live region is only heard: the panel shows the clue, scrolled past the notes that may be above it.
     renderThinkingPanel();
+    const clueEl = coachThinkingEl && typeof coachThinkingEl.querySelector === "function" ? coachThinkingEl.querySelector(".co-goal") : null;
+    if (clueEl && coachScrollEl && typeof clueEl.getBoundingClientRect === "function") {
+      coachScrollEl.scrollTop += clueEl.getBoundingClientRect().top - coachScrollEl.getBoundingClientRect().top - 8;
+    }
   } else {
     announceHint(t("core.hint.said.3", { san: sanForPerson(hint.san, true) }));
     STATE.revealed = { ...STATE.revealed, best: { from: hint.from, to: hint.to, promotion: hint.promotion || undefined } };
@@ -9098,7 +9118,8 @@ function saveSessionProgress() {
     title: session.title,
     mode: session.mode,
     profileIds: session.profileIds,
-    options: session.options || {},
+    // With the clock in use: a first session has none, and must not come back with one.
+    options: { ...(session.options || {}), clock: { mode: STATE.clockMode, seconds: STATE.turnTimeSeconds } },
     answered: Math.max(0, STATE.sessionPlayed),
     total: Math.max(1, STATE.targetPositions),
     remaining: resumable ? STATE.positions.slice(Math.max(0, STATE.sessionPlayed)) : null,
@@ -9134,8 +9155,17 @@ function readSessionProgress() {
   }
 }
 
-// At boot: a record left by a session that was interrupted (it is removed the moment it is read,
-// so it is offered once). With answers and positions left it offers to go on; otherwise it only
+function keepSessionRecord(record) {
+  const store = sessionStore();
+  try {
+    if (store) store.setItem(SESSION_PROGRESS_STORAGE_KEY, JSON.stringify(record));
+  } catch (error) {
+    // Full or blocked: only the offer is lost.
+  }
+}
+
+// At boot: a record left by a session that was interrupted (it stays until the person answers the offer, and after "Continue"
+// until the resumed session writes its own). With answers and positions left it offers to go on; otherwise it only
 // says that what was answered is saved.
 // Whether what an interrupted session answered reached the profile's storage: "" when it did, else "blocked" or "quota".
 // Two witnesses, because the page that asks is a new one: the record the old page left (its Profile saw the write fail) and
@@ -9160,11 +9190,14 @@ function resumeSavedText(record) {
 
 async function offerSessionResume() {
   const record = readSessionProgress();
-  clearSessionProgress();
-  if (!record || record.answered < 1 || STATE.session) return;
+  if (!record || record.answered < 1 || STATE.session) {
+    clearSessionProgress();
+    return;
+  }
   const remaining = Array.isArray(record.remaining) ? normalizeSessionPositions(record.remaining, record.kind) : [];
   const saved = resumeSavedText(record);
   if (record.mode !== "solo" || !remaining.length) {
+    clearSessionProgress();
     showToast(t("core.resume.note", { answered: record.answered, total: Math.max(record.answered, Number(record.total) || 0), saved }), { kind: "info", duration: 9000 });
     return;
   }
@@ -9181,9 +9214,12 @@ async function offerSessionResume() {
     cancelLabel: t("core.resume.discard"),
     allowWithoutDialog: false,
   });
+  clearSessionProgress();
   if (!accepted || STATE.session) return;
   try {
     await startSession({ kind: record.kind, title: record.title, mode: "solo", positions: remaining, options: record.options });
+    // Until the next answer writes its own: the page may be closed again before it.
+    keepSessionRecord(record);
   } catch (error) {
     console.warn("[Ludus] the interrupted session could not be resumed", error);
     showToast(t("core.resume.failed"), { kind: "error" });

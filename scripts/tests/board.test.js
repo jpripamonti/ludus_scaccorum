@@ -836,16 +836,26 @@ test("pointer: nothing starts on the other side's piece, an empty square, a stop
 });
 
 test("pointer: a second finger is a pinch: the drag ends and no move is played", () => {
-  const { view, el, log, doc } = makeView();
+  // The second finger is heard on the window: it may land outside the board.
+  const heard = [];
+  const { view, el, log, doc } = makeView({ window: { addEventListener: (type, fn) => { if (type === "pointerdown") heard.push(fn); } } });
+  const secondFinger = () => heard.forEach((fn) => fn({ type: "pointerdown", pointerType: "touch", pointerId: 2, isPrimary: false }));
   view.render(model(START));
   const touch = { pointerType: "touch" };
   pointer(squareEl(el, "e2"), "pointerdown", ...at("e2"), touch);
   view.render(model(START, { selected: "e2", targets: [{ square: "e4" }] }));
   pointer(el, "pointermove", ...at("e4"), touch);
   assert.strictEqual(view.isDragging(), true);
-  pointer(squareEl(el, "e7"), "pointerdown", ...at("e7"), { pointerType: "touch", pointerId: 2, isPrimary: false });
+  secondFinger();
   assert.strictEqual(view.isDragging(), false);
   pointer(el, "pointerup", ...at("e4"), touch);
+  // Both fingers down before the first one has moved: how a pinch usually starts.
+  pointer(squareEl(el, "d2"), "pointerdown", ...at("d2"), touch);
+  view.render(model(START, { selected: "d2", targets: [{ square: "d4" }] }));
+  secondFinger();
+  pointer(el, "pointermove", ...at("d4"), touch);
+  assert.strictEqual(view.isDragging(), false);
+  pointer(el, "pointerup", ...at("d4"), touch);
   same(log.moves, []);
   assert.strictEqual(findAll(doc.body, (n) => n.classList.contains("bd-ghost")).length, 0);
 });

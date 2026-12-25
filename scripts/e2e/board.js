@@ -420,6 +420,8 @@ async function promotionScenario(browser) {
   assert.ok(geometry.buttons.every((h) => h >= 44), `touch targets are at least 44px (${geometry.buttons})`);
   await shot(page, "promotion-picker", page.locator(".board-wrap"));
   step("Escape closes the picker without playing");
+  // The picker takes the focus a moment after it opens, and only then hears the key.
+  await page.waitForFunction(() => document.activeElement && document.activeElement.id === "promotion-choice-q");
   await page.keyboard.press("Escape");
   await page.waitForSelector("#promotion-picker.hidden", { state: "attached" });
   assert.ok(await roundStillOpen(page));

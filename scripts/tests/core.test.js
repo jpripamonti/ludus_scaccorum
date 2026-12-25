@@ -1768,6 +1768,14 @@ test("tech-1: a slow search goes on until it finds a mistake or has looked at ev
   assert.strictEqual(second.status, "exhausted");
   assert.strictEqual(ctx.cursor, 12, "none left means every move was looked at");
 
+  // Cancelled while a move was being analysed: "Start session" is looked at again once the search has really stopped.
+  const stopped = slowSearch(t, 12, []);
+  const buttonSeen = [];
+  t.env.context.evaluateCandidateForMistake = async () => { t.env.run("STATE.ui.searchCancelRequested = true"); return null; };
+  t.env.context.updateAnalyzeButtonState = () => { buttonSeen.push(state(t, "STATE.analysisInProgress")); };
+  await t.env.context.searchNextMistake(stopped.ctx, { first: true });
+  assert.deepStrictEqual(buttonSeen, [false]);
+
   // A mistake put aside is served once the search has gone on for long enough, instead of making the person wait more.
   const reserve = slowSearch(t, 12, []);
   reserve.ctx.repeatMistakes.push({ id: "own:aside", fen: t.fens[0], gameIdx: 0, meta: {} });
@@ -2877,7 +2885,8 @@ test("UX-002/COR-020: a reload in the middle of a session warns, and offers to g
   second.env.context.showConfirmModal = async (options) => { asked = options; return true; };
   await second.env.context.offerSessionResume();
   assert.ok(asked && /Interrupted/.test(asked.body) && /1 of 3/.test(asked.body) && /2 that are left/.test(asked.body), asked && asked.body);
-  assert.strictEqual(sessionMap.has("ludus.sessionProgress.v1"), false, "offered once");
+  assert.strictEqual(JSON.parse(sessionMap.get("ludus.sessionProgress.v1")).remaining.length, 2, "closing again before the next answer does not lose what is left");
+  assert.deepStrictEqual(Object.keys(stored.options.clock), ["mode", "seconds"], "it goes on with the clock it had");
   assert.strictEqual(state(second, "STATE.positions.length"), 2, "the session goes on with the two positions that were left");
   assert.strictEqual(second.Ludus.router.current(), "game");
   await second.Ludus.game.abort();
@@ -2894,6 +2903,15 @@ test("UX-002/COR-020: a reload in the middle of a session warns, and offers to g
   empty.dom.window.sessionStorage = fakeSessionStorage;
   await empty.env.context.offerSessionResume();
   assert.strictEqual(empty.events.toasts.length, 0);
+  // "Not now" forgets it.
+  sessionMap.set("ludus.sessionProgress.v1", JSON.stringify(stored));
+  const declined = makeEnv();
+  declined.dom.window.sessionStorage = fakeSessionStorage;
+  let keptWhileAsking = false;
+  declined.env.context.showConfirmModal = async () => { keptWhileAsking = sessionMap.has("ludus.sessionProgress.v1"); return false; };
+  await declined.env.context.offerSessionResume();
+  assert.strictEqual(keptWhileAsking, true, "closing the page with the question on screen does not lose it");
+  assert.strictEqual(sessionMap.has("ludus.sessionProgress.v1"), false);
 });
 
 test("iphone-1: the iPhone app offers to go on after iOS ended it, for a day; a new tab of the website does not", async () => {
@@ -3560,7 +3578,15 @@ test("the second look: showing the answer, going on while a move is checked, and
   assert.strictEqual(retryStage(t), null);
   await start();
   await playAndWait(t, "g2", "g4");
-  assert.strictEqual(state(t, "retryOffered({ ...STATE.resultView.context, answers: [{ ...STATE.resultView.context.answers[0], hintsUsed: 2 }] })"), false);
+  assert.strictEqual(state(t, "retryOffered({ ...STATE.resultView.context, answers: [{ ...STATE.resultView.context.answers[0], hintsUsed: 3 }] })"), false);
+  assert.strictEqual(state(t, "retryOffered({ ...STATE.resultView.context, answers: [{ ...STATE.resultView.context.answers[0], hintsUsed: 2 }] })"), true, "the second hint is a clue: it does not show the move");
+  // A move the backup engine could not measure is not called wrong.
+  assert.strictEqual(t.dom.document.getElementById("coach-expand-label").textContent, "See more", "no analysis is promised while it is held back");
+  t.env.run("startRetry()");
+  t.env.context.evaluateRoundAnswers = async () => ({ answers: [{ hit: false, provisional: true, replySan: "", userScore: 0 }] });
+  click(t, "b1", "a3");
+  await waitFor(() => retryStage(t) === "offer", "the check to end");
+  assert.ok(/Na3 could not be checked/.test(panelText(t)), panelText(t));
   assert.strictEqual(state(t, 'retryOffered({ ...STATE.resultView.context, kind: "round_duel" })'), false, "never in a duel");
   assertClean(t);
   await t.Ludus.game.abort();

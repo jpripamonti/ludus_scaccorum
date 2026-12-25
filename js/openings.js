@@ -103,7 +103,7 @@
     const spanish = rest ? `${familyName}: ${rest.split(", ").map((part) => pick(data.es.parts, part)).join(", ")}` : familyName;
     const chess = root.Ludus.chess;
     if (!chess || typeof chess.localizeSan !== "function") return spanish;
-    return spanish.replace(/\b[KQRBN]x?[a-h][1-8]/g, (san) => chess.localizeSan(san, language));
+    return spanish.replace(/\b[KQRBN][a-h1-8]?x?[a-h][1-8]/g, (san) => chess.localizeSan(san, language));
   }
 
   function rawData() {

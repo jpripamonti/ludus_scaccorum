@@ -177,7 +177,14 @@ test("displayName: the name in Spanish, English for what has no Spanish name, an
   assert.strictEqual(es(""), "");
   // The moves inside a name are written with the reader's piece letters.
   assert.strictEqual(es("London System, with Bd3"), "Sistema Londres, con Ad3");
+  assert.strictEqual(es("Benoni Defense: King's Pawn Line, with Nge2"), "Defensa Benoni: Línea del Peón de Rey, con Cge2");
   assert.strictEqual(Openings.displayName("London System, with Bd3", "en"), "London System, with Bd3");
+  // The pieces that come back most often are not left half in English.
+  assert.strictEqual(es("Sicilian Defense: Wing Gambit, Abrahams Variation"), "Defensa Siciliana: Gambito del Ala, Variante Abrahams");
+  assert.strictEqual(es("Sicilian Defense: Accelerated Dragon, Maróczy Bind"), "Defensa Siciliana: Dragón Acelerado, Atadura Maróczy");
+  assert.strictEqual(es("Slav Defense: Modern Main Line"), "Defensa Eslava: Línea principal moderna");
+  ["Modern Exchange Variation", "Delayed Exchange Variation", "Exchange Line", "Classical Main Line", "Hedgehog", "Quiet Variation", "Anglo-Slav Variation", "Fried Liver Attack"]
+    .forEach((part) => assert.notStrictEqual(es(`English Opening: ${part}`), `Apertura Inglesa: ${part}`, `${part} has a Spanish name`));
   // Two openings never read the same, and the usual families all have a Spanish name.
   const data = globalThis.Ludus.OpeningsData;
   const seen = new Map();

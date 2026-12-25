@@ -1788,6 +1788,41 @@ test("the coach degrades: no kit, no document, no target and empty data never th
   assert.ok(none.Coach.verdictText({ best: { san: "e4" } }, { uci: "a2a3", assessment: { qualityCode: "bad" } }, "en"), "the pure helpers do not need a document");
 });
 
+test("a position of a lesson: the result tells the lesson's idea first, right or wrong, and the second look does not", () => {
+  for (const lang of ["es", "en"]) {
+    const env = createEnv({ language: lang });
+    const el = env.doc.createElement("div");
+    env.doc.body.appendChild(el);
+    const concept = env.Ludus.Concepts.get("opposition");
+    const { idea } = env.Ludus.Concepts.parts("opposition", lang);
+    const fen = concept.fen;
+    const lines = [{ uci: "d6e6", score: 1300 }, { uci: "d6c6", score: 0 }];
+    const draw = (uci, san) => {
+      const answer = makeAnswer(env, { uci, san, fen, lines });
+      return makeContext(env, [answer], {
+        positionId: "school:opposition:0", fen, source: "notebook", best: { uci: "d6e6", san: "Ke6", score: 1300 }, master: null, masterNote: null, lines: [],
+      });
+    };
+    [["d6e6", "Ke6"], ["d6c6", "Kc6"]].forEach(([uci, san]) => {
+      const context = draw(uci, san);
+      env.Coach.renderRound(el, context, { lang });
+      const reasons = all(first(el, "co-why"), "co-insight");
+      assert.strictEqual(text(first(reasons[0], "co-insight-text")), idea, `${lang} ${san}: the idea comes first`);
+      assert.strictEqual(text(first(reasons[0], "co-insight-tag")), concept.title[lang]);
+      assert.ok(!/mirá las capturas|captures, checks and threats/.test(text(first(el, "co-why"))), "no general advice next to the lesson");
+      // Another position keeps its reasons as they were.
+      env.Coach.renderRound(el, Object.assign({}, context, { positionId: "classic:test" }), { lang });
+      assert.ok(!text(el).includes(idea));
+      if (san === "Ke6") return; // a second look is only offered after a mistake
+      context.answers[0].replySan = "Kd8";
+      ["offer", "look", "checking"].forEach((stage) => {
+        env.Coach.renderRetry(el, context, { lang, retry: { stage, last: null } });
+        assert.ok(!text(el).includes(idea) && !/[KR]e6/.test(text(el)), `${stage}: the idea waits for the full result`);
+      });
+    });
+  }
+});
+
 test("renderRetry: what the mistake allows, without the best move, in both languages", () => {
   for (const lang of ["es", "en"]) {
     const env = createEnv({ language: lang });

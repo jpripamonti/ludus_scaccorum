@@ -1160,8 +1160,6 @@
     }
 
     function onPointerDown(e) {
-      // A second finger is a pinch to zoom, never a move.
-      if (e.isPrimary === false && S.drag) cancelDrag("pinch");
       if (!dragEnabled() || e.isPrimary === false || (e.pointerType === "mouse" && e.button !== 0)) return;
       const p = pointerPoint(e);
       const m = S.model;
@@ -1276,6 +1274,10 @@
     // If the capture could not be taken (or was lost), the release still ends the drag.
     on(win, "pointerup", onPointerUp);
     on(win, "pointercancel", onPointerCancel);
+    // A second finger, on the board or outside it, is a pinch to zoom: the first one is not moving a piece, even if it had only pressed it.
+    on(win, "pointerdown", (e) => {
+      if (e.isPrimary === false) cancelDrag("pinch");
+    }, true);
     on(win, "blur", () => cancelDrag("blur"));
     if (doc) on(doc, "visibilitychange", () => cancelDrag("hidden"));
 
