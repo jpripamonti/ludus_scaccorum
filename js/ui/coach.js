@@ -182,6 +182,7 @@
       "coach.retry.title": "Segunda mirada",
       "coach.retry.verdict.bad": "Esta jugada empeora tu posición.",
       "coach.retry.verdict.blunder": "Te cuesta muchas chances de ganar.",
+      "coach.retry.verdict.stalemate": "Ahogaste al rival y la partida termina en tablas.",
       "coach.retry.verdict.allows_mate": "Esta jugada le permite un mate forzado al rival.",
       "coach.retry.verdict.missed_mate": "Había un mate forzado y no lo jugaste.",
       "coach.retry.reply": "Después de {san}, tu rival puede responder {reply}.",
@@ -395,6 +396,7 @@
       "coach.retry.title": "Second look",
       "coach.retry.verdict.bad": "This move makes your position worse.",
       "coach.retry.verdict.blunder": "It costs you a lot of win chance.",
+      "coach.retry.verdict.stalemate": "That is stalemate, and the game ends in a draw.",
       "coach.retry.verdict.allows_mate": "This move lets the opponent force a checkmate.",
       "coach.retry.verdict.missed_mate": "There was a forced mate and you did not play it.",
       "coach.retry.reply": "After {san}, your opponent can answer {reply}.",
@@ -705,8 +707,7 @@
       return { key: "coach.verdict.no_move", params };
     }
     const assessment = ans.assessment || {};
-    // Insights only gives this tag to a stalemate that threw something away.
-    if (ans.insights && Array.isArray(ans.insights.tags) && ans.insights.tags.includes("stalemate")) return { key: "coach.verdict.stalemate", params };
+    if (isStalemateMistake(ans)) return { key: "coach.verdict.stalemate", params };
     if (mateRace(ans) < 0) return { key: "coach.verdict.soonerMate", params };
     if (assessment.reason === "allows_mate") return { key: "coach.verdict.allows_mate", params };
     if (assessment.reason === "missed_mate") {
@@ -1226,14 +1227,19 @@
     return texts.map((text, index) => ({ text: String(text), tag: messages[index] && messages[index].tag ? messages[index].tag : "other" })).filter((entry) => entry.text);
   }
 
+  // Insights only gives this tag to a stalemate that threw something away.
+  function isStalemateMistake(answer) {
+    return Boolean(answer && answer.insights && Array.isArray(answer.insights.tags) && answer.insights.tags.includes("stalemate"));
+  }
+
   // The lesson in the first sentence of a wrong move: what the best move does, or what went wrong. On a phone "Why" is below the
   // fold, so "it costs you a lot" alone let a person go on without it. `lifted` is the insight it uses: "Why" does not repeat it.
-  // Null when no reason was found, and for a forced mate, whose own sentence already says what happened.
+  // Null when no reason was found, and for a forced mate or a stalemate, whose own sentence already says what happened.
   function heroReason(context, answer, lang) {
     const assessment = answer && answer.assessment;
     const best = context && context.best && context.best.san;
     if (!best || !answer.uci || !assessment || !["dubious", "bad", "blunder"].includes(assessment.qualityCode)) return null;
-    if (assessment.reason === "missed_mate" || assessment.reason === "allows_mate") return null;
+    if (assessment.reason === "missed_mate" || assessment.reason === "allows_mate" || isStalemateMistake(answer)) return null;
     const list = insightTexts(answer, lang).filter((entry) => !["other", "solid", "time_trouble"].includes(entry.tag));
     const messages = answer.insights && Array.isArray(answer.insights.messages) ? answer.insights.messages : [];
     const naming = list.find((entry) => messages.some((message) => message && message.tag === entry.tag && message.raw && message.raw.best === best));
@@ -1850,6 +1856,7 @@
   // What to say of a clear mistake without naming the best move.
   function retryVerdict(answer, lang) {
     const assessment = answer.assessment || {};
+    if (isStalemateMistake(answer)) return t("coach.retry.verdict.stalemate", {}, lang);
     if (assessment.reason === "allows_mate") return t("coach.retry.verdict.allows_mate", {}, lang);
     if (assessment.reason === "missed_mate") return t("coach.retry.verdict.missed_mate", {}, lang);
     return t(assessment.qualityCode === "bad" ? "coach.retry.verdict.bad" : "coach.retry.verdict.blunder", {}, lang);

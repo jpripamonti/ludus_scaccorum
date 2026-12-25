@@ -16,9 +16,9 @@ Stockfish under GPL-3.0-or-later, like the website.
 
 ### Turning iCloud on
 
-Off by default, so a signed build never asks Apple for anything new. The owner has to approve it first: the first signed build
-with it on registers the container `iCloud.io.github.jpripamonti.ludusscaccorum` in the Apple account, and a container can
-never be deleted or renamed. After that approval, add `LUDUS_ICLOUD=YES` to the command of step 3, or write that line in
+Off by default. The container `iCloud.io.github.jpripamonti.ludusscaccorum` was approved by the owner and created on 2026-12-25; a
+container can never be deleted or renamed. `xcodebuild` alone could not create it ("Provisioning profile doesn't match the entitlements
+file's values"): opening the target's Signing & Capabilities tab in Xcode, with the setting on, did. To turn it on, add `LUDUS_ICLOUD=YES` to the command of step 3, or write that line in
 `ios/local.xcconfig` for Debug builds from Xcode. Release builds, Archive included, do not read that file: give the setting
 in the `xcodebuild archive` command, or the published app comes out without iCloud. The setting picks `ios/App/App/App.entitlements` and tells the page the choice
 exists; without it "Where your progress is kept" does not mention iCloud. It needs a paid Apple Developer membership.

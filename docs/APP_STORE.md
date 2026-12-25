@@ -73,7 +73,7 @@ No sign-in is needed. From a clean install:
 2. Tap a piece and then its destination. The app scores the move and explains it.
 3. Tap "See the summary" and then "Back to start". This is the home screen, with every training mode.
 4. To train with a person's own games, tap "Your games", choose "Lichess", type <username> and tap "Next".
-5. Tap "Start session". The app asks before downloading anything: retype <username> and tap "Accept".
+5. Tap "Start session". The app asks before downloading anything: tap "Download games".
 6. The app downloads that account's public games and looks for mistakes in them, which can take a minute. Then it opens the first position.
 
 "Your games" and "Your openings" need the internet. Everything else works offline: the chess engine, "Classic games",
