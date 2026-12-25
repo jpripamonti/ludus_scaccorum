@@ -8,6 +8,6 @@
 - [ ] Google Drive en la app: falta crear el cliente de iOS en Google Cloud y poner su id en `googleIosClientId` (`docs/GOOGLE_SIGNIN.md`, paso 7).
 - [ ] Un perfil vinculado a una cuenta de Google no se puede pasar a otra cuenta sin entrar antes en la primera: decidir si se agrega «pasarlo a esta cuenta».
 - [ ] Con la pregunta de salir de una partida abierta, un segundo Atrás no la cancela (`showConfirmModal` en `app.js`).
-- [ ] App Store, Unión Europea: al enviar, declarar que Black Pawn no es de un «trader» (comerciante); se puede responder por app (`docs/APP_STORE.md`).
-- [ ] App Store, antes de enviar: la ficha, los textos, las imágenes, las notas del revisor y la versión 1.0 ya están cargados. Faltan la dirección de la política de privacidad, el precio (gratis), los países, los derechos de contenido, la privacidad, la clasificación por edad y el contacto con teléfono (lo carga el dueño).
+- [ ] Unión Europea: la cuenta de Apple quedó declarada «no comerciante» el 25/12/2026. Antes de publicar una app paga en la misma cuenta: pasar la cuenta a comerciante (Business > Compliance > Digital Services Act) y dejar Black Pawn como no comerciante (App Compliance).
+- [ ] App Store, antes de enviar: falta el contacto para el revisor (nombre, teléfono y correo; lo carga el dueño), confirmar que iCloud guarda en un iPhone real y el visto bueno del dueño para mandarla a revisión.
 - [ ] Primera actualización de la app de iPhone: tabla de posiciones con Game Center (puntos, rachas y tabla semanal; aparecer es una elección de cada persona). Los perfiles públicos con la evolución de cada uno se evalúan después, si la gente usa la tabla.
