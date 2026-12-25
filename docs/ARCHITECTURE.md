@@ -554,14 +554,15 @@ reload and never reloaded by itself. A window that comes back after 30 minutes a
 storage quota, `cache.put` rejections, a refused engine file) are logged: `console.warn` on the page, from the worker's `{ type: "ludus-sw", event, detail }`
 messages. With service workers absent or stubbed out (automation, locked-down browsers) nothing is registered and nothing is logged as an error.
 
-**Deploy.** `deploy-pages.yml` has two jobs. `build` (permissions: `contents: read`) regenerates the version, runs `npm test`, copies `index.html app.js styles.css
-config.js sw.js manifest.json LICENSE THIRD_PARTY_NOTICES.md js css assets vendor` into `_site` and uploads it; `deploy` (`pages: write`, `id-token: write`, the
+**Deploy.** `deploy-pages.yml` has three jobs. `build` (permissions: `contents: read`) regenerates the version, runs `npm test`, copies `index.html app.js styles.css
+config.js sw.js manifest.json LICENSE THIRD_PARTY_NOTICES.md js css assets vendor` into `_site` and uploads it; `browser` (same permission) runs the browser checks of `e2e.yml`; `deploy` waits for both (`pages: write`, `id-token: write`, the
 `github-pages` environment) only publishes that artifact and runs no project code. `npm start` is `scripts/dev/serve.js`: loopback only, the deploy list
 only (no `.git`, docs, scripts, data, dotfiles). `scripts/smoke-check.js` verifies: files exist, hash and stamps coherent (index.html, `CACHE_NAME`,
 `CORE_ASSETS` incl. `js/data`, `ENGINE_CACHE` / `ENGINE_FILES` against `vendor/`), no `vendor/` in the precache, a 4 MiB precache budget, the service worker's
 deletion / `skipWaiting` rules, the CSP allow-list, no `Permissions-Policy` meta, the deploy workflow copies everything the hash and the precache cover and does
-not grant the Pages token to the job that runs project code. `.github/workflows/e2e.yml` runs `scripts/e2e/sw.js` and `scripts/e2e/csp.js` in Chromium (it cannot
-be run from the development sandbox; it is meant as a separate, initially non-required check: `npm test` stays the required gate).
+not grant the Pages token to the job that runs project code, the deploy waits for the browser checks, and every outside action is pinned to a commit.
+`.github/workflows/e2e.yml` runs `sw.js`, `csp.js`, `gate.js`, `play-session.js` and `navigation.js` of `scripts/e2e/` in Chromium: before every deploy, on pull
+requests that can affect them, and by hand. Nothing is published when one fails; if it was a download failure of the runner, re-run the job.
 
 **What a `<meta>` CSP can and cannot do (SEC-002, SEC-012, SEC-013).** The policy in `index.html` governs the document. It does NOT govern a same-origin worker
 script (`new Worker("vendor/stockfish-18-lite-single.js")` runs with no CSP of its own and can `fetch()` anywhere), and `Permissions-Policy`, `frame-ancestors` and
@@ -620,7 +621,7 @@ stamps never feeding back, every coherence failure of the QA findings reported);
 (loopback only, deploy list only); `auth.test.js` and `profile.test.js` cover the explicit link, the account scope of sync, the storage status and the hint / pass /
 solved rules. Browser: `scripts/e2e/sw.js` (first visit, warm cache, offline, a dead network, a deploy, the engine cache, the update prompt, two tabs, a too-small
 quota, blocked service workers; builds its own deploy-shaped sites and serves them with `scripts/e2e/_pages-server.js`) and `scripts/e2e/csp.js` (no policy violation on
-any screen). Both are also run by `.github/workflows/e2e.yml`.
+any screen). `.github/workflows/e2e.yml` runs both before every deploy.
 
 ## 18. Addenda after the logic layer was built (authoritative where it differs from above)
 
@@ -683,7 +684,7 @@ this section lists the differences that matter to integrators. Per-module detail
 * **Facts/Reader**: `Reader.createCarousel(container, opts)` needs the CSS listed in `docs/FACTS_SOURCES.md`
   ("Reader classes"); it does not advance before the reading time, and pauses on hover/focus-visible/touch/hidden tab.
   `js/facts.js` (~100 KB) is loaded eagerly; the old `ROUND_THINKING_FACTS` rotation in `app.js` is to be removed.
-* **Tooling**: `npm test` runs 17 steps (~25 s). After editing any hashed file run `node scripts/generate-version.js`.
+* **Tooling**: `npm test` prints its steps and how long each took. After editing any hashed file run `node scripts/generate-version.js`.
   New `js/*.js` / `css/*.css` files must be listed in `index.html` (script/link tags) and in `sw.js` `CORE_ASSETS` and, for
   the file lists in `scripts/smoke-check.js` (`LOGIC_MODULES`, `UI_SUPPORT_NAMES`, `SCREEN_NAMES`, `CSS_FILES`).
 

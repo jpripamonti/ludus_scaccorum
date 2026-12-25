@@ -477,6 +477,29 @@ function checkDeployWorkflow() {
   if (deployJob && /actions\/checkout|actions\/setup-node|\bnpm\b|\bnode\s+scripts\//.test(deployJob[1])) {
     fail(`${workflowFile}: the deploy job (pages: write) must only deploy the artifact the build job made, not run project code`);
   }
+
+  if (deployJob && /^ +(pages|id-token)\s*:\s*write/m.test(workflow.slice(0, deployJob.index))) {
+    fail(`${workflowFile}: only the deploy job may hold pages/id-token write`);
+  }
+
+  // Nothing is published before the browser checks of real play pass (e2e.yml, called by the deploy workflow).
+  const browserJob = (workflow.match(/^  ([\w-]+):[ \t]*\n(?:    .*\n)*?    uses: \.\/\.github\/workflows\/e2e\.yml[ \t]*$/m) || [])[1];
+  const needs = deployJob ? (deployJob[1].match(/^    needs:[ \t]*\[?([^\]\n]*)/m) || [, ""])[1].split(",").map((name) => name.trim()) : [];
+  if (!browserJob || !needs.includes(browserJob)) fail(`${workflowFile}: the deploy job must wait (needs) for a job that uses ./.github/workflows/e2e.yml`);
+  const browserFile = ".github/workflows/e2e.yml";
+  const browser = fs.existsSync(path.join(root, browserFile)) ? fs.readFileSync(path.join(root, browserFile), "utf8") : "";
+  if (!/^  workflow_call:/m.test(browser)) fail(`${browserFile} must accept workflow_call: the deploy workflow calls it`);
+  for (const name of ["sw", "csp", "gate", "play-session", "navigation"]) {
+    if (!new RegExp(`^\\s*run: node scripts/e2e/${name}\\.js\\s*$`, "m").test(browser)) fail(`${browserFile} does not run scripts/e2e/${name}.js`);
+  }
+  if (/continue-on-error/.test(workflow + browser)) fail("a workflow the deploy waits for must not use continue-on-error");
+
+  // Actions from outside the repository are pinned to a commit.
+  for (const file of fs.readdirSync(path.join(root, ".github/workflows")).filter((name) => /\.ya?ml$/.test(name))) {
+    for (const match of fs.readFileSync(path.join(root, ".github/workflows", file), "utf8").matchAll(/^\s*(?:-\s*)?uses:\s*(\S+)/gm)) {
+      if (!match[1].startsWith("./") && !/@[0-9a-f]{40}$/.test(match[1])) fail(`.github/workflows/${file}: pin ${match[1]} to a commit`);
+    }
+  }
 }
 
 checkDeployWorkflow();

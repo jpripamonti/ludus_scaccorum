@@ -1,10 +1,11 @@
 name: Deploy to GitHub Pages
 
-# Two jobs on purpose (least privilege). `build` runs project code (the hash
-# generator and the whole test suite) and can only read the repository; `deploy`
-# holds the Pages / OIDC token but runs nothing from the repository: it only
-# publishes the artifact `build` made. scripts/smoke-check.js fails a change that
-# puts `pages: write` or `id-token: write` back on the workflow or on the build job.
+# Separate jobs on purpose (least privilege). `build` (the hash generator and the
+# whole test suite) and `browser` (real play in Chromium, e2e.yml) run project code
+# and can only read the repository; `deploy` waits for both, holds the Pages / OIDC
+# token and runs nothing from the repository: it only publishes the artifact `build`
+# made. scripts/smoke-check.js fails a change that puts `pages: write` or
+# `id-token: write` on another job, or that stops waiting for the browser checks.
 
 on:
   push:
@@ -61,8 +62,13 @@ jobs:
         with:
           path: _site
 
+  browser:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/e2e.yml
+
   deploy:
-    needs: build
+    needs: [build, browser]
     runs-on: ubuntu-latest
     permissions:
       pages: write

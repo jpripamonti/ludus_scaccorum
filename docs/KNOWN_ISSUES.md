@@ -47,8 +47,6 @@ finished app (regression, visual, copy). Ids (V03, C-12, ...) are the reviewers'
 ## Engineering
 
 * PERF-012 No minification or bundling (no build step by design); the page loads about 40 small files.
-* SEC-002 The engine runs from a blob worker wrapper (needs `worker-src blob:`); a same-origin worker file would allow a stricter CSP.
 * SEC-013 `style-src 'unsafe-inline'` can be removed once the remaining inline style attributes move to CSS.
 * UX-023 Optional profile PIN and a "what's your name?" prompt on first run are not implemented.
-* Deploy workflow action SHAs are unpinned and the Playwright CI job is written but was never run in CI.
 * Synced identity is not verified by us (no server): the Drive file belongs to whoever signs in.

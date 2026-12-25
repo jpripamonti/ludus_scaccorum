@@ -9,3 +9,8 @@
 - [ ] Google Drive en la app: falta crear el cliente de iOS en Google Cloud y poner su id en `googleIosClientId` (`docs/GOOGLE_SIGNIN.md`, paso 7).
 - [ ] Un perfil vinculado a una cuenta de Google no se puede pasar a otra cuenta sin entrar antes en la primera: decidir si se agrega «pasarlo a esta cuenta».
 - [ ] Con la pregunta de salir de una partida abierta, un segundo Atrás no la cancela (`showConfirmModal` en `app.js`).
+- [ ] App Store, acuerdo de licencia: aprobar o cambiar el borrador de `docs/APP_STORE.md` («Licence agreement») y completar nombre, dirección, teléfono y correo, que quedan a la vista de cualquiera. Sin un acuerdo propio rige el de Apple, que prohíbe copiar y redistribuir.
+- [ ] App Store, riesgo por Stockfish: aun con ese acuerdo, sus autores podrían decir que las reglas de la tienda no son compatibles con la GPL y pedirle a Apple que retire la app. Decidir si se acepta el riesgo y se publica igual.
+- [ ] App Store, Unión Europea: decidir si la cuenta se declara «trader» (comerciante); los criterios están en `docs/APP_STORE.md`. Si es que sí, se publican dirección, teléfono y correo.
+- [ ] App Store, antes de enviar: elegir un usuario público de Lichess para las notas del revisor y probarlo en el iPhone; confirmar las respuestas de edad (dan 9+ por las menciones a la guerra en el museo); poner la etiqueta `ios-1.0` al commit exacto que se envía.
+- [ ] La publicación de la web ahora espera las pruebas de juego en el navegador: mirar en GitHub que la primera corrida pase, porque ahí todavía no se ejecutaron `gate.js`, `play-session.js` ni `navigation.js`.

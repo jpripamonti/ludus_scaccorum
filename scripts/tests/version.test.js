@@ -188,7 +188,11 @@ test("the smoke check reports every incoherence the QA findings describe, and no
   let workflow = read(bad, ".github/workflows/deploy-pages.yml").toString("utf8");
   workflow = workflow.replace(/^.*rsync -av --delete vendor\/ _site\/vendor\/\n/m, "");
   workflow = workflow.replace(/^permissions:\n  contents: read\n/m, "permissions:\n  contents: read\n  pages: write\n  id-token: write\n");
+  workflow = workflow.replace("  browser:\n    permissions:\n      contents: read\n", "  browser:\n    permissions:\n      contents: read\n      id-token: write\n");
+  // (e) the deploy no longer waits for the browser checks, which lost the play session; an action is not pinned.
+  workflow = workflow.replace("needs: [build, browser]", "needs: build").replace(/actions\/deploy-pages@[0-9a-f]{40}/, "actions/deploy-pages@v4");
   write(bad, ".github/workflows/deploy-pages.yml", workflow);
+  write(bad, ".github/workflows/e2e.yml", read(bad, ".github/workflows/e2e.yml").toString("utf8").replace("run: node scripts/e2e/play-session.js", "run: echo skipped"));
 
   const failures = coherenceFailures(bad).join("\n");
   ok(/ENGINE_CACHE|ENGINE_FILES|content hash|CACHE_NAME/.test(failures), "(a) a changed engine without regenerating is caught");
@@ -197,6 +201,10 @@ test("the smoke check reports every incoherence the QA findings describe, and no
   ok(/activate must delete only caches/.test(failures), "(c) deleting every cache is caught");
   ok(/does not copy "vendor"/.test(failures), "(d) a workflow that forgets vendor/ is caught");
   ok(/grant pages\/id-token write to every job/.test(failures), "(d) workflow-wide Pages permissions are caught");
+  ok(/only the deploy job may hold/.test(failures), "(d) the token on a job that runs project code is caught");
+  ok(/must wait \(needs\) for a job that uses/.test(failures), "(e) a deploy that does not wait for the browser checks is caught");
+  ok(/does not run scripts\/e2e\/play-session\.js/.test(failures), "(e) browser checks without real play are caught");
+  ok(/pin actions\/deploy-pages@v4 to a commit/.test(failures), "(e) an unpinned action is caught");
 });
 
 // ---------- Runner ----------

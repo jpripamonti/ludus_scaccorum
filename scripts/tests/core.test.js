@@ -603,6 +603,21 @@ test("a solo session: perfect, mediocre, blunder, skip and timeout, with the doc
   assertClean(t);
 });
 
+test("the board is seen from the side of whoever moves, and turns between positions", async () => {
+  const t = makeEnv();
+  await t.Ludus.game.startSession({ kind: "classic", title: "Sides", positions: [position(t, 1), position(t, 2), position(t, 3)] });
+  const drawn = () => state(t, "[STATE.board.turn, STATE.boardPerspective, STATE.ui.phase]");
+  assert.deepStrictEqual(drawn(), ["b", "b", "playing"], "Black to move: seen from Black's side");
+  await playAndWait(t, "e7", "e5");
+  await t.env.context.nextPosition();
+  assert.deepStrictEqual(drawn(), ["w", "w", "playing"], "White to move: from White's");
+  await playAndWait(t, "g1", "f3");
+  await t.env.context.nextPosition();
+  assert.deepStrictEqual(drawn(), ["b", "b", "playing"], "and back");
+  await t.Ludus.game.abort();
+  assertClean(t);
+});
+
 test("a bad answer creates a notebook card; a notebook review grades it without notebook.grade", async () => {
   const t = makeEnv();
   const { Ludus, env, events } = t;
@@ -825,6 +840,24 @@ test("PF-1: the ceiling of a move's search is never below the best line's time a
         assert.ok(plan.totalBudgetMs <= 10000, `${strength}/${answers}/${lines}: the round's ceiling is ${plan.totalBudgetMs}`);
       }
     }
+  }
+  assertClean(t);
+});
+
+test("the search of a round really lasts what the engine strength asks for", async () => {
+  const t = makeEnv();
+  const { Ludus, engine } = t;
+  for (const strength of ["fast", "balanced", "deep"]) {
+    Ludus.Settings.set("engine.strength", strength);
+    const asked = Ludus.Settings.engineBudget().movetimeMs;
+    const before = engine.goCommands().length;
+    const at = ["fast", "balanced", "deep"].indexOf(strength);
+    await Ludus.game.startSession({ kind: "classic", title: strength, positions: [position(t, at)] });
+    await waitFor(() => engine.goCommands().length > before, "the search of the position");
+    const root = parseGo(engine.goCommands()[before]);
+    // 0.8 to 1.6 times the setting, by how hard the position is, and never over the longest search.
+    assert.ok(root.movetime >= Math.min(asked * 0.8, 3000) - 1 && root.movetime <= 3500, `${strength}: ${root.movetime} ms for a setting of ${asked} ms`);
+    await Ludus.game.abort();
   }
   assertClean(t);
 });
@@ -1709,6 +1742,36 @@ test("own games: the pipeline joins the same lifecycle (session, events, records
   assertClean(t);
 });
 
+test("own games: cancelling the search for the next position goes back to the result; the session goes on", async () => {
+  const t = makeEnv();
+  const { env, events, dom } = t;
+  const mistake = { ...position(t, 0), id: "own:first", source: "own", gameMoveUci: "g2g4", gameMoveSan: "g4", lossCp: 280, thresholdUsed: 80, phase: "opening", gameIndex: 1 };
+  env.run('STATE.targetPositions = 3; STATE.setupWizard.username = "Ana"; STATE.gameFormat = "solo"');
+  const games = [{ tags: { White: "Ana", Black: "Rival", Event: "Casual", Date: "2024.01.01" }, sanMoves: ["e4", "e5", "Nf3"], startFen: START }];
+  const candidates = [0, 2].map((ply) => ({ gameIdx: 0, playerColor: "w", ply }));
+  env.context.searchContext = { games, targetName: "Ana", depth: 3, moveTimeMs: 250, thresholdCp: 80, candidates, total: 2, analyzed: 0, detected: 1, cursor: 0, usedGameIndices: new Set(), uniqueGameCount: 1, repeatMistakes: [] };
+  env.run("STATE.analysisContext = searchContext");
+  env.context.enterPlayModeWithFirstPosition(mistake, env.context.searchContext);
+  click(t, "e2", "e4");
+  await waitForResult(t);
+  dom.document.getElementById("coach-thinking").replaceChildren = () => {}; // not in the fake DOM
+  // The person presses Cancel while the first candidate is being looked at.
+  const evaluate = env.context.evaluateCandidateForMistake;
+  env.context.evaluateCandidateForMistake = async () => {
+    dom.document.getElementById("position-search-cancel-btn").dispatch("click");
+    return null;
+  };
+  await env.context.nextPosition();
+  env.context.evaluateCandidateForMistake = evaluate;
+  assert.strictEqual(state(t, "STATE.ui.phase"), "result", "back on the result");
+  assert.strictEqual(t.Ludus.game.isActive(), true);
+  assert.strictEqual(events.completed.length, 0, "the session has not ended");
+  assert.strictEqual(state(t, "STATE.index"), 0);
+  assert.strictEqual(dom.document.getElementById("next-btn").disabled, false, "the next position can be looked for again");
+  await t.Ludus.game.abort();
+  assertClean(t);
+});
+
 // ---------- result analysis mode ----------
 
 // Regression (found by the wave-2 gate in a real browser): entering "Explore board" drew
@@ -2149,6 +2212,20 @@ test("UX-018: board.confirmMove puts a \"Confirm move\" step between the destina
   assert.strictEqual(env.run('noteInputKind("mouse"), moveNeedsConfirmation()'), false);
   assert.strictEqual(env.run('noteInputKind("touch"), moveNeedsConfirmation()'), true);
   await Ludus.game.abort();
+  assertClean(t);
+});
+
+test("board.confirmMove: a second tap on the chosen destination plays the move", async () => {
+  const t = makeEnv();
+  t.Ludus.Settings.set("board.confirmMove", "always");
+  await t.Ludus.game.startSession({ kind: "classic", title: "Second tap", positions: [position(t, 0)], options: { clock: { mode: "untimed" } } });
+  click(t, "e2", "e4");
+  assert.strictEqual(state(t, "STATE.roundSubmitted"), false, "the first tap only chooses");
+  t.env.run('onSquareClick("e4")');
+  await waitForResult(t);
+  assert.strictEqual(t.events.rounds.length, 1);
+  assert.strictEqual(t.events.rounds[0].userUci, "e2e4");
+  await t.Ludus.game.abort();
   assertClean(t);
 });
 

@@ -2,52 +2,35 @@ name: Browser checks
 
 # Real-browser checks that `npm test` (plain Node, fake DOM) cannot do: the service
 # worker against a deploy-shaped copy of the site (first visit, warm cache, offline, a
-# dead network, a new deploy, the engine cache surviving it) and the Content-Security-
-# Policy across every screen. Each script builds and serves what it needs itself
-# (scripts/e2e/sw.js, scripts/e2e/csp.js), so the job needs only Node and Chromium.
+# dead network, a new deploy, the engine cache surviving it), the Content-Security-
+# Policy across every screen, and real play with the real engine (gate.js,
+# play-session.js, navigation.js). sw.js and csp.js serve what they need themselves; the
+# others test the site served by scripts/dev/serve.js.
 #
-# `npm test` stays the required gate (ci.yml and the deploy build job). This workflow is
-# meant to be a separate, initially non-required check: Playwright and Chromium are
-# installed on the runner (they are deliberately not project dependencies), so a browser
-# download hiccup must not block a merge. Make it required in the repository settings
-# once it has been green for a while.
+# The deploy (deploy-pages.yml) calls this file and waits for it, so a push to main that
+# breaks real play is not published. Playwright and Chromium are installed on the runner
+# (they are deliberately not project dependencies): when that download fails, re-run the
+# failed job from the Actions tab.
 #
-# It runs on pushes to main (the project's normal flow), on pull requests, and by hand
-# from the Actions tab (workflow_dispatch). Pushes and pull requests share the same path
-# filter, so a change that cannot affect the browser behavior does not start it.
+# It also runs on pull requests that can affect the browser behavior, and by hand from the
+# Actions tab. scripts/smoke-check.js fails a change that drops the play checks from here.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "sw.js"
-      - "index.html"
-      - "app.js"
-      - "js/**"
-      - "css/**"
-      - "assets/**"
-      - "vendor/**"
-      - "manifest.json"
-      - "scripts/generate-version.js"
-      - "scripts/e2e/sw.js"
-      - "scripts/e2e/csp.js"
-      - "scripts/e2e/_pages-server.js"
-      - "scripts/dev/serve.js"
-      - ".github/workflows/e2e.yml"
+  workflow_call:
   pull_request:
     paths:
       - "sw.js"
       - "index.html"
       - "app.js"
+      - "styles.css"
+      - "config.js"
       - "js/**"
       - "css/**"
       - "assets/**"
       - "vendor/**"
       - "manifest.json"
       - "scripts/generate-version.js"
-      - "scripts/e2e/sw.js"
-      - "scripts/e2e/csp.js"
-      - "scripts/e2e/_pages-server.js"
+      - "scripts/e2e/**"
       - "scripts/dev/serve.js"
       - ".github/workflows/e2e.yml"
   workflow_dispatch:
@@ -76,8 +59,33 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1.56.1
           npx playwright install --with-deps chromium
 
+      # As in the deploy: a forgotten stamp is fixed here, not a reason to stop.
+      - name: Generate content-hashed versions
+        run: node scripts/generate-version.js
+
       - name: Service worker lifecycle (offline, dead network, deploys, engine cache)
         run: node scripts/e2e/sw.js
 
       - name: Content-Security-Policy across every screen
         run: node scripts/e2e/csp.js
+
+      # The server ends with the job.
+      - name: Serve the site
+        run: |
+          node scripts/dev/serve.js 5010 &
+          curl --silent --fail --output /dev/null --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:5010/
+
+      - name: A new person's path, at desktop and phone size
+        run: node scripts/e2e/gate.js
+        env:
+          LUDUS_URL: http://127.0.0.1:5010/
+
+      - name: Playing sessions with the real engine
+        run: node scripts/e2e/play-session.js
+        env:
+          LUDUS_URL: http://127.0.0.1:5010/
+
+      - name: Back, leaving, resuming and the clock
+        run: node scripts/e2e/navigation.js
+        env:
+          LUDUS_URL: http://127.0.0.1:5010/
