@@ -13,6 +13,10 @@ window.LUDUS_CONFIG = {
   // (docs/GOOGLE_SIGNIN.md, "iPhone app"). Empty: the app does not offer Google Drive.
   googleIosClientId: "",
 
+  // Address for help requests, shown on support.html. It is published for everyone to see: use one made for this, not a
+  // personal one. Empty: that page only offers GitHub.
+  supportEmail: "",
+
   // Feature flags. Every flag defaults to true when omitted; set one to false
   // to hide that area of the app.
   features: {

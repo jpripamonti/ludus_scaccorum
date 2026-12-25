@@ -301,6 +301,7 @@
       "account.about.links": "Más información",
       "account.about.notices": "Avisos de terceros",
       "account.about.licenceText": "Texto de la licencia",
+      "account.about.support": "Ayuda y contacto",
       "account.about.source": "Código fuente en GitHub",
       "account.about.newTab": "(se abre en otra pestaña)",
       "account.privacy.title": "Qué se guarda y dónde",
@@ -547,6 +548,7 @@
       "account.about.links": "More information",
       "account.about.notices": "Third-party notices",
       "account.about.licenceText": "License text",
+      "account.about.support": "Help and contact",
       "account.about.source": "Source code on GitHub",
       "account.about.newTab": "(opens in a new tab)",
       "account.privacy.title": "What is stored, and where",
@@ -2365,6 +2367,7 @@
         ["account.privacy.1", clouds().includes("icloud") ? "account.icloud.privacy" : null, clouds().includes("google") ? "account.sync.drive" : null, "account.privacy.2", "account.privacy.3", "account.privacy.4"].filter(Boolean)
           .map((key) => h("li", null, icon("shield", { size: 16 }), h("span", null, t(key))))),
       h("p", null, externalLink(`${(L().config && L().config.publicUrl) || ""}privacy.html`, t("account.privacy.full"))));
+    const support = h("p", null, externalLink(`${(L().config && L().config.publicUrl) || ""}support.html`, t("account.about.support")));
     const keys = h("div", { class: "account-block" },
       h("h3", { class: "account-h3" }, t("account.keys.title")),
       h("div", { class: "account-key-groups" }, SHORTCUTS.map((group) => h("div", { class: "account-key-group" },
@@ -2373,6 +2376,7 @@
           h("dt", null, row[0].map((key, index) => [index ? " " : null, h("kbd", { class: "kbd" }, key)])),
           h("dd", null, t(row[1])))))))));
     const body = h("div", { class: "account-about-body" },
+      support,
       privacy,
       keys,
       h("details", { class: "account-details" },

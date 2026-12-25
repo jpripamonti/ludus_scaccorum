@@ -47,7 +47,7 @@ const PORT = Number(process.env.LUDUS_SW_PORT) || 5116;
 const BASE = `http://localhost:${PORT}/`;
 const FALLBACK_CHROMIUM = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 const ONLY = (process.env.LUDUS_SW_ONLY || "").split(",").map((entry) => entry.trim()).filter(Boolean);
-const DEPLOY_SET = ["index.html", "privacy.html", "app.js", "styles.css", "config.js", "sw.js", "manifest.json", "LICENSE", "THIRD_PARTY_NOTICES.md", "js", "css", "assets", "vendor"];
+const DEPLOY_SET = ["index.html", "privacy.html", "support.html", "app.js", "styles.css", "config.js", "sw.js", "manifest.json", "LICENSE", "THIRD_PARTY_NOTICES.md", "js", "css", "assets", "vendor"];
 
 const step = (message) => console.log(`  - ${message}`);
 

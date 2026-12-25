@@ -36,6 +36,7 @@ There is no npm dependency: Xcode fetches Capacitor through Swift Package Manage
 | Download of the progress file | Goes through the system share sheet. |
 | Vibration | `navigator.vibrate` is provided on top of the iPhone's haptics. |
 | Shared links and the notices link | Point to the website (`Ludus.config.publicUrl`). |
+| First screen | Only the welcome: language, one sentence and the start button. The website's steps, privacy notes and footer are left out. |
 | Service worker, install card | None: the files are already on the device. |
 | Status bar, notch, keyboard | Handled natively in `TrainerViewController.swift`; the page's CSS does not know about them. |
 

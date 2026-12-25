@@ -772,7 +772,7 @@ played) is untimed and starts with a how-to-play note. `session:completed` is em
 (`css/coach.css`) and adds the same words to the result live region.
 
 **Session resume.** While a session runs the tab keeps `sessionStorage["ludus.sessionProgress.v1"]` (the position list and the answered rounds, not the
-profile's data); a reload offers "continue with what is left" once (`offerSessionResume`), and `beforeunload` warns while a session has unanswered
+profile's data; the iPhone app keeps it in `localStorage` for a day, because iOS may end the app at any time); a reload offers "continue with what is left" once (`offerSessionResume`), and `beforeunload` warns while a session has unanswered
 rounds. A session that was answered to the end leaves nothing behind. The record carries `unsaved: "" | "blocked" | "quota"` (`sessionUnsavedReason()` at the
 time of the write), and the resume offer / the exit question never say "saved" when it is not "" or when `Profile.storageStatus()` says the storage is not ok
 now (`resumeStorageProblem`): they say that what was answered is only kept in this tab, or that it may not have been saved.

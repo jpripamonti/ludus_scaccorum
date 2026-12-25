@@ -733,6 +733,9 @@
     const body = landingState.body;
     if (!body || !ui) return;
     clear(body);
+    // Whoever installed the iPhone app needs no presentation: the hero (language, one sentence, start) is the whole welcome.
+    // The policy, the licence and the notices are in Profiles and data. scripts/build-ios.js drops the "How it works" link.
+    if (L().config && L().config.platform === "ios") return;
     const version = L().version || "dev";
     const [visual1, visual2, visual3] = ldStepVisuals();
 

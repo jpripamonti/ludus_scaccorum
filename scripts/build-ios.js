@@ -23,6 +23,8 @@ function replaceOnce(text, pattern, replacement) {
 function appIndex(html) {
   let out = replaceOnce(html, /content="width=device-width, initial-scale=1"/, 'content="width=device-width, initial-scale=1, viewport-fit=cover"');
   out = replaceOnce(out, /\n *<link rel="manifest"[^>]*>/, "");
+  // The app opens with a short welcome (js/ui/home.js): the steps this link scrolls to are only on the website.
+  out = replaceOnce(out, /\n *<a class="[^"]*\bld-how-link"[^>]*>[^<]*<\/a>/, "");
   return replaceOnce(out, /( *)(<script src="config\.js[^"]*"><\/script>)/, '$1$2\n$1<script src="texts.js"></script>\n$1<script src="native.js"></script>');
 }
 

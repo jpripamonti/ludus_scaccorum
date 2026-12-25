@@ -40,6 +40,7 @@ function get(port, pathname, method = "GET") {
     for (const [url, type] of [
       ["/", "text/html"],
       ["/index.html", "text/html"],
+      ["/support.html", "text/html"],
       ["/app.js", "text/javascript"],
       ["/sw.js", "text/javascript"],
       ["/styles.css?v=abc", "text/css"],

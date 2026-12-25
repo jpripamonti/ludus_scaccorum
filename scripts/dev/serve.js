@@ -19,7 +19,7 @@ const path = require("path");
 
 const DEFAULT_PORT = 5010;
 const HOST = "127.0.0.1";
-const TOP_FILES = new Set(["index.html", "privacy.html", "app.js", "styles.css", "config.js", "sw.js", "manifest.json", "LICENSE", "THIRD_PARTY_NOTICES.md"]);
+const TOP_FILES = new Set(["index.html", "privacy.html", "support.html", "app.js", "styles.css", "config.js", "sw.js", "manifest.json", "LICENSE", "THIRD_PARTY_NOTICES.md"]);
 const TOP_DIRS = new Set(["js", "css", "assets", "vendor"]);
 const TYPES = {
   ".html": "text/html; charset=utf-8",

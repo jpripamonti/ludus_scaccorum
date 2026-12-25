@@ -21,7 +21,7 @@ const SCRIPTS = [
   "js/facts.js", "js/classics.js", "js/data/classics.data.js", "js/ui/kit.js", "js/ui/home.js",
 ];
 
-function createEnv({ language = "es" } = {}) {
+function createEnv({ language = "es", config = {} } = {}) {
   const doc = new FakeDocument();
   const storageMap = new Map();
   const location = { hash: "", pathname: "/", search: "" };
@@ -31,6 +31,7 @@ function createEnv({ language = "es" } = {}) {
     navigator: { languages: [language], language },
     localStorage: createFakeLocalStorage(storageMap),
     location,
+    LUDUS_CONFIG: config,
   };
   sandbox.window = sandbox;
   sandbox.history = { state: null, replaceState() {} };
@@ -382,6 +383,19 @@ test("landing: the start button opens the first position once app.js has gone ho
   await flush();
   assert.strictEqual(sessions.length, 1);
   assert.strictEqual(sessions[0].positions[0].classic.difficulty, 1);
+});
+
+test("landing: the iPhone app opens with a short welcome, without the website's presentation", () => {
+  const welcome = (config) => {
+    const { Ludus } = createEnv({ config });
+    const el = Ludus.util.h("main", null, Ludus.util.h("p", { class: "ld-lead" }), Ludus.util.h("button", { id: "landing-start-btn" }));
+    Ludus.Screens.landing.mount(el);
+    return el;
+  };
+  const app = welcome({ platform: "ios" });
+  assert.ok(text(app).includes("Aprendé ajedrez") && text(app.querySelector("#landing-start-btn")) === "Empezar a entrenar");
+  assert.strictEqual(findAll(app, (el) => ["SECTION", "FOOTER", "A"].includes(el.tagName)).length, 0);
+  assert.strictEqual(findAll(welcome({}), byClass("ld-footer")).length, 1, "the website keeps its own");
 });
 
 // ---------- the duel dialog ----------

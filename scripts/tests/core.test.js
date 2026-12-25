@@ -2700,6 +2700,36 @@ test("UX-002/COR-020: a reload in the middle of a session warns, and offers to g
   assert.strictEqual(empty.events.toasts.length, 0);
 });
 
+test("iphone-1: the iPhone app offers to go on after iOS ended it, for a day; a new tab of the website does not", async () => {
+  const KEY = "ludus.sessionProgress.v1";
+  // Answers one of three, then a new page starts with nothing but localStorage.
+  const interrupt = async (platform, age) => {
+    const start = (env) => {
+      const sessionMap = new Map();
+      env.dom.window.sessionStorage = { getItem: (key) => (sessionMap.has(key) ? sessionMap.get(key) : null), setItem: (key, value) => { sessionMap.set(key, String(value)); }, removeItem: (key) => { sessionMap.delete(key); } };
+      if (platform) env.Ludus.config = Object.assign({}, env.Ludus.config, { platform });
+      return env;
+    };
+    const first = start(makeEnv());
+    await first.Ludus.game.startSession({ kind: "classic", title: "Interrupted", positions: [position(first, 0), position(first, 1), position(first, 2)], options: { clock: { mode: "untimed" } } });
+    await playAndWait(first, "e2", "e4");
+    const { storageMap } = first.dom;
+    if (age) storageMap.set(KEY, JSON.stringify(Object.assign(JSON.parse(storageMap.get(KEY)), { at: Date.now() - age })));
+    const next = start(makeEnv({ storageMap: new Map(storageMap) }));
+    let asked = null;
+    next.env.context.showConfirmModal = async (options) => { asked = options; return false; };
+    await next.env.context.offerSessionResume();
+    assert.strictEqual(next.dom.storageMap.has(KEY), false, "offered once");
+    await first.Ludus.game.abort();
+    assert.strictEqual(storageMap.has(KEY), false, "leaving on purpose forgets it");
+    return asked;
+  };
+  const asked = await interrupt("ios");
+  assert.ok(asked && /1 of 3/.test(asked.body) && /2 that are left/.test(asked.body), asked && asked.body);
+  assert.strictEqual(await interrupt("ios", 25 * 60 * 60 * 1000), null, "after a day it is not offered");
+  assert.strictEqual(await interrupt(""), null, "the website keeps it in its own tab");
+});
+
 test("UX-021: a rematch draws fresh positions; 'same positions' is an explicit choice", async () => {
   const t = makeEnv();
   const { env, Ludus } = t;

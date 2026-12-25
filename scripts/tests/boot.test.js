@@ -273,6 +273,31 @@ function run(options = {}) {
   assert.ok(/Usernames and game links/.test(readme) && /Usuarios y enlaces a partidas/.test(readme), "README.md says it in both languages");
 }
 
+// ---------- the help page (support.html) ----------
+
+{
+  const page = fs.readFileSync(path.join(repoRoot, "support.html"), "utf8");
+  const privacy = fs.readFileSync(path.join(repoRoot, "privacy.html"), "utf8");
+  ["en", "es"].forEach((lang) => {
+    const article = page.slice(page.indexOf(`<article id="${lang}"`), page.indexOf("</article>", page.indexOf(`<article id="${lang}"`)));
+    assert.ok(/<p data-support-email hidden>/.test(article), `${lang}: the address stays hidden until there is one`);
+    assert.ok(article.includes("https://github.com/jpripamonti/ludus_scaccorum/issues"), `${lang}: the GitHub route`);
+    assert.ok(privacy.includes(`href="support.html#${lang}"`), `the ${lang} privacy policy links to it`);
+  });
+  assert.ok(!/@|mailto:/.test(page), "no address is written in the page: it comes from config.js");
+  const script = fs.readFileSync(path.join(repoRoot, "js", "support.js"), "utf8");
+  const shown = (supportEmail) => {
+    const link = {};
+    const line = { hidden: true, querySelector: () => link };
+    const sandbox = { document: { querySelectorAll: () => [line] } };
+    sandbox.window = { LUDUS_CONFIG: { supportEmail } };
+    vm.runInNewContext(script, sandbox);
+    return line.hidden ? null : link;
+  };
+  [undefined, "", "not an address", "a@b", "x@example.org?bcc=y@example.org"].forEach((value) => assert.strictEqual(shown(value), null, String(value)));
+  assert.deepStrictEqual(shown(" help@example.org "), { href: "mailto:help@example.org", textContent: "help@example.org" });
+}
+
 // ---------- the file itself ----------
 
 {

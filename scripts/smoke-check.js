@@ -68,6 +68,7 @@ const CSS_FILES = ["css/system.css", "css/shell.css", "css/board.css", "css/coac
 [
   "index.html",
   "privacy.html",
+  "support.html",
   "styles.css",
   "app.js",
   "config.js",
@@ -196,9 +197,9 @@ function checkIndexReferences() {
   if (firstScreen !== -1 && lastLogic > firstScreen) fail("index.html must load js/ui/*.js after the logic modules in js/*.js");
   if (new Set(scripts).size !== scripts.length) fail("index.html loads the same script twice");
 
-  // js/data/* is fetched lazily; every other file under js/ must be loaded by index.html.
+  // js/data/* is fetched lazily and js/support.js belongs to support.html; every other file under js/ must be loaded by index.html.
   for (const file of listFiles("js", ".js")) {
-    if (file.startsWith("js/data/")) continue;
+    if (file.startsWith("js/data/") || file === "js/support.js") continue;
     if (!allScripts.includes(file)) fail(`${file} exists but index.html has no <script> for it`);
   }
   // The same for stylesheets.

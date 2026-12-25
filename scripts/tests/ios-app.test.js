@@ -7,6 +7,7 @@ const os = require("os");
 const path = require("path");
 const vm = require("vm");
 const { build } = require("../build-ios.js");
+const { load, localScripts } = require("./_load.js");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 
@@ -18,6 +19,7 @@ const ROOT = path.resolve(__dirname, "..", "..");
     const html = fs.readFileSync(path.join(out, "index.html"), "utf8");
     assert.ok(html.includes("viewport-fit=cover"), "the app reads the home indicator's inset");
     assert.ok(!html.includes("manifest.json"), "nothing to install inside the app");
+    assert.ok(!html.includes("ld-how-link") && html.includes('id="landing-start-btn"'), "the welcome has its start button and no link to the website's steps");
     const order = ["config.js", "texts.js", "native.js", "js/ludus.js"].map((name) => html.indexOf(`src="${name}`));
     assert.ok(order.every((at, i) => at > (i ? order[i - 1] : 0)), "texts.js and native.js run after config.js and before the app reads it");
     ["LICENSE", "THIRD_PARTY_NOTICES.md", "texts.js", "native.js", "app.js", "vendor/stockfish-18-lite-single.wasm"].forEach((name) => {
@@ -65,18 +67,15 @@ const ROOT = path.resolve(__dirname, "..", "..");
   // ---------- wording ----------
   // Every website text about the browser, a tab, the page or Google has its own version in the app, with the same tokens.
   const texts = JSON.parse(JSON.stringify(win.LUDUS_CONFIG.texts));
-  const sources = ["app.js", ...["js", "js/ui"].flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)).filter((name) => name.endsWith(".js")).map((name) => `${dir}/${name}`))];
+  // Read from what the modules register when they run, not from the source: a text may be written in any shape.
   const web = { es: {}, en: {} };
-  sources.forEach((file) => {
-    const seen = {};
-    fs.readFileSync(path.join(ROOT, file), "utf8").split("\n").forEach((line) => {
-      const match = line.match(/^\s*"([\w.-]+)":\s*("(?:[^"\\]|\\.)*"),?\s*$/);
-      if (!match) return;
-      const lang = seen[match[1]] ? "en" : "es"; // each file registers Spanish first
-      seen[match[1]] = true;
-      web[lang][match[1]] = JSON.parse(match[2]);
-    });
-  });
+  const page = load({ scripts: ["js/ludus.js"] });
+  const register = page.Ludus.i18n.register;
+  const collect = (bundle) => ["es", "en"].forEach((lang) => Object.assign(web[lang], bundle && bundle[lang]));
+  page.Ludus.i18n.register = (bundle) => { collect(bundle); return register(bundle); };
+  localScripts().filter((file) => !["config.js", "js/ludus.js"].includes(file)).forEach((file) => page.run(fs.readFileSync(path.join(ROOT, file), "utf8"), file));
+  collect(page.run("TRANSLATIONS"));
+  assert.ok(web.es["account.sub"] && web.es["profile.import.error.storage-failed"] && web.es["wizard.title"], "the texts of the screens, the modules and app.js are all here");
   const WEB_WORDS = /navegador|browser|google|pestaña|\btab\b|la página|the page/i;
   // Never shown in the app: the install card, the website's own update notice, Google's browser window.
   const NOT_IN_APP = /^(account\.install|pwa\.|auth\.error\.(popup-blocked|gis-load-failed))/;

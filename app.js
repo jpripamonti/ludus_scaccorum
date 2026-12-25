@@ -245,8 +245,9 @@ const ENGINE_FILE_URL = "vendor/stockfish-18-lite-single.wasm";
 const FIRST_RUN_STORAGE_KEY = "ludus.firstRun.v1";
 // The last username typed per provider, kept in this browser only (forgotten with the saved games).
 const LAST_USER_STORAGE_KEY = "ludus.lastUser.v1";
-// A session in progress, kept for this tab only (sessionStorage): a reload offers to go on.
+// A session in progress, kept for this tab only (in the iPhone app, for a day): opening the app again offers to go on.
 const SESSION_PROGRESS_STORAGE_KEY = "ludus.sessionProgress.v1";
+const SESSION_PROGRESS_APP_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const LANGUAGE_STORAGE_KEY = "ludus.language";
 // First-visit flag: the landing page is only for someone who has never been here.
 const SEEN_STORAGE_KEY = "ludus.seen.v1";
@@ -8629,9 +8630,15 @@ function onBeforeUnload(event) {
   return "";
 }
 
+// iOS ends the app in the background whenever it needs memory, and sessionStorage goes with it. The app has a single page, so
+// there it can live in localStorage; on the website another tab would take it.
+function sessionRecordOutlivesPage() {
+  return Boolean(Ludus.config && Ludus.config.platform === "ios");
+}
+
 function sessionStore() {
   try {
-    return window.sessionStorage || null;
+    return (sessionRecordOutlivesPage() ? window.localStorage : window.sessionStorage) || null;
   } catch (error) {
     return null;
   }
@@ -8690,6 +8697,7 @@ function readSessionProgress() {
     if (!raw) return null;
     const record = JSON.parse(raw);
     if (!record || record.v !== 1 || !Number.isFinite(record.answered)) return null;
+    if (sessionRecordOutlivesPage() && !(Date.now() - record.at < SESSION_PROGRESS_APP_MAX_AGE_MS)) return null;
     return record;
   } catch (error) {
     return null;
