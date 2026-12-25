@@ -9,5 +9,5 @@
 - [ ] Un perfil vinculado a una cuenta de Google no se puede pasar a otra cuenta sin entrar antes en la primera: decidir si se agrega «pasarlo a esta cuenta».
 - [ ] Con la pregunta de salir de una partida abierta, un segundo Atrás no la cancela (`showConfirmModal` en `app.js`).
 - [ ] App Store, acuerdo de licencia: aprobar o cambiar el borrador de `docs/APP_STORE.md` («Licence agreement») y completar nombre, dirección y teléfono, que quedan a la vista de cualquiera. Sin un acuerdo propio rige el de Apple, que prohíbe copiar y redistribuir.
-- [ ] App Store, Unión Europea: decidir si la cuenta se declara «trader» (comerciante); los criterios están en `docs/APP_STORE.md`. Si es que sí, se publican dirección, teléfono y correo.
+- [ ] App Store, Unión Europea: al enviar, declarar que Black Pawn no es de un «trader» (comerciante); se puede responder por app (`docs/APP_STORE.md`).
 - [ ] App Store, antes de enviar: grabar la pantalla del iPhone usando la app; elegir un usuario público de Lichess para las notas del revisor y probarlo en el iPhone; confirmar las respuestas de edad (dan 9+ por las menciones a la guerra en el museo); poner la etiqueta `ios-1.0` al commit exacto que se envía.

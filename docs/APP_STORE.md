@@ -154,7 +154,10 @@ nothing here decides it.** From [Apple's page](https://developer.apple.com/help/
 - What is known of the app: free, no purchases, no ads, no accounts, published as free software.
 - What only the owner knows: whether it is connected with their work or business, or is meant to bring clients or income
   later; whether they are registered for VAT; whether the same account has other apps.
-- Answer chosen: ______ Reason: ______ Date: ______
+- The status is declared for the account and can then be turned off or set for each app: the app > General > App Compliance > Digital
+  Services Act > Edit (same page, read again on 2026-12-25 through a summary: check the wording on screen).
+- Answer for Black Pawn: not a trader. Reason: free, and the owner has no plan to earn money with it. Date: 2026-12-25. If the
+  account is ever declared a trader because of another app, turn the status off for this one.
 
 ## Age rating questionnaire
 
