@@ -65,8 +65,8 @@ Black Pawn is free software (GPL-3.0); its source code is at https://github.com/
 
 Paste the text between the lines. Before sending it, replace `<username>` with a public Lichess account that has rapid or
 classical games from the last year, and do steps 4 to 6 with it on the iPhone. The names in quotes are the ones on screen
-(`scripts/tests/app-store.test.js` checks them). Also attach a short screen recording made on a real iPhone, from opening the app
-to the explanation of a move: Apple often asks for one with a first version.
+(`scripts/tests/app-store.test.js` checks them). No screen recording is attached (the
+owner prefers not to, 2026-12-25): it is optional, and only needed if Apple asks for one.
 
 ---
 
