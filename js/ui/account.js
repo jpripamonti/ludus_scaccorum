@@ -174,6 +174,7 @@
       "account.import.run": "Cargar el progreso",
       "account.import.cancel": "Cancelar",
       "account.import.done": "Listo: se cargaron {profiles} y {rounds}.",
+      "account.import.switch": "Pasar a {name}",
       "account.import.readError": "No pudimos leer ese archivo.",
       "account.danger.title": "Borrar todo",
       "account.danger.lead": "Borra de este dispositivo todos los perfiles, el progreso, los ajustes y las partidas guardadas. La copia de Google Drive, si la hay, no se toca.",
@@ -233,6 +234,8 @@
       "account.sync.signedOut": "Sin sesión",
       "account.sync.drive": "En tu Google Drive, si activás la sincronización: el progreso del perfil que elijas, en un archivo oculto que solo esta app puede leer. Incluye los nombres de quienes jugaron (también los de tus rivales) y los enlaces de las partidas que analizaste.",
       "account.sync.merge": "La sincronización une el progreso de tus dispositivos. Una posición que sacás del cuaderno sale en todos; borrar un perfil o los datos de un dispositivo no los borra en los otros.",
+      "account.sync.replace.hint": "Un perfil sincronizado deja de sincronizarse al reemplazarlo: si no, la copia de tu nube traería de vuelta lo que reemplazaste.",
+      "account.sync.replaced": "{name} dejó de sincronizarse para conservar lo que cargaste. La copia de tu nube sigue como estaba: si volvés a sincronizar este perfil, se juntan.",
       "account.sync.off.body": "Para llevarlo a otro dispositivo, descargá un archivo acá y cargalo allá.",
       "account.sync.off.owner": "¿Administrás este sitio? Los pasos para activar Google Drive están en docs/GOOGLE_SIGNIN.md del repositorio.",
       "account.sync.off.link": "Abrir la guía de configuración",
@@ -421,6 +424,7 @@
       "account.import.run": "Load the progress",
       "account.import.cancel": "Cancel",
       "account.import.done": "Done: {profiles} and {rounds} loaded.",
+      "account.import.switch": "Switch to {name}",
       "account.import.readError": "We could not read that file.",
       "account.danger.title": "Delete everything",
       "account.danger.lead": "Erases every profile, the progress, the settings and the saved games from this device. The copy in Google Drive, if any, is not touched.",
@@ -480,6 +484,8 @@
       "account.sync.signedOut": "Signed out",
       "account.sync.drive": "In your Google Drive, if you turn on sync: the progress of the profile you choose, in a hidden file only this app can read. It includes the players' usernames (your opponents' too) and the links to the games you analyzed.",
       "account.sync.merge": "Sync joins the progress of your devices. A position you remove from the notebook goes away on all of them; deleting a profile or the data of one device does not delete them on the others.",
+      "account.sync.replace.hint": "A synced profile stops syncing when you replace it: otherwise the copy in your cloud would bring back what you replaced.",
+      "account.sync.replaced": "{name} is no longer synced, so what you loaded stays. The copy in your cloud is as it was: if you sync this profile again, the two are joined.",
       "account.sync.off.body": "To move it to another device, download a file here and load it there.",
       "account.sync.off.owner": "Do you run this site? The steps to turn on Google Drive are in docs/GOOGLE_SIGNIN.md in the repository.",
       "account.sync.off.link": "Open the setup guide",
@@ -1399,8 +1405,9 @@
     }
   }
 
-  function setMessage(area, kind, text) {
-    state.messages[area] = text ? { kind, text } : null;
+  // action: { label, onClick }, an optional button after the text.
+  function setMessage(area, kind, text, action) {
+    state.messages[area] = text ? { kind, text, action } : null;
     const host = state.el && state.el.querySelector ? state.el.querySelector(`[data-msg="${area}"]`) : null;
     if (!host) return;
     paintMessage(host, state.messages[area]);
@@ -1411,6 +1418,7 @@
     if (!message) return;
     host.appendChild(h("p", { class: cls("account-msg", message.kind === "error" ? "is-error" : "is-ok"), role: message.kind === "error" ? "alert" : "status" },
       icon(message.kind === "error" ? "alert" : "check", { size: 16 }), h("span", null, message.text)));
+    if (message.action) host.appendChild(button(message.action.label, { kind: "secondary", size: "sm", dataset: { action: "message" }, onClick: message.action.onClick }));
   }
 
   // which: a profile id, or "all". Returns true when a file was offered.
@@ -1497,14 +1505,27 @@
     const profile = profileApi();
     const pending = state.importState;
     if (!profile || !pending) return null;
-    const result = profile.importJSON(pending.text, { mode: mode === "replace" ? "replace" : "merge" });
+    const result = profile.importJSON(pending.text, { mode: mode === "replace" ? "replace" : "merge", open: true });
     if (!result || !result.ok) {
       setMessage("data", "error", profileErrorText(result && result.error));
       return result || null;
     }
     state.importState = null;
     paintImport();
-    setMessage("data", "ok", t("account.import.done", { profiles: tCount("account.import.found.profiles", result.profiles), rounds: tCount("account.import.found.rounds", result.rounds) }));
+    const done = [t("account.import.done", { profiles: tCount("account.import.found.profiles", result.profiles), rounds: tCount("account.import.found.rounds", result.rounds) })];
+    const rows = profileRows();
+    const named = (id) => rows.find((row) => row.id === id) || null;
+    if (named(result.opened)) done.push(`${t("account.profile.switched", { name: named(result.opened).name })}.`);
+    (result.unlinked || []).map(named).filter(Boolean).forEach((row) => done.push(t("account.sync.replaced", { name: row.name })));
+    // The progress went to a profile that is not the one in use: say how to go on with it.
+    const other = result.profileIds && result.profileIds.length === 1 ? named(result.profileIds[0]) : null;
+    setMessage("data", "ok", done.join(" "), other && !other.active ? {
+      label: t("account.import.switch", { name: other.name }),
+      onClick: () => {
+        setMessage("data", "ok", "");
+        useProfile(other);
+      },
+    } : null);
     toast(t("account.import.done", { profiles: tCount("account.import.found.profiles", result.profiles), rounds: tCount("account.import.found.rounds", result.rounds) }), { kind: "success" });
     return result;
   }
@@ -1528,7 +1549,7 @@
     if (!pending) return buildDropZone();
     const modeName = nextId("account-mode");
     let mode = "merge";
-    const option = (value, labelKey, hintKey) => {
+    const option = (value, labelKey, hint) => {
       const input = h("input", {
         type: "radio", name: modeName, value, class: "account-mode-input",
         onchange: () => {
@@ -1542,9 +1563,10 @@
       return h("label", { class: "account-mode" }, input,
         h("span", { class: "account-mode-face" },
           h("span", { class: "account-mode-label" }, t(labelKey)),
-          h("span", { class: "account-mode-hint" }, t(hintKey))));
+          h("span", { class: "account-mode-hint" }, hint)));
     };
     const counts = importCounts(pending.summary);
+    const linked = profileApi().list().some((entry) => entry.googleSub);
     const dropped = Number(pending.summary.dropped) || 0;
     return h("div", { class: "account-import-review" },
       h("h4", { class: "account-h4", tabindex: "-1", "data-import-review": "" }, t("account.import.review", { file: pending.fileName || "…" })),
@@ -1552,8 +1574,8 @@
       dropped > 0 ? h("p", { class: "account-note" }, tCount("account.import.dropped", dropped)) : null,
       h("div", { class: "account-modes", role: "radiogroup", "aria-label": t("account.import.mode") },
         h("p", { class: "account-legend" }, t("account.import.mode")),
-        option("merge", "account.import.merge", "account.import.merge.hint"),
-        option("replace", "account.import.replace", "account.import.replace.hint")),
+        option("merge", "account.import.merge", t("account.import.merge.hint")),
+        option("replace", "account.import.replace", linked ? `${t("account.import.replace.hint")} ${t("account.sync.replace.hint")}` : t("account.import.replace.hint"))),
       h("div", { class: "account-actions" },
         button(t("account.import.run"), { kind: "secondary", icon: "upload", dataset: { action: "import-run" }, onClick: () => runImport(mode) }),
         button(t("account.import.cancel"), { kind: "ghost", dataset: { action: "import-cancel" }, onClick: cancelImport })));
@@ -2106,7 +2128,9 @@
       return h("div", { class: "account-sync-body" }, parts);
     }
     const model = syncModel(snapshot);
-    const changed = model.error === "icloud-changed";
+    // Another account on this iPhone: only the person's confirmation starts it again, whatever failed since then.
+    const changed = model.canReconnect;
+    if (changed && !model.error) model.error = "icloud-changed";
     if (model.error) {
       parts.push(h("p", { class: "field-error account-error", role: "alert", "data-error": model.error }, icon("alert", { size: 16 }), h("span", null, errorMessage(model.error))));
     } else if (model.busy || !model.linkRequired) {

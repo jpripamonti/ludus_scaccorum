@@ -1261,7 +1261,7 @@ own `settings.<path>.label|hint|option.<v>` come from `js/settings.js`).
 colour and an optional switch, rename, switch, delete with the typed name; there is no recolour because `Profile` has no API for it; deleting the last profile
 leaves a fresh empty one through `Profile.ensureActive()`), "Your data" (export through a Blob and `a[download]` named
 `black-pawn-<name|all-profiles>-YYYY-MM-DD.json`; import through a real file input that is also the drop area: `Profile.importJSON(text, { dryRun: true })`
-shows what is in the file, then `merge` (default) or `replace`; errors through `Profile.errorKey`; a 5 MB guard before reading; delete all with a typed word
+shows what is in the file, then `merge` (default) or `replace`, always with `open: true` (an active profile nobody played with gives way to the loaded one; a replaced profile stops syncing, `summary.unlinked`); errors through `Profile.errorKey`; a 5 MB guard before reading; delete all with a typed word
 (`BORRAR` / `DELETE`) that clears the profiles, the settings, every other `ludus.*` key except the language, the IndexedDB cache of downloaded games and
 the local Google hint; the storage indicator counts the app's own `localStorage` keys), the card "Where your progress is kept", "Install" and "About".
 That card is one choice: only this device, plus iCloud, plus Google Drive (only what `Auth.clouds()` offers), and a row that leads to the progress file. Picking an

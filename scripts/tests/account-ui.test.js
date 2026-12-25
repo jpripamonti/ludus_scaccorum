@@ -705,6 +705,83 @@ test("import: a dry run shows what is in the file, nothing is written until the 
   assert.strictEqual(Ludus.Profile.stats(Ludus.Profile.list().find((entry) => entry.name === "Imported").id).totalPositions, 3);
 });
 
+async function loadFile(env, content, mode) {
+  const input = q(env.el, "input[type=\"file\"]");
+  input.files = [fileLike("backup.json", content)];
+  input.dispatch("change");
+  await settle();
+  const radio = q(env.el, `.account-import-review input[value="${mode || "merge"}"]`);
+  radio.checked = true;
+  radio.dispatch("change");
+  const review = text(q(env.el, ".account-import-review"));
+  action(env.el, "import-run").click();
+  return review;
+}
+function backupOf(names) {
+  const { Profile } = createEnv({ language: "en" }).Ludus;
+  names.forEach((name, i) => {
+    Profile.setActive(Profile.create({ name }).id);
+    for (let n = 0; n <= i; n += 1) Profile.recordRound(roundRecord(10 * i + n));
+  });
+  return Profile.exportJSON("all");
+}
+const shownProfiles = (env) => env.Ludus.Profile.list().map((entry) => [entry.name, entry.active, env.Ludus.Profile.stats(entry.id).totalPositions]);
+
+test("import on a new device: the loaded profile is the one in use and the untouched first one goes away", async () => {
+  const env = mountAndShow(createEnv({ language: "es" }));
+  const first = env.Ludus.Profile.active().id;
+  await loadFile(env, backupOf(["Ana"]));
+  deepEq(shownProfiles(env), [["Ana", true, 1]]);
+  assert.ok(text(q(env.el, "[data-msg=\"data\"]")).includes("Ahora jugás como Ana."));
+  assert.ok(![...env.storageMap.keys()].some((key) => key.includes(first)), "nothing of the empty one is left");
+
+  // The same default name does not become "Player 2", and a full file fits.
+  const full = mountAndShow(createEnv({ language: "en" }));
+  await loadFile(full, backupOf(["Player", "Bruno", "Carla", "Dani"]));
+  deepEq(shownProfiles(full).map((row) => row[0]), ["Player", "Bruno", "Carla", "Dani"]);
+  assert.strictEqual(full.Ludus.Profile.list().filter((entry) => entry.active).length, 1);
+});
+
+test("import: a profile somebody named is kept, a played one stays in use and a button switches to the loaded one", async () => {
+  const named = mountAndShow(createEnv({ language: "en" }));
+  named.Ludus.Profile.rename(named.Ludus.Profile.active().id, "Tomi");
+  await loadFile(named, backupOf(["Ana"]));
+  deepEq(shownProfiles(named), [["Tomi", false, 0], ["Ana", true, 1]]);
+
+  const env = mountAndShow(createEnv({ language: "en" }));
+  env.Ludus.Profile.recordRound(roundRecord(1));
+  await loadFile(env, backupOf(["Ana"]));
+  deepEq(shownProfiles(env), [["Player", true, 1], ["Ana", false, 1]]);
+  const go = action(env.el, "message");
+  assert.strictEqual(text(go), "Switch to Ana");
+  go.click();
+  assert.strictEqual(env.Ludus.Profile.active().name, "Ana");
+  assert.ok(!action(env.el, "message"), "the button goes away");
+
+  // An empty file brings nothing to go on with.
+  const empty = mountAndShow(createEnv({ language: "en" }));
+  const other = createEnv({ language: "en" });
+  other.Ludus.Profile.create({ name: "Nobody" });
+  await loadFile(empty, other.Ludus.Profile.exportJSON("all"));
+  assert.strictEqual(empty.Ludus.Profile.active().name, "Player");
+});
+
+test("import: replacing a synced profile says that it stops syncing, before and after", async () => {
+  const env = mountAndShow(iphone());
+  const { Ludus, el } = env;
+  Ludus.Profile.recordRound(roundRecord(1));
+  const backup = Ludus.Profile.exportJSON("all");
+  await Ludus.Auth.useICloud();
+  Ludus.Profile.recordRound(roundRecord(2));
+  await Ludus.Auth.syncNow();
+  const review = await loadFile(env, backup, "replace");
+  assert.ok(review.includes("A synced profile stops syncing when you replace it"), review);
+  assert.ok(text(q(el, "[data-msg=\"data\"]")).includes("Player is no longer synced"));
+  await Ludus.Auth.syncNow();
+  assert.strictEqual(Ludus.Profile.stats().totalPositions, 1);
+  assert.ok(!(await loadFile(env, backup, "merge")).includes("stops syncing"), "nothing is synced now: nothing to warn about");
+});
+
 test("import: cancel goes back to the drop area with focus on the picker; the drop area takes a dropped file", async () => {
   const env = mountAndShow(createEnv({ language: "en" }));
   const { Ludus, el } = env;
@@ -1193,6 +1270,28 @@ test("iCloud: picking it only explains; the button turns it on; off, full and up
   assert.ok(text(q(el, "[data-error=\"icloud-quota\"]")).includes("Your iCloud is full"));
   assert.ok(text(action(el, "sync")).includes("Try again"));
   assert.strictEqual(qa(el, ".btn-primary").length, 1);
+});
+
+test("iCloud: another account whose confirmation failed keeps the button that confirms, not a retry that does nothing", async () => {
+  const env = mountAndShow(iphone());
+  const { cloud, el } = env;
+  env.Ludus.Auth.start();
+  await env.Ludus.Auth.useICloud();
+  const native = env.sandbox.LudusNative.icloud;
+  const read = native.read;
+  native.read = () => Promise.resolve({ ok: false, error: "icloud-changed" });
+  await env.Ludus.Auth.syncNow();
+  assert.strictEqual(text(action(el, "icloud-use")), "Use this iCloud account");
+  native.read = read;
+  cloud.on = false;
+  action(el, "icloud-use").click();
+  await settle();
+  assert.ok(q(el, "[data-error=\"icloud-off\"]"));
+  assert.ok(!action(el, "sync"), "no retry that does nothing");
+  cloud.on = true;
+  action(el, "icloud-use").click();
+  await settle();
+  assert.strictEqual(env.Ludus.Auth.state().status, "signed_in");
 });
 
 test("iCloud: leaving asks about the copy; closing the question changes nothing, keep keeps, delete deletes", async () => {

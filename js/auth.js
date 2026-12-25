@@ -1473,7 +1473,11 @@
       ensureLoaded();
       if (inflightSignIn) return inflightSignIn;
       const runId = session;
-      const fresh = !onICloud() || lastError === "icloud-changed"; // another account may hold somebody else's copy
+      const fresh = !onICloud() || needsReconnectNow(); // another account may hold somebody else's copy
+      if (fresh && onICloud()) { // saved before iOS accepts the account: if the app closes in between, it still has to ask
+        firstPending = true;
+        persistHint();
+      }
       setStatus("signing_in");
       const run = icloudCall("connect").then(() => {
         if (runId !== session) return failure("cancelled");

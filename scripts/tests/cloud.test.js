@@ -107,6 +107,7 @@ function makePhone(cloud, options = {}) {
     refresh: async () => { if (options.drive && !options.drive.online) return { error: "network" }; return phone.google.session ? token() : { error: "reconnect-required" }; },
     signOut: async (revoke) => { phone.google.session = null; phone.google.signOuts.push(revoke); return { ok: true }; },
   };
+  phone.icloud = icloud;
   phone.tell = (event) => tell(event);
   phone.goOffline = () => { phone.own = cloud.text; phone.online = false; };
   // iCloud's own behaviour: with two versions written apart, one stays as the file and the other as a conflict.
@@ -527,6 +528,68 @@ const tests = {
     assert.strictEqual((await phone.auth.useICloud()).linkRequired, true);
     await advance(60000);
     assert.deepStrictEqual([phone.rounds(), roundsIn(cloud.text)], [1, 1]);
+  },
+
+  async "another iCloud account, and confirming it fails or the app closes halfway: it still asks, never mixes"() {
+    for (const accident of ["off", "closed", "late"]) {
+      const cloud = makeICloud();
+      const phone = makePhone(cloud);
+      await phone.open();
+      phone.play(1);
+      await phone.auth.useICloud();
+      const theirs = makeICloud();
+      const other = makePhone(theirs);
+      await other.open();
+      other.play(2);
+      await other.auth.useICloud();
+      cloud.account = "B";
+      cloud.text = theirs.text;
+      phone.tell({ type: "account" });
+      await settle();
+      if (accident === "off") {
+        phone.on = false;
+        assert.strictEqual((await phone.auth.useICloud()).error, "icloud-off");
+        phone.on = true;
+        phone.tell({ type: "account" });
+        await advance(60000);
+        assert.strictEqual(phone.auth.state().needsReconnect, true, "the button to confirm stays");
+        assert.strictEqual((await phone.auth.useICloud()).linkRequired, true, accident);
+      } else {
+        const connect = phone.icloud.connect;
+        phone.icloud.connect = () => { connect(); return new Promise(() => {}); }; // iOS accepted it, the page never knew
+        const waiting = phone.auth.useICloud();
+        await settle();
+        phone.icloud.connect = connect;
+        if (accident === "late") {
+          await advance(31000);
+          assert.strictEqual((await waiting).error, "icloud-error");
+        }
+        await phone.open();
+        assert.strictEqual(phone.auth.state().linkRequired, true, accident);
+      }
+      await advance(60000);
+      assert.deepStrictEqual([phone.rounds(), roundsIn(cloud.text)], [1, 1], accident);
+    }
+  },
+
+  async "a backup that replaces a synced profile stays: the cloud does not bring back what was replaced"() {
+    const cloud = makeICloud();
+    const phone = makePhone(cloud);
+    await phone.open();
+    phone.play(1);
+    const backup = phone.profile.exportJSON("all");
+    await phone.auth.useICloud();
+    phone.play(2);
+    phone.play(3);
+    await advance(6000);
+    const id = phone.profile.active().id;
+    const result = phone.profile.importJSON(backup, { mode: "replace", open: true });
+    assert.deepStrictEqual(result.unlinked, [id]);
+    await advance(60000);
+    await phone.open();
+    await advance(60000);
+    assert.deepStrictEqual([phone.rounds(), roundsIn(cloud.text)], [1, 3], "and the copy in the cloud is untouched");
+    assert.deepStrictEqual([phone.auth.state().linkRequired, phone.auth.state().error], [true, ""]);
   },
 
   async "bringing the copy fails: it is tried again, and the choice comes back"() {

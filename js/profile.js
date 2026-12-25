@@ -1982,6 +1982,11 @@
       return name && name !== "profile.defaultName" ? name : "Player";
     }
 
+    // The name a first profile gets by itself, in either language.
+    const isDefaultName = (name) => [defaultName(), tr("profile.defaultName", null, "es"), tr("profile.defaultName", null, "en")].some((item) => nameKey(item) === nameKey(name));
+
+    const hasProgress = (data) => Boolean(data.rounds.length || data.sessions.length || data.notebook.length || data.xp);
+
     // ----- index -----
 
     function sanitizeIndex(raw, ctx) {
@@ -2878,6 +2883,9 @@
     //   mode "add"     every imported profile becomes a new profile (fresh id)
     //   into           merge/replace the first imported profile into that local profile
     //   dryRun         validate and count, write nothing
+    //   open           the person is loading their own progress: when nobody has played with the active profile, the loaded one
+    //                  becomes the active one, and the untouched first profile of a new device goes away
+    // A replaced profile stops syncing (summary.unlinked): the next sync would bring back what was replaced.
     // All-or-nothing: every key is written or none is.
     function importJSON(text, opts) {
       lastError = "";
@@ -2900,7 +2908,15 @@
 
       const index = readIndex();
       if (indexReadOnly) return fail2("read-only");
-      const locals = index.profiles;
+      const played = o.open === true ? doc.profiles.filter((entry) => hasProgress(entry.data)) : [];
+      const current = index.profiles.find((profile) => profile.id === index.active);
+      const makesWay = Boolean(played.length && current) && !doc.profiles.some((entry) => entry.id === current.id)
+        && !hasProgress(readData(current.id)) && !readOnlyIds.has(current.id);
+      const spare = makesWay && index.profiles.length === 1 && !current.googleSub && isDefaultName(current.name) ? current : null;
+      const toOpen = makesWay ? played.reduce((a, b) => (b.data.updatedAt > a.data.updatedAt ? b : a)) : null;
+      let opened = "";
+      const unlinked = [];
+      const locals = spare ? [] : index.profiles;
       const plan = new Map(); // local id -> { meta, data, existing }
       const order = [];
       const taken = new Set(locals.map((profile) => profile.id));
@@ -2939,14 +2955,16 @@
                 replacementName = entry.name;
               }
             }
+            if (mode === "replace" && !into && target.googleSub) unlinked.push(target.id);
             plan.set(target.id, {
               existing: true,
               meta: mode === "replace" && !into
-                ? { id: target.id, name: replacementName, color: entry.color, createdAt: target.createdAt, googleSub: entry.googleSub || target.googleSub || "" }
+                ? { id: target.id, name: replacementName, color: entry.color, createdAt: target.createdAt, googleSub: "" }
                 : { id: target.id, name: target.name, color: target.color, createdAt: target.createdAt, googleSub: target.googleSub || entry.googleSub || "" },
               data: mode === "replace" && !into ? entry.data : mergeData(localData, entry.data),
             });
           }
+          if (entry === toOpen) opened = target.id;
         } else {
           const wanted = mode !== "add" && entry.id && !taken.has(entry.id) ? entry.id : null;
           const id = wanted || uniqueProfileId(taken);
@@ -2959,6 +2977,7 @@
             meta: { id, name: newName, color: entry.color, createdAt: entry.createdAt, googleSub: entry.googleSub },
             data: entry.data,
           });
+          if (entry === toOpen) opened = id;
         }
       }
 
@@ -2978,6 +2997,7 @@
         writes.push({ key: dataKey(id), value: item.data });
       });
       const nextIndex = clone(index);
+      if (spare) nextIndex.profiles = [];
       order.forEach((id) => {
         const item = plan.get(id);
         const meta = { id, name: item.meta.name, color: item.meta.color, createdAt: item.meta.createdAt };
@@ -2986,6 +3006,7 @@
         if (position >= 0) nextIndex.profiles[position] = meta;
         else nextIndex.profiles.push(meta);
       });
+      if (opened) nextIndex.active = opened;
       if (!nextIndex.active && nextIndex.profiles.length) nextIndex.active = nextIndex.profiles[0].id;
       writes.push({ key: INDEX_KEY, value: nextIndex });
 
@@ -2996,11 +3017,15 @@
       }
       indexCache = nextIndex;
       order.forEach((id) => dataCache.set(id, plan.get(id).data));
+      if (spare) {
+        safeRemove(dataKey(spare.id));
+        dataCache.delete(spare.id);
+      }
 
       order.forEach((id) => {
         announce(id, plan.get(id).data, { unlocked: unlockedBy.get(id), notebook: true });
       });
-      return Object.assign(summary, { profileIds: order.slice(), created: created.length, merged: order.length - created.length });
+      return Object.assign(summary, { profileIds: order.slice(), created: created.length, merged: order.length - created.length, opened, unlinked });
     }
 
     // wipe(id)     clears one profile's data but keeps the profile
