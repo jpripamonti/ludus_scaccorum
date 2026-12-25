@@ -10,3 +10,4 @@
 - [ ] Con la pregunta de salir de una partida abierta, un segundo Atrás no la cancela (`showConfirmModal` en `app.js`).
 - [ ] App Store, Unión Europea: al enviar, declarar que Black Pawn no es de un «trader» (comerciante); se puede responder por app (`docs/APP_STORE.md`).
 - [ ] App Store, antes de enviar: poner en las notas del revisor el usuario de Lichess ya elegido (se carga directo en la página de Apple, no va en este repositorio); confirmar las respuestas de edad (dan 9+ por las menciones a la guerra en el museo); poner la etiqueta `ios-1.0` al commit exacto que se envía.
+- [ ] Primera actualización de la app de iPhone: tabla de posiciones con Game Center (puntos, rachas y tabla semanal; aparecer es una elección de cada persona). Los perfiles públicos con la evolución de cada uno se evalúan después, si la gente usa la tabla.
