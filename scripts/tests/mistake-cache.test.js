@@ -331,6 +331,32 @@ test("an eval the engine does not confirm is dropped; a game without evals keeps
   assert.ok(plain.calls.screening >= 8);
 });
 
+test("chess-3: a game set up from a position with Black to move gives its player's mistakes, with the position's move numbers", async () => {
+  const START = "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 20";
+  const moves = ["Qh4", "Nxh4", "Nf6", "Nf5"];
+  const setUp = (white, black, evals) => ["[Event \"From position\"]", `[White "${white}"]`, `[Black "${black}"]`, "[Result \"*\"]", "[SetUp \"1\"]", `[FEN "${START}"]`, "",
+    `${moves.map((san, i) => `${i === 0 ? "20... " : i % 2 ? `${20 + (i + 1) / 2}. ` : ""}${san}${evals ? ` { [%eval ${evals[i]}] }` : ""}`).join(" ")} *`, ""].join("\n");
+  const env = freshApp(createFakeIndexedDB());
+  const { sanToMove, moveToUci, Chess } = env.context.Ludus.chess;
+  const line = (uci, value) => ({ multipv: 1, depth: 14, score: { type: "cp", value }, pv: [uci] });
+  env.context.analyzePosition = async (fen, options = {}) => {
+    const board = new Chess(fen);
+    const blunder = moveToUci(sanToMove("Qh4", new Chess(START)));
+    const uci = options.searchMoves ? options.searchMoves[0] : board.generateMoves().map(moveToUci).find((move) => move !== blunder);
+    const bad = fen === START && uci === blunder;
+    return { lines: [line(uci, bad ? -600 : 20)], source: "stockfish", depth: 14, aborted: false };
+  };
+  const asBlack = await runSession(env, setUp("Rival", "Ana"));
+  assert.deepStrictEqual(Array.from(asBlack.ctx.candidates, (c) => c.ply).sort(), [0, 2], "Black's moves are the first and the third");
+  assert.deepStrictEqual(Array.from(asBlack.found, (m) => `${m.gameMoveSan}@${m.meta.moveNumber}`), ["Qh4@20"]);
+  const asWhite = await runSession(env, setUp("Ana", "Rival"));
+  assert.deepStrictEqual(Array.from(asWhite.ctx.candidates, (c) => c.ply).sort(), [1, 3]);
+  // The server's evals are read from the side that moves: 21...Nf6 takes White from +9 to +12, Black's loss.
+  const game = { startFen: START, evals: [9, 9, 1200, 1200].map((value) => ({ type: "cp", value })) };
+  env.context.setUpGame = game;
+  assert.ok(env.run("evalLossPctForPly(setUpGame, 2)") > 20, "Black's loss");
+});
+
 (async () => {
   let failed = 0;
   for (const { name, fn } of tests) {

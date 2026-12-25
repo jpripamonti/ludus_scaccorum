@@ -26,8 +26,8 @@ finished app (regression, visual, copy). Ids (V03, C-12, ...) are the reviewers'
 
 * About 30% of the classic best moves (quiet ones) get no written reason: the panel shows the master's note or the engine's line.
 * Threat and defence reasons count exchanges on the square: a pinned defender deeper in the exchange could be missed.
-* REG-FALLBACK-1 With the 3-ply backup engine (when WebAssembly SIMD is missing) a move outside the stored lines can only
-  lose about 1% at most; the score is optimistic there. The app already says the backup engine is weaker.
+* REG-FALLBACK-1 With the 3-ply backup engine (when WebAssembly SIMD is missing) a quiet bad move outside the stored lines gets
+  the estimate of an unmeasured move (a bit below the weakest line), which is optimistic. It never counts as a hit and the result says it is an estimate.
 * REG-PF1-1 (low confidence, n=30) a move that is also in the stored depth-18 lines can score slightly differently from the
   same move re-searched; see docs/SCORING.md section 13.
 * REG-PROFILE-1 Stored profiles that already share a name can be kept but not "saved unchanged"; new duplicates are refused.

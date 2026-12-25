@@ -742,9 +742,11 @@ on the best line's terms (polish PF-1, `docs/SCORING.md` section 13: the depth t
 the best line's, `plan.moveMovetimeMs`; a depth is no budget for a mate or under 8 plies, then it is the time) and re-assessed; the
 move of the game is scored the same way, and no position + move is ever searched twice (the analysis cache, keyed by position, move,
 depth and ceiling). A "hit" is `isBest || accuracy >= 70` and no revealed hint.
-With the fallback engine a precomputed reference is used through the difference the fallback measures (a move outside
-the lines is never scored above the weakest reference line: the 3-ply search cannot see deep tactics and would otherwise
-give a blunder "no loss"), and lines the fallback guessed are not kept in records.
+When the strong engine made the reference (stored lines, a confirmed mistake of an own game, or this round's root search) and the
+fallback measures the move, the difference the fallback measures is used, and the answer never gets more than Scoring's estimate for
+an unmeasured move (a bit below the weakest line) nor counts as a hit: the 3-ply search cannot see deep tactics and would otherwise
+give a blunder "no loss". If the strong engine died during that round it first gets `ENGINE_RESCUE_WAIT_MS` to come back.
+Lines the fallback guessed are not kept in records.
 
 ### The QA fix pass in the game core (F1): history, clock, guard rails, downloads, engine
 

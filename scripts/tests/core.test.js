@@ -126,6 +126,11 @@ function createFakeEngine(table, options = {}) {
             return;
           }
           const searchIndex = line.indexOf(" searchmoves ");
+          if (searchIndex >= 0 && options.dieOnSearchMoves > 0) {
+            options.dieOnSearchMoves -= 1;
+            setImmediate(() => listeners.error.forEach((fn) => fn({ message: "engine crashed" })));
+            return;
+          }
           const searchMoves = searchIndex >= 0 ? line.slice(searchIndex + " searchmoves ".length).split(" ") : null;
           const known = table[fen] || entry([]);
           let lines;
@@ -1695,7 +1700,146 @@ test("an engine that dies in the middle of a round: the round is still scored, b
   assertClean(t);
 });
 
+// chess-1: the best lines came from the strong engine and the move played was measured by the 3-ply backup, which only counts
+// material: a quiet bad move looked better than the best one, was "Perfect" and counted as a hit.
+test("the strong engine dies between the best line and the person's move: it is brought back to measure it", async () => {
+  const t = makeEnv({ engineOptions: { dieOnSearchMoves: 1 } });
+  await t.Ludus.game.startSession({ kind: "own", title: "Rescue", positions: [position(t, 0, { source: "own" })] });
+  click(t, "g2", "g4");
+  await waitForResult(t);
+  const context = state(t, "STATE.resultView.context");
+  assert.strictEqual(context.engine.source, "stockfish", "the round was measured by one engine");
+  assert.strictEqual(context.answers[0].userScore, -250);
+  assert.strictEqual(context.answers[0].hit, false);
+  await t.Ludus.game.abort();
+  assertClean(t);
+});
+
+test("the backup engine never makes a move perfect, best or a hit against the strong engine's lines", async () => {
+  const lines = [{ uci: "e2e4", score: 30, pv: ["e2e4"] }, { uci: "d2d4", score: 25, pv: ["d2d4"] }, { uci: "g1f3", score: 20, pv: ["g1f3"] }];
+  const cases = {
+    "the root was searched in this round": { engineOptions: { dieOnSearchMoves: 99 }, extra: {} },
+    "a mistake confirmed in an earlier session": { engineOptions: { failStart: true }, extra: { reference: { origin: "runtime", depth: 14, lines } } },
+    "the stored lines of a classic": { engineOptions: { failStart: true }, extra: { reference: { origin: "precomputed", depth: 18, lines } } },
+  };
+  for (const [name, { engineOptions, extra }] of Object.entries(cases)) {
+    const t = makeEnv({ engineOptions });
+    await t.Ludus.game.startSession({ kind: "own", title: "Backup", positions: [position(t, 0, { source: "own", ...extra })] });
+    click(t, "g2", "g4"); // loses 280 cp and no material
+    await waitForResult(t);
+    const context = state(t, "STATE.resultView.context");
+    const answer = context.answers[0];
+    assert.strictEqual(context.engine.source, "local", name);
+    assert.strictEqual(answer.assessment.isBest, false, name);
+    assert.ok(answer.assessment.points < 9, `${name}: ${answer.assessment.points} points`);
+    assert.strictEqual(answer.provisional, true, `${name}: the points are said to be an estimate`);
+    assert.strictEqual(answer.hit, false, `${name}: not a hit`);
+    await t.Ludus.game.abort();
+    assertClean(t);
+  }
+});
+
 // ---------- own games ----------
+
+// A search over `count` moves of Ana's in which only the last ones are mistakes, with a clock that runs a minute per move.
+function slowSearch(t, count, mistakesAt) {
+  const { env, fens } = t;
+  env.run("{ let clock = 1e12; Date.now = () => clock; globalThis.passMinute = () => { clock += 60000; }; }");
+  let asked = 0;
+  env.context.evaluateCandidateForMistake = async (candidate) => {
+    asked += 1;
+    env.run("passMinute()");
+    return mistakesAt.includes(candidate.ply) ? { id: `own:${candidate.ply}`, source: "own", fen: fens[candidate.ply % 2 ? 2 : 0], bestMoveUci: "e2e4", gameIdx: candidate.gameIdx, meta: {} } : null;
+  };
+  const ctx = {
+    games: [], candidates: Array.from({ length: count }, (_, ply) => ({ gameIdx: ply, ply, playerColor: "w" })), total: count, analyzed: 0, detected: 0, cursor: 0,
+    usedGameIndices: new Set(), uniqueGameCount: count, repeatMistakes: [], playedMistakes: [], queueStats: {},
+  };
+  return { ctx, asked: () => asked };
+}
+
+test("tech-1: a slow search goes on until it finds a mistake or has looked at every move; running late is never 'no more mistakes'", async () => {
+  const t = makeEnv({ languages: ["es"] });
+  const { ctx, asked } = slowSearch(t, 12, [7]);
+  const first = await t.env.context.findNextMistake(ctx, { first: true });
+  assert.strictEqual(first.status, "found", "7 minutes in, the mistake is found");
+  assert.strictEqual(asked(), 8);
+  const second = await t.env.context.findNextMistake(ctx, { next: true });
+  assert.strictEqual(second.status, "exhausted");
+  assert.strictEqual(ctx.cursor, 12, "none left means every move was looked at");
+
+  // A mistake put aside is served once the search has gone on for long enough, instead of making the person wait more.
+  const reserve = slowSearch(t, 12, []);
+  reserve.ctx.repeatMistakes.push({ id: "own:aside", fen: t.fens[0], gameIdx: 0, meta: {} });
+  const aside = await t.env.context.findNextMistake(reserve.ctx, { next: true });
+  assert.strictEqual(aside.mistake.id, "own:aside");
+  assert.strictEqual(reserve.asked(), 1);
+  assertClean(t);
+});
+
+test("tech-1: in the middle of a session, Next keeps searching past the time limit, says how far it is, and can be cancelled", async () => {
+  const t = makeEnv({ languages: ["es"] });
+  const { env, Ludus, events } = t;
+  await Ludus.game.startSession({ kind: "own", title: "Slow", positions: [position(t, 0, { source: "own" })], options: { clock: { mode: "untimed" } } });
+  const { ctx, asked } = slowSearch(t, 9, [8]);
+  env.context.slowCtx = ctx;
+  env.run("STATE.analysisContext = slowCtx; STATE.targetPositions = 3;");
+  await playAndWait(t, "e2", "e4");
+  const evaluate = env.context.evaluateCandidateForMistake;
+  env.run("if (coachThinkingEl) coachThinkingEl.replaceChildren = () => {}"); // the fake DOM has no replaceChildren
+  const metas = [];
+  env.context.evaluateCandidateForMistake = async (candidate) => {
+    metas.push(t.dom.document.getElementById("position-search-meta").textContent);
+    if (candidate.ply === 3) t.dom.document.getElementById("position-search-cancel-btn").dispatch("click");
+    return evaluate(candidate);
+  };
+  await env.context.nextPosition();
+  assert.strictEqual(asked(), 4, "cancelled at the fourth move");
+  assert.strictEqual(metas[1], "Revisando tus jugadas: 2 de 9. Errores encontrados: 0.");
+  assert.strictEqual(state(t, "STATE.ui.phase"), "result", "cancelling goes back to the result");
+  assert.strictEqual(events.completed.length, 0, "and does not end the session");
+  await env.context.nextPosition();
+  assert.strictEqual(state(t, "STATE.index"), 1, "the next position is played");
+  assert.strictEqual(events.completed.length, 0, "the session was not ended for lack of positions");
+  await Ludus.game.abort();
+  assertClean(t);
+});
+
+test("tech-1: leaving a session stops its search for good, and a new search waits for it instead of saying there is nothing", async () => {
+  const t = makeEnv();
+  const old = slowSearch(t, 50, []);
+  const evaluate = t.env.context.evaluateCandidateForMistake;
+  let release;
+  t.env.context.evaluateCandidateForMistake = async (candidate) => {
+    await new Promise((resolve) => { release = resolve; });
+    return evaluate(candidate);
+  };
+  const oldSearch = t.env.context.findNextMistake(old.ctx, { next: true });
+  await waitFor(() => release, "the first move");
+  t.env.run("beginSessionWork(); STATE.ui.searchCancelRequested = false;"); // what starting another session does
+  t.env.context.evaluateCandidateForMistake = evaluate;
+  const fresh = { ...old.ctx, candidates: old.ctx.candidates.slice(0, 3), total: 3, cursor: 0, repeatMistakes: [], playedMistakes: [] };
+  const freshSearch = t.env.context.findNextMistake(fresh, { first: true });
+  await delay(20);
+  assert.strictEqual(fresh.cursor, 0, "one search at a time");
+  release();
+  await oldSearch;
+  assert.strictEqual(old.ctx.cursor, 1, "the old search stopped at the move it was on");
+  assert.strictEqual((await freshSearch).status, "exhausted");
+  assert.strictEqual(fresh.cursor, 3, "after looking at all of its moves");
+});
+
+test("journey-5: the progress of the search is one plain line and a whole percentage", async () => {
+  const t = makeEnv({ languages: ["es"] });
+  const label = () => t.dom.document.getElementById("analysis-progress-label").textContent;
+  t.env.run('updateAnalysisProgress(1, 108, 0, "")');
+  assert.strictEqual(label(), "1%");
+  t.env.run('updateAnalysisProgress(1079, 1080, 0, "")');
+  assert.strictEqual(label(), "99%", "100% is only for the end");
+  t.env.run('updateAnalysisProgress(3, 9, 0, "Chess.com")');
+  assert.strictEqual(label(), "33% (3/9) - Chess.com", "a download keeps its own text");
+  assert.strictEqual(t.env.run('t("analysis.status.candidate", { ordinal: 2, total: 108, detected: 0 })'), "Revisando tus jugadas: 2 de 108. Errores encontrados: 0.");
+});
 
 test("own games: the mistake search uses cheap single lines and the threshold of the settings", async () => {
   const t = makeEnv();

@@ -192,6 +192,8 @@ const ENGINE_LOAD_ATTEMPTS = 3;
 // How many times a strong engine that died in the middle of a session is brought back (from the next round).
 const ENGINE_REVIVALS = 2;
 const ENGINE_RETRY_BASE_MS = 1500;
+// How long a round waits for the strong engine to come back when it dies between the best line and the person's move.
+const ENGINE_RESCUE_WAIT_MS = 8000;
 // How long a starting session waits for it before playing on the local engine
 // while the download keeps going in the background.
 const ENGINE_SESSION_WAIT_MS = 25000;
@@ -224,6 +226,8 @@ const HIT_ACCURACY = 70;
 const RECENT_FACTS_MAX = 12;
 // A short evaluation must not flash a carousel; only a wait that really drags on gets one.
 const OVERLAY_FACTS_DELAY_MS = 900;
+// After this long (or this many moves) the search for a mistake settles for one it had put aside (another of a game
+// already used, one already played). With nothing aside it goes on: only the end of the queue means "no more mistakes".
 const MISTAKE_SEARCH_TIME_BUDGET_MS = 25000;
 const MISTAKE_SEARCH_CANDIDATE_BUDGET = 400;
 // The round clock wakes once per displayed second (just after the digits change), not ten
@@ -518,13 +522,11 @@ const TRANSLATIONS = {
     "analysis.metrics.engineer": "Posiciones totales: {total} | Posiciones analizadas: {done} | Posiciones con un error mayor al umbral: {detected}",
     "analysis.progressLabel": "{pct}% ({done}/{total}){extra}",
     "analysis.extra.detectedRepeated": "Posición detectada (repetida)",
-    "analysis.extra.evaluatingCandidate": "Evaluando {ordinal}/{total}",
     "analysis.extra.detected": "Posición detectada",
-    "analysis.extra.searchingError": "Buscando un error",
     "analysis.extra.finished": "Búsqueda finalizada",
     "analysis.extra.cancelled": "Búsqueda cancelada",
     "analysis.status.reused": "Posición detectada ({count}). Se reutiliza una partida por falta de alternativas.",
-    "analysis.status.candidate": "Analizando candidata {ordinal}/{total}. Detectadas: {detected}.",
+    "analysis.status.candidate": "Revisando tus jugadas: {ordinal} de {total}. Errores encontrados: {detected}.",
     "analysis.status.ready": "Posición detectada ({count}). Podés jugar.",
     "analysis.status.continuity": "Posición detectada ({count}). Se priorizó seguir con la sesión.",
     "analysis.status.noFresh": "Posición detectada ({count}). No quedaban partidas nuevas con errores para entrenar.",
@@ -559,7 +561,7 @@ const TRANSLATIONS = {
     "provider.noAnalyzablePositions": "No encontramos posiciones analizables para ese usuario. Probá con otro usuario o plataforma.",
     "provider.requestedPlayerMissing": "Las partidas descargadas no incluyen a {user}. Revisá el nombre de usuario.",
     "provider.configChangedDuringDownload": "Cambiaste el usuario o la plataforma mientras se descargaba. Volvé a preparar la base.",
-    "provider.noUsefulMistakes": "No se detectaron errores útiles con este usuario. Candidatas analizadas: {analyzed}/{total}.",
+    "provider.noUsefulMistakes": "No se detectaron errores útiles con este usuario. Jugadas revisadas: {analyzed} de {total}.",
     "provider.monthProgress": "Chess.com: mes {year}-{month} ({pass})",
     "provider.monthsSkipped": "No se pudieron descargar estos meses, se omitieron: {months}.",
     "provider.downloadBudgetExceeded": "Se alcanzó el tiempo máximo de descarga; seguimos con las partidas ya obtenidas.",
@@ -810,13 +812,11 @@ const TRANSLATIONS = {
     "analysis.metrics.engineer": "Total positions: {total} | Analyzed positions: {done} | Positions with a mistake above the threshold: {detected}",
     "analysis.progressLabel": "{pct}% ({done}/{total}){extra}",
     "analysis.extra.detectedRepeated": "Position found (repeated)",
-    "analysis.extra.evaluatingCandidate": "Evaluating {ordinal}/{total}",
     "analysis.extra.detected": "Position found",
-    "analysis.extra.searchingError": "Looking for a mistake",
     "analysis.extra.finished": "Search finished",
     "analysis.extra.cancelled": "Search canceled",
     "analysis.status.reused": "Position found ({count}). Reusing a game because there are no alternatives.",
-    "analysis.status.candidate": "Analyzing candidate {ordinal}/{total}. Found: {detected}.",
+    "analysis.status.candidate": "Checking your moves: {ordinal} of {total}. Mistakes found: {detected}.",
     "analysis.status.ready": "Position found ({count}). You can play now.",
     "analysis.status.continuity": "Position found ({count}). We kept the session going.",
     "analysis.status.noFresh": "Position found ({count}). There were no more fresh games with mistakes to train.",
@@ -851,7 +851,7 @@ const TRANSLATIONS = {
     "provider.noAnalyzablePositions": "We could not find analyzable positions for that user. Try another user or platform.",
     "provider.requestedPlayerMissing": "The downloaded games do not include {user}. Check the username.",
     "provider.configChangedDuringDownload": "You changed the user or platform while downloading. Prepare the base again.",
-    "provider.noUsefulMistakes": "No useful mistakes were detected for this user. Candidates analyzed: {analyzed}/{total}.",
+    "provider.noUsefulMistakes": "No useful mistakes were detected for this user. Moves checked: {analyzed} of {total}.",
     "provider.monthProgress": "Chess.com: month {year}-{month} ({pass})",
     "provider.monthsSkipped": "These months could not be downloaded and were skipped: {months}.",
     "provider.downloadBudgetExceeded": "Reached the maximum download time; continuing with the games already fetched.",
@@ -5120,6 +5120,8 @@ async function evaluateRoundAnswers(base, position, answers, plan, hooks = {}) {
     });
   };
   let sourceUsed = engineSourceName();
+  const startedStrong = sourceUsed === "stockfish";
+  const generation = STATE.analysis.generation;
   const task = async (options) => {
     const result = await analyzePosition(fen, {
       movetimeMs: plan.movetimeMs,
@@ -5135,6 +5137,8 @@ async function evaluateRoundAnswers(base, position, answers, plan, hooks = {}) {
   // 1. The reference lines.
   let lines;
   let origin;
+  // The engine that measured the lines: a position that brings them was measured by the strong one unless it says otherwise.
+  let referenceSource = "stockfish";
   let depth = 0;
   // The depth the strong engine searched the best line to (0: unknown, or not the strong engine's number).
   let referenceDepth = 0;
@@ -5143,12 +5147,14 @@ async function evaluateRoundAnswers(base, position, answers, plan, hooks = {}) {
     origin = position.reference.origin === "runtime" ? "runtime" : "precomputed";
     depth = Number(position.reference.depth) || 0;
     referenceDepth = depth;
+    if (position.reference.source === "local") referenceSource = "local";
   } else {
     const root = await task({ multiPv: plan.multiPv });
     if (root.aborted) return null;
     lines = compactEngineLines(root.lines);
     origin = "runtime";
     depth = root.depth;
+    referenceSource = root.source;
     if (root.source === "stockfish") referenceDepth = depth;
   }
   if (!lines.length) throw new Error("no-analysis");
@@ -5168,11 +5174,25 @@ async function evaluateRoundAnswers(base, position, answers, plan, hooks = {}) {
 
   // 2. The score of a move that is not among the lines.
   const scoreOutsideLines = async (uci) => {
-    const one = await task({ searchMoves: [uci], multiPv: 1, ...moveBudget() });
+    const sourceBefore = sourceUsed;
+    let one = await task({ searchMoves: [uci], multiPv: 1, ...moveBudget() });
     if (one.aborted) return { aborted: true };
+    // The strong engine died during this round: it is given a moment to come back and measure the move itself.
+    if (one.source === "local" && referenceSource === "stockfish" && startedStrong && STATE.engineFailures <= ENGINE_REVIVALS) {
+      await Promise.race([ensureStockfishLoading(), sleepMs(ENGINE_RESCUE_WAIT_MS)]);
+      if (generation !== STATE.analysis.generation) return { aborted: true };
+      if (engineSourceName() === "stockfish") {
+        const again = await task({ searchMoves: [uci], multiPv: 1, ...moveBudget() });
+        if (again.aborted) return { aborted: true };
+        one = again;
+        if (again.source === "stockfish") sourceUsed = sourceBefore;
+      }
+    }
     const line = one.lines[0] || null;
     let score = lineMoverScore(line);
-    if (Number.isFinite(score) && origin === "precomputed" && one.source === "local") {
+    // Measured by the backup engine against the strong engine's lines: an estimate, never a proof that the move is good.
+    const estimated = referenceSource === "stockfish" && one.source === "local";
+    if (Number.isFinite(score) && estimated) {
       // The reference was made by the strong engine and this by the 3-ply
       // fallback, whose numbers are not comparable. Carry over only the
       // difference between the best move and this one, both measured by the fallback
@@ -5190,7 +5210,7 @@ async function evaluateRoundAnswers(base, position, answers, plan, hooks = {}) {
       const weakestReference = lineMoverScore(lines[lines.length - 1]);
       if (Number.isFinite(weakestReference)) score = Math.min(score, weakestReference);
     }
-    return { score, line };
+    return { score, line, estimated };
   };
 
   const masterUci = position.gameMoveUci && uciToMove(position.gameMoveUci, base) ? position.gameMoveUci : "";
@@ -5215,12 +5235,17 @@ async function evaluateRoundAnswers(base, position, answers, plan, hooks = {}) {
     let assessment = scoring.assess(input, { isSacrifice });
     // The engine's line after a move that is not among the lines: what the coach checks its claims about material against.
     let userPv;
+    let estimated = false;
     if (assessment.needsEvaluation && uci && !assessment.error) {
       const outside = await scoreOutsideLines(uci);
       if (outside.aborted) return null;
       if (outside.line && Array.isArray(outside.line.pv)) userPv = outside.line.pv;
       if (Number.isFinite(outside.score)) {
-        assessment = scoring.assess({ ...input, userScore: outside.score }, { isSacrifice });
+        const measured = scoring.assess({ ...input, userScore: outside.score }, { isSacrifice });
+        // The backup engine can prove a move bad, not good: where it sees no loss, Scoring's own estimate for a move
+        // nobody measured (a bit below the weakest line) stands, with its note, and the round is not a hit.
+        estimated = outside.estimated;
+        if (!estimated || measured.accuracy < assessment.accuracy) assessment = measured;
       }
     }
     assessment = { ...assessment, hintsUsed };
@@ -5260,7 +5285,7 @@ async function evaluateRoundAnswers(base, position, answers, plan, hooks = {}) {
       assessment,
       userScore,
       userEvalText: Number.isFinite(userScore) ? formatScoreText(userScore) : t("common.notAvailable"),
-      hit: Boolean(uci) && hintsUsed < 3 && (assessment.isBest || assessment.accuracy >= HIT_ACCURACY),
+      hit: Boolean(uci) && !estimated && hintsUsed < 3 && (assessment.isBest || assessment.accuracy >= HIT_ACCURACY),
       insights: insight,
     });
   }
@@ -5903,6 +5928,12 @@ function buildMeta(tags, moveNumber, sideToMove) {
   };
 }
 
+function whiteMovesAtPly(game, ply) {
+  // A game set up from a position (SetUp/FEN tags) may start with Black to move.
+  const blackStarts = String(game?.startFen || "").trim().split(/\s+/)[1] === "b";
+  return (ply % 2 === 0) !== blackStarts;
+}
+
 // The win chance the mover gave up with the move of this ply according to the evals the server put in the game
 // (the eval before the move is what best play keeps, the eval after it what the move kept), or NaN when the game has
 // no eval on either side of it (not analysed, the first move, a mate on the board).
@@ -5913,7 +5944,7 @@ function evalLossPctForPly(game, ply) {
   const before = scoring.encodeScore(evals[ply - 1]);
   const after = scoring.encodeScore(evals[ply]);
   if (!Number.isFinite(before) || !Number.isFinite(after)) return NaN;
-  const sign = ply % 2 === 0 ? 1 : -1; // White moves on even plies; the evals are White's point of view
+  const sign = whiteMovesAtPly(game, ply) ? 1 : -1; // the evals are White's point of view
   return winLossPct(sign * before, sign * after);
 }
 
@@ -5940,7 +5971,7 @@ function buildRandomCandidateQueue(games, targetName, options = {}) {
     if (!playerColor) return;
     const plies = [[], [], [], []];
     for (let ply = 0; ply < game.sanMoves.length; ply += 1) {
-      const mover = ply % 2 === 0 ? "w" : "b";
+      const mover = whiteMovesAtPly(game, ply) ? "w" : "b";
       if (mover !== playerColor) continue;
       if (plyFilter && !plyFilter(gameIdx, ply)) continue;
       stats.playerMoves += 1;
@@ -6002,17 +6033,14 @@ function buildRandomCandidateQueue(games, targetName, options = {}) {
 function updateAnalysisProgress(done, total, detected, extraText) {
   const safeTotal = Math.max(total || 0, 1);
   const pctRaw = clamp((done / safeTotal) * 100, 0, 100);
-  let pctLabel = Math.round(pctRaw * 100) / 100;
-  if (done > 0 && pctRaw > 0 && pctLabel === 0) pctLabel = 0.01;
+  const pctLabel = done < safeTotal ? Math.min(99, Math.round(pctRaw)) : 100;
   const pctVisual = done > 0 ? Math.max(pctRaw, 0.35) : 0;
   analysisProgressWrapEl.classList.remove("hidden");
   analysisProgressBarEl.style.width = `${pctVisual}%`;
-  analysisProgressLabelEl.textContent = t("analysis.progressLabel", {
-    pct: pctLabel,
-    done,
-    total: total || 0,
-    extra: extraText ? ` - ${extraText}` : "",
-  });
+  // Without a text of its own the line above already says how many: only the percentage.
+  analysisProgressLabelEl.textContent = extraText
+    ? t("analysis.progressLabel", { pct: pctLabel, done, total: total || 0, extra: ` - ${extraText}` })
+    : `${pctLabel}%`;
   if (STATE.userMode === "engineer") {
     analysisMetricsEl.classList.remove("hidden");
     analysisMetricsEl.textContent = t("analysis.metrics.engineer", {
@@ -6092,7 +6120,7 @@ async function evaluateCandidateForMistake(candidate, ctx) {
       if (moverColor !== candidate.playerColor) return null;
 
       const before = chess.clone();
-      const moveNumber = Math.floor(ply / 2) + 1;
+      const moveNumber = before.fullmove;
 
       if (before.generateMoves().length < MIN_LEGAL_MOVES_FOR_CANDIDATE) return null;
 
@@ -6109,7 +6137,8 @@ async function evaluateCandidateForMistake(candidate, ctx) {
       const engineVerify = async () => {
         const result = await verifyMistakeCandidate(before, beforeFen, playedUci, adaptive.thresholdPct);
         if (result === false) recordMistakeVerdict(ctx, game, ply, "clean");
-        if (result) {
+        // (An engine that died on the way leaves the backup's analysis: good for now, not worth keeping.)
+        if (result && result.source === "stockfish") {
           recordMistakeVerdict(ctx, game, ply, "mistake", {
             playedUci,
             fen: beforeFen,
@@ -6200,6 +6229,7 @@ async function evaluateCandidateForMistake(candidate, ctx) {
       if (verified) {
         position.reference = {
           origin: "runtime",
+          source: verified.source === "local" ? "local" : "stockfish",
           depth: verified.depth,
           lines: verified.lines.map((line) => ({ uci: line.uci, score: line.score, pv: line.pv })),
         };
@@ -6216,6 +6246,10 @@ async function evaluateCandidateForMistake(candidate, ctx) {
 // out of candidates both used to come back as nothing, so cancelling ended the
 // session as if there were no positions left.
 async function findNextMistake(ctx, options = {}) {
+  // The search of a session just left may still be finishing its last move: two never run at once, and "busy" is not "none left".
+  const sessionToken = STATE.sessionToken;
+  while (STATE.analysisInProgress && isCurrentSessionWork(sessionToken)) await sleepMs(50);
+  if (!isCurrentSessionWork(sessionToken)) return { status: "cancelled", mistake: null };
   const mistake = await searchNextMistake(ctx, options);
   if (mistake) return { status: "found", mistake };
   return { status: STATE.ui.searchCancelRequested ? "cancelled" : "exhausted", mistake: null };
@@ -6248,6 +6282,9 @@ async function searchNextMistake(ctx, options = {}) {
   if (!ctx || STATE.analysisInProgress) return null;
   STATE.analysisInProgress = true;
   STATE.ui.searchCancelRequested = false;
+  // Leaving the session cancels its search too, even if a new one has already cleared the cancel flag.
+  const sessionToken = STATE.sessionToken;
+  const cancelled = () => STATE.ui.searchCancelRequested || !isCurrentSessionWork(sessionToken);
   const searchStartedAt = Date.now();
   let evaluatedInThisSearch = 0;
   // The search for the position AFTER the first one runs over the board (the status text lives in its overlay).
@@ -6269,13 +6306,14 @@ async function searchNextMistake(ctx, options = {}) {
       return fallback;
     }
 
+    const settleForReserve = () => (ctx.repeatMistakes.length > 0 || ctx.playedMistakes.length > 0)
+      && (Date.now() - searchStartedAt >= MISTAKE_SEARCH_TIME_BUDGET_MS || evaluatedInThisSearch >= MISTAKE_SEARCH_CANDIDATE_BUDGET);
     let scannedThisCall = 0;
     const maxScanPerCall = 140;
     while (
       ctx.cursor < ctx.candidates.length &&
-      !STATE.ui.searchCancelRequested &&
-      Date.now() - searchStartedAt < MISTAKE_SEARCH_TIME_BUDGET_MS &&
-      evaluatedInThisSearch < MISTAKE_SEARCH_CANDIDATE_BUDGET
+      !cancelled() &&
+      !settleForReserve()
     ) {
       const candidate = ctx.candidates[ctx.cursor];
       const ordinal = ctx.cursor + 1;
@@ -6284,14 +6322,19 @@ async function searchNextMistake(ctx, options = {}) {
         total: ctx.total,
         detected: ctx.detected,
       });
-      updateAnalysisProgress(ctx.analyzed, ctx.total, ctx.detected, t("analysis.extra.evaluatingCandidate", { ordinal, total: ctx.total }));
-      if (isNextSearch) updateNextSearchStatus(ctx);
+      updateAnalysisProgress(ctx.analyzed, ctx.total, ctx.detected, "");
+      if (isNextSearch) {
+        updateNextSearchStatus(ctx);
+        // Over the board the overlay is all there is to see: it says how far the search is.
+        setPositionSearchMeta(analysisStatusEl.textContent);
+      }
       await yieldToUi();
+      if (cancelled()) break;
 
       ctx.cursor += 1;
       const mistake = await evaluateCandidateForMistake(candidate, ctx);
       ctx.analyzed += 1;
-      if (STATE.ui.searchCancelRequested) {
+      if (cancelled()) {
         // Cancelling while a candidate was being evaluated has to stop here.
         // Keep what the engine just found so the next search can reuse it.
         if (mistake) (mistakeAlreadyPlayed(ctx, mistake) ? ctx.playedMistakes : ctx.repeatMistakes).push(mistake);
@@ -6333,13 +6376,13 @@ async function searchNextMistake(ctx, options = {}) {
       }
 
       if (ctx.analyzed % 2 === 0) {
-        updateAnalysisProgress(ctx.analyzed, ctx.total, ctx.detected, t("analysis.extra.searchingError"));
+        updateAnalysisProgress(ctx.analyzed, ctx.total, ctx.detected, "");
         if (isNextSearch) updateNextSearchStatus(ctx);
         await yieldToUi();
       }
     }
 
-    if (!STATE.ui.searchCancelRequested && ctx.repeatMistakes.length > 0) {
+    if (!cancelled() && ctx.repeatMistakes.length > 0) {
       const deferredRepeat = ctx.repeatMistakes.shift();
       const usedGames = ctx.usedGameIndices instanceof Set ? ctx.usedGameIndices : null;
       if (usedGames && Number.isInteger(deferredRepeat.gameIdx)) usedGames.add(deferredRepeat.gameIdx);
@@ -6350,12 +6393,14 @@ async function searchNextMistake(ctx, options = {}) {
       return deferredRepeat;
     }
 
-    // Nothing new is left (the queue is done, or this search ran out of budget): an already played mistake will do.
-    if (!STATE.ui.searchCancelRequested && ctx.playedMistakes.length > 0) {
+    // Nothing new is left (the queue is done, or the search has gone on for long enough): an already played mistake will do.
+    if (!cancelled() && ctx.playedMistakes.length > 0) {
       return servePlayedMistake(ctx, isNextSearch);
     }
 
-    if (STATE.ui.searchCancelRequested) {
+    if (cancelled()) {
+      // The session is gone: its wizard was already put back in order, and another search may be drawing there.
+      if (!isCurrentSessionWork(sessionToken)) return null;
       updateAnalysisProgress(ctx.analyzed, ctx.total, ctx.detected, t("analysis.extra.cancelled"));
       if (isNextSearch) updateNextSearchStatus(ctx);
       return null;
