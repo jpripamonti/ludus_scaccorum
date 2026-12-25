@@ -47,6 +47,9 @@ finished app (regression, visual, copy). Ids (V03, C-12, ...) are the reviewers'
 * If a device synced with its clock days ahead and is no longer around to be corrected, the other devices answer "check the date" and do not sync until
   those dates pass.
 
+* About 4 in 10 opening lines mix Spanish and English in Spanish (`data/openings/es.json`): names without a Spanish form we were sure of stay in English.
+* When every move already loses to mate, one that allows mate in one still scores about 8 ("Buena"): see docs/SCORING.md.
+
 ## Copy backlog (the reviewer's low-severity list, C-14 to C-43)
 
 * The manifest is one static file, so the installed web app's name card is in Spanish only.

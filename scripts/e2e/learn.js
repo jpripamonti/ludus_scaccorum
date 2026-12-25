@@ -513,7 +513,7 @@ async function gameHistoryScenario(browser) {
   assert.strictEqual(linked.hash, "#/classics/lasker-bauer-1889");
   await page.locator('[data-fkey="back"]').click();
   await waitFor("list", null);
-  assert.strictEqual((await where()).hash, "#/classics");
+  await page.waitForFunction(() => location.hash === "#/classics", null, { timeout: 5000 });
   await page.goBack();
   await page.waitForFunction(() => Ludus.router.current() === "home", null, { timeout: 5000 });
   checkProblems("game history", s.problems);

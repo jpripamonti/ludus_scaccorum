@@ -744,6 +744,8 @@ async function classicScenario(browser) {
     assert.strictEqual(await page.evaluate(() => document.activeElement.classList.contains("co-hero-title")), true);
     assert.ok((await textOf(page, ".co-hero-title")).length > 2);
     assert.ok((await textOf(page, ".co-hero .co-chips")).match(/hint|Hint|35/i), "the chip says a hint was used");
+    // A clear mistake offers the second look first, also after two hints: the comparison comes with the answer.
+    await showAnswer(page);
     assert.ok((await page.locator(".co-cmp-row").count()) >= 2);
     assert.ok((await textOf(page, "#result-overlay-points")).match(/^You earned \d/), "the live region reads the points");
     assert.ok(["hit", "miss"].includes((await page.locator("#session-dots li").evaluateAll((items) => items.map((item) => item.dataset.state)))[0]), "the first dot is an answer now");
