@@ -17,14 +17,16 @@ What to paste in App Store Connect. The app is free, with no purchases and no ad
   device in a way that lets the developer or its partners read it beyond the request, and what Apple itself collects need not
   be declared. A copy in the person's own iCloud or Google Drive cannot be read by the developer, so the answer stays the
   same. That is our reading: Apple's page does not name the case of a person's own cloud.
-- Cloud wording: the descriptions below are for a version without a cloud. If the published version includes iCloud
-  (`docs/IOS_APP.md`), replace the sentence about where the progress stays with the one under each description.
+- Decided by the owner on 2026-12-25: publish with Stockfish, with Lichess and with Chess.com (relying on its page for
+  developers, without writing to them first).
+- Cloud wording: the descriptions below are for the version with iCloud (`docs/IOS_APP.md`), which still has to be tried on a real
+  iPhone. For a version without it, use the sentence under each description.
 - Age rating: answers in "Age rating questionnaire" below.
 - Licence agreement: do not leave Apple's standard one; see "Licence agreement" below.
 - EU trader status: App Store Connect asks for it; see "Trader status in the European Union" below.
 - Encryption: only the system's HTTPS (already declared in `Info.plist`).
 
-- Pictures: `docs/app-store/es` and `docs/app-store/en`, in order, 1320x2868 (the 6.9" size). Made on 2026-12-24 with demo data
+- Pictures: `docs/app-store/es` and `docs/app-store/en`, in order, 1320x2868 (the 6.9" size). Made on 2026-12-25 with demo data
   from the real app in the simulator; take them again if the screens change much.
 
 ## Description (Spanish)
@@ -37,9 +39,9 @@ Black Pawn te muestra posiciones de partidas reales y te pide una jugada. Cuanto
 - Jugá un duelo con otra persona en el mismo iPhone.
 - Recorré la historia del ajedrez en el museo.
 
-El motor Stockfish analiza en tu iPhone. No hay cuentas, publicidad ni seguimiento, y tu progreso queda en tu teléfono.
+El motor Stockfish analiza en tu iPhone. No hay cuentas, publicidad ni seguimiento. Tu progreso queda en tu teléfono y, si querés, también en tu iCloud, para recuperarlo cuando cambies de iPhone.
 
-(Con iCloud: "No hay cuentas, publicidad ni seguimiento. Tu progreso queda en tu teléfono y, si querés, también en tu iCloud, para recuperarlo cuando cambies de iPhone.")
+(Sin iCloud: "No hay cuentas, publicidad ni seguimiento, y tu progreso queda en tu teléfono.")
 
 Black Pawn es software libre (GPL-3.0). Es un proyecto independiente, sin afiliación con Chess.com ni Lichess.
 
@@ -53,9 +55,9 @@ Black Pawn shows you positions from real games and asks for a move. The closer y
 - Play a duel with another person on the same iPhone.
 - Walk through the history of chess in the museum.
 
-The Stockfish engine runs on your iPhone. There are no accounts, no ads and no tracking, and your progress stays on your phone.
+The Stockfish engine runs on your iPhone. There are no accounts, no ads and no tracking. Your progress stays on your phone and, if you like, in your iCloud too, so you get it back when you change iPhone.
 
-(With iCloud: "There are no accounts, no ads and no tracking. Your progress stays on your phone and, if you like, in your iCloud too, so you get it back when you change iPhone.")
+(Without iCloud: "There are no accounts, no ads and no tracking, and your progress stays on your phone.")
 
 Black Pawn is free software (GPL-3.0). It is an independent project, not affiliated with Chess.com or Lichess.
 
@@ -63,9 +65,14 @@ Black Pawn is free software (GPL-3.0). It is an independent project, not affilia
 
 Paste the text between the lines. Before sending it, replace `<username>` with a public Lichess account that has rapid or
 classical games from the last year, and do steps 4 to 6 with it on the iPhone. The names in quotes are the ones on screen
-(`scripts/tests/app-store.test.js` checks them).
+(`scripts/tests/app-store.test.js` checks them). Also attach a short screen recording made on a real iPhone, from opening the app
+to the explanation of a move: Apple often asks for one with a first version.
 
 ---
+
+Black Pawn is a chess trainer for people who already know the rules and want to improve. It shows a position from a real game, asks for a move, scores it and explains it. Positions that were missed come back on later days.
+
+The whole app is on the device: it does not load a website. The chess engine runs on the iPhone and training works with no connection. Progress can be kept in the person's own iCloud.
 
 No sign-in is needed. From a clean install:
 
@@ -78,6 +85,8 @@ No sign-in is needed. From a clean install:
 
 "Your games" and "Your openings" need the internet. Everything else works offline: the chess engine, "Classic games",
 "Notebook", "Progress", "Duel" and "History and curiosities".
+
+External services: the public game downloads of Lichess and Chess.com, used only when the person asks for their own games, and the person's own iCloud, if they choose it. There is no server of ours, no analytics, no ads and no AI service. There are no purchases. The app works the same in every region, in Spanish and English.
 
 The engine is Stockfish 18 (GPL-3.0). The full source code of the app is at https://github.com/jpripamonti/ludus_scaccorum
 
@@ -121,12 +130,12 @@ BLACK PAWN CHESS - LICENCE AGREEMENT
 
 11. Apple as beneficiary. Apple and its subsidiaries are third-party beneficiaries of this agreement. Once you accept it, Apple has the right to enforce it against you as a third-party beneficiary.
 
-12. Contact. <developer name>, <postal address>, <telephone>, <email>.
+12. Contact. <developer name>, <postal address>, <telephone>, jpripamonti+blackpawn@hotmail.com.
 ```
 
 - Open question that this text cannot settle: Apple's minimum terms (points 3 and 9 to 11) and the App Store's own rules may count as
   added restrictions that the GPL does not allow. The owner can accept that for their own code, not for Stockfish, whose
-  authors could object and ask Apple to remove the app. The decision is in `PENDING.md`.
+  authors could object and ask Apple to remove the app. The owner accepted that risk on 2026-12-25.
 - The source of each published version: before sending a version, push the exact commit it was built from and tag it with the
   version number (`git tag ios-1.0 && git push origin ios-1.0`).
 
