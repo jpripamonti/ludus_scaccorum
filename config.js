@@ -15,7 +15,7 @@ window.LUDUS_CONFIG = {
 
   // Address for help requests, shown on support.html. It is published for everyone to see: use one made for this, not a
   // personal one. Empty: that page only offers GitHub.
-  supportEmail: "",
+  supportEmail: "jpripamonti+blackpawn@hotmail.com",
 
   // Feature flags. Every flag defaults to true when omitted; set one to false
   // to hide that area of the app.

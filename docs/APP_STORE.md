@@ -10,7 +10,7 @@ What to paste in App Store Connect. The app is free, with no purchases and no ad
 
 - Category: Games > Board. Secondary: Education.
 - Privacy policy: https://jpripamonti.github.io/ludus_scaccorum/privacy.html
-- Support: https://jpripamonti.github.io/ludus_scaccorum/support.html (fill in `supportEmail` in `config.js` first)
+- Support: https://jpripamonti.github.io/ludus_scaccorum/support.html
 - App privacy form: "Data Not Collected". The developer receives nothing; the request for a person's public games goes
   straight from the phone to Lichess or Chess.com. Checked on 2026-12-24 against
   [Apple's definition](https://developer.apple.com/app-store/app-privacy-details/): data is "collected" when it leaves the
