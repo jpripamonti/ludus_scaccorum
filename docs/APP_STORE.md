@@ -26,7 +26,10 @@ What to paste in App Store Connect. The app is free, with no purchases and no ad
 - EU trader status: App Store Connect asks for it; see "Trader status in the European Union" below.
 - Encryption: only the system's HTTPS (already declared in `Info.plist`).
 
-- Pictures: `docs/app-store/es` and `docs/app-store/en`, in order, 1320x2868 (the 6.9" size). Made on 2026-12-25 with demo data
+- App Store Connect: app 6852209738, SKU `blackpawn`, languages English (U.S.) and Spanish (Mexico). Version 1.0 (build 1), tag `ios-1.0`,
+  uploaded on 2026-12-25. The lists of its forms ignore values set by script: focus them and type the first letters.
+- Pictures: `docs/app-store/es` and `docs/app-store/en`, in order, 1320x2868 (the 6.9" size, optional there). The required size is
+  6.3": make copies with `sips -z 2622 1206 <picture> --out <copy>`. Made on 2026-12-25 with demo data
   from the real app in the simulator; take them again if the screens change much.
 
 ## Description (Spanish)
