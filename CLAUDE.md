@@ -21,6 +21,8 @@ README.md covers features and layout; this file only holds what the code does no
 
 - Design and contracts: `docs/ARCHITECTURE.md`; scoring: `docs/SCORING.md`; classic games data:
   `docs/CLASSICS_DATA.md`; Google sign-in setup: `docs/GOOGLE_SIGNIN.md`; iPhone app: `docs/IOS_APP.md`; App Store text: `docs/APP_STORE.md`; privacy policy: `privacy.html`; help and contact: `support.html` (its address is `supportEmail` in `config.js`).
+- App Store skills: `.claude/skills/capacitor-*` (Cap-go/capgo-skills, MIT, commit `1adb2f1`, read in full before installing; text only). They assume an
+  npm Capacitor project: skip their `npx cap`/`npm` commands (this one uses Swift Package Manager). Pinch zoom stays on here, against their advice.
 - Open work: `PENDING.md`. Known unfixed findings: `docs/KNOWN_ISSUES.md`. Old audit reports: `docs/reports/`.
 
 ## Rules
