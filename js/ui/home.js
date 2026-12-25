@@ -113,6 +113,48 @@
       "home.stat.accuracy": "Precisión media",
       "home.stat.accuracy.hint": "de 100",
       "home.section.modes": "Elegí cómo entrenar",
+      "home.offline.title": "Jugá sin conexión",
+      "home.offline.lead": "Bajá hasta 300 partidas tuyas de Lichess o Chess.com, poné el teléfono en modo avión y seguí mejorando.",
+      "home.offline.prepare": "Preparar para jugar sin conexión",
+      "home.offline.ready": "Tenés {n} posiciones listas: {sessions} sin conexión.",
+      "home.offline.ready.one": "Tenés 1 posición lista para jugar sin conexión.",
+      "home.offline.few": "Te quedan {n} posiciones listas. Cuando te conectes, prepará más.",
+      "home.offline.few.one": "Te queda 1 posición lista. Cuando te conectes, prepará más.",
+      "home.offline.few.now": "Te quedan {n} posiciones listas. Prepará más antes de quedarte sin conexión.",
+      "home.offline.few.now.one": "Te queda 1 posición lista. Prepará más antes de quedarte sin conexión.",
+      "home.offline.none": "No te quedan posiciones listas. Tus partidas siguen acá: la app puede buscar más errores en ellas, incluso sin conexión.",
+      "home.offline.used": "No te quedan posiciones listas y ya revisamos todas las jugadas de tus partidas guardadas. Cuando juegues más partidas, conectate y prepará de nuevo.",
+      "home.offline.stopped": "Paramos la búsqueda. Lo que ya encontramos queda guardado.",
+      "home.offline.searchStarts": "Buscando tus errores.",
+      "home.offline.always": "Las partidas clásicas y tu cuaderno siempre funcionan sin conexión.",
+      "home.offline.games": "{provider} · {user} · {games} · {when}",
+      "home.offline.sessions": "unas {n} sesiones",
+      "home.offline.sessions.one": "una sesión",
+      "home.offline.count": "{n} partidas",
+      "home.offline.count.one": "1 partida",
+      "home.offline.now": "Ahora no tenés conexión. Podés seguir jugando.",
+      "home.offline.nowEmpty": "Ahora no tenés conexión. Las partidas clásicas y tu cuaderno funcionan igual; para las tuyas hace falta conectarse una vez.",
+      "home.offline.play": "Entrenar",
+      "home.offline.more": "Preparar más",
+      "home.offline.cancel": "Detener",
+      "home.offline.downloading": "Bajando tus partidas de {provider}…",
+      "home.offline.engine": "Preparando el motor…",
+      "home.offline.searching": "Buscando tus errores: {ready} de {target} posiciones listas",
+      "home.offline.searched": "{checked} de {total} jugadas revisadas",
+      "home.offline.progress": "Posiciones listas",
+      "home.offline.wait": "Puede tardar varios minutos. Dejá esta página abierta. Si empezás una sesión, lo que ya encontramos queda guardado.",
+      "home.offline.modal.title": "Jugar sin conexión",
+      "home.offline.modal.body": "Bajamos tus partidas y buscamos tus errores ahora, para que después juegues sin internet. Quedan hasta que las borres en Ajustes, aunque el navegador puede borrarlas si pasa mucho tiempo sin que entres.",
+      "home.offline.modal.site": "¿De qué sitio?",
+      "home.offline.modal.user": "Tu usuario",
+      "home.offline.modal.count": "¿Cuántas posiciones querés tener listas?",
+      "home.offline.modal.count.hint": "Una sesión común usa {n}. Más posiciones llevan más tiempo y batería.",
+      "home.offline.modal.start": "Preparar",
+      "home.offline.done": "Listo: {n} posiciones para jugar sin conexión.",
+      "home.offline.done.one": "Listo: 1 posición para jugar sin conexión.",
+      "home.offline.exhausted": "Revisamos todas las jugadas de tus partidas guardadas y hay {n} posiciones listas. Cuando juegues más partidas, prepará de nuevo.",
+      "home.offline.exhausted.one": "Revisamos todas las jugadas de tus partidas guardadas y hay 1 posición lista. Cuando juegues más partidas, prepará de nuevo.",
+      "home.offline.saved": "No pudimos bajar partidas nuevas, así que usamos las que ya tenías.",
       "home.section.more": "Más para explorar",
       "home.mode.own.title": "Tus partidas",
       "home.mode.own.body": "Traemos tus partidas de Lichess o Chess.com y encontramos dónde te equivocaste.",
@@ -257,6 +299,48 @@
       "home.stat.accuracy": "Average accuracy",
       "home.stat.accuracy.hint": "out of 100",
       "home.section.modes": "Choose how to train",
+      "home.offline.title": "Play without a connection",
+      "home.offline.lead": "Download up to 300 of your Lichess or Chess.com games, switch to airplane mode and keep improving.",
+      "home.offline.prepare": "Prepare to play offline",
+      "home.offline.ready": "You have {n} positions ready: {sessions} without a connection.",
+      "home.offline.ready.one": "You have 1 position ready to play without a connection.",
+      "home.offline.few": "You have {n} positions left. When you are back online, prepare more.",
+      "home.offline.few.one": "You have 1 position left. When you are back online, prepare more.",
+      "home.offline.few.now": "You have {n} positions left. Prepare more before you go offline.",
+      "home.offline.few.now.one": "You have 1 position left. Prepare more before you go offline.",
+      "home.offline.none": "You have no positions left. Your games are still here: the app can look for more mistakes in them, even without a connection.",
+      "home.offline.used": "You have no positions left, and we have checked all the moves of your saved games. After you play more games, connect and prepare again.",
+      "home.offline.stopped": "We stopped looking. What we have found so far stays saved.",
+      "home.offline.searchStarts": "Looking for your mistakes.",
+      "home.offline.always": "The classic games and your notebook always work without a connection.",
+      "home.offline.games": "{provider} · {user} · {games} · {when}",
+      "home.offline.sessions": "about {n} sessions",
+      "home.offline.sessions.one": "one session",
+      "home.offline.count": "{n} games",
+      "home.offline.count.one": "1 game",
+      "home.offline.now": "You are offline right now. You can keep playing.",
+      "home.offline.nowEmpty": "You are offline right now. The classic games and your notebook still work; your own games need a connection once.",
+      "home.offline.play": "Train",
+      "home.offline.more": "Prepare more",
+      "home.offline.cancel": "Stop",
+      "home.offline.downloading": "Downloading your games from {provider}…",
+      "home.offline.engine": "Getting the engine ready…",
+      "home.offline.searching": "Looking for your mistakes: {ready} of {target} positions ready",
+      "home.offline.searched": "{checked} of {total} moves checked",
+      "home.offline.progress": "Positions ready",
+      "home.offline.wait": "This can take several minutes. Leave this page open. If you start a session, what we have found so far stays saved.",
+      "home.offline.modal.title": "Play without a connection",
+      "home.offline.modal.body": "We download your games and look for your mistakes now, so that you can play later without internet. They stay until you delete them in Settings, although the browser may delete them if you do not come back for a long time.",
+      "home.offline.modal.site": "Which site?",
+      "home.offline.modal.user": "Your username",
+      "home.offline.modal.count": "How many positions do you want ready?",
+      "home.offline.modal.count.hint": "A normal session uses {n}. More positions take more time and battery.",
+      "home.offline.modal.start": "Prepare",
+      "home.offline.done": "Done: {n} positions to play without a connection.",
+      "home.offline.done.one": "Done: 1 position to play without a connection.",
+      "home.offline.exhausted": "We checked all the moves of your saved games and {n} positions are ready. After you play more games, prepare again.",
+      "home.offline.exhausted.one": "We checked all the moves of your saved games and 1 position is ready. After you play more games, prepare again.",
+      "home.offline.saved": "We could not download new games, so we used the ones you already had.",
       "home.section.more": "More to explore",
       "home.mode.own.title": "Your games",
       "home.mode.own.body": "We fetch your Lichess or Chess.com games and find where you went wrong.",
@@ -835,6 +919,7 @@
     factId: null,
     factSeen: [],
     duelOpen: false,
+    offline: { status: null, job: null, token: 0, open: false, refs: null, stopped: false },
   };
 
   function focusKeyOf(el) {
@@ -1204,6 +1289,261 @@
       h("div", { class: "home-modes" }, cards));
   }
 
+  // ----- Without a connection -----
+  // What Ludus.game.offline knows, said in positions: how many are ready, how many sessions that is, and when to connect
+  // again. It never blocks anything.
+
+  const OFFLINE_COUNTS = [30, 60, 100];
+
+  function offlineApi() {
+    const game = gameApi();
+    return game && game.offline && typeof game.offline.status === "function" ? game.offline : null;
+  }
+
+  function isOffline() {
+    return Boolean(root.navigator && root.navigator.onLine === false);
+  }
+
+  function providerName(provider) {
+    return provider === "chesscom" ? "Chess.com" : "Lichess";
+  }
+
+  async function loadOffline() {
+    const api = offlineApi();
+    if (!api) return;
+    const token = (homeState.offline.token += 1);
+    try {
+      const status = await api.status();
+      if (token !== homeState.offline.token) return;
+      homeState.offline.status = status;
+    } catch (error) {
+      logError("[Ludus.home] the games kept for playing offline could not be read", error);
+    }
+    updateOfflineSlot();
+  }
+
+  function offlineProgressTexts(job) {
+    return job.phase === "search"
+      ? { line: t("home.offline.searching", { ready: job.ready, target: job.target }), checked: t("home.offline.searched", { checked: formatNumber(job.checked), total: formatNumber(job.total) }) }
+      : { line: t(job.phase === "engine" ? "home.offline.engine" : "home.offline.downloading", { provider: providerName(job.provider) }), checked: "" };
+  }
+
+  // Built once per phase; the reports in between only change its texts and its bar, so "Stop" stays the same button.
+  function offlineProgress(job) {
+    const texts = offlineProgressTexts(job);
+    const refs = {
+      phase: job.phase,
+      line: h("p", { class: "home-offline-state" }, texts.line),
+      bar: job.phase === "search" ? L().ui.progress(job.ready, { max: job.target, label: t("home.offline.progress") }) : null,
+      checked: job.phase === "search" ? h("p", { class: "home-offline-games" }, texts.checked) : null,
+    };
+    homeState.offline.refs = refs;
+    return [refs.line, refs.bar, refs.checked,
+      h("p", { class: "home-offline-note" }, t("home.offline.wait")),
+      h("div", { class: "home-offline-actions" },
+        h("button", {
+          type: "button", class: "btn btn-secondary", "data-fkey": "offline-cancel",
+          onclick: (event) => {
+            homeState.offline.stopped = true;
+            event.currentTarget.setAttribute("aria-busy", "true");
+            offlineApi().cancel();
+          },
+        }, h("span", { class: "btn-label" }, t("home.offline.cancel")))),
+    ];
+  }
+
+  function updateOfflineProgress(job) {
+    const refs = homeState.offline.refs;
+    if (!refs || refs.phase !== job.phase) {
+      updateOfflineSlot();
+      const live = homeState.slots && homeState.slots.offlineLive;
+      if (live) live.textContent = job.phase === "search" ? t("home.offline.searchStarts") : offlineProgressTexts(job).line;
+      return;
+    }
+    const texts = offlineProgressTexts(job);
+    refs.line.textContent = texts.line;
+    if (!refs.bar) return;
+    refs.checked.textContent = texts.checked;
+    const pct = Math.min(100, Math.round((job.ready / job.target) * 100));
+    refs.bar.setAttribute("aria-valuenow", String(pct));
+    const fill = refs.bar.querySelector(".progress-bar");
+    if (fill) fill.style.width = `${pct}%`;
+  }
+
+  // The sentence about one account: enough, few (less than one session) or none.
+  function offlineLine(account, sessionSize) {
+    const size = Math.max(1, Number(sessionSize) || 10);
+    if (account.ready <= 0) return { text: t(account.searched ? "home.offline.used" : "home.offline.none"), few: true };
+    if (account.ready < size) return { text: tCount(isOffline() ? "home.offline.few" : "home.offline.few.now", account.ready), few: true };
+    return { text: tCount("home.offline.ready", account.ready, { sessions: tCount("home.offline.sessions", Math.floor(account.ready / size)) }), few: false };
+  }
+
+  function renderOffline() {
+    const api = offlineApi();
+    if (!api) return null;
+    const { status, job } = homeState.offline;
+    if (!status && !job) return null; // still reading what is kept
+    const accounts = status ? status.accounts : [];
+    const away = isOffline();
+    let content;
+    if (job) {
+      content = offlineProgress(job);
+    } else if (!accounts.length) {
+      content = [
+        h("p", null, away ? t("home.offline.nowEmpty") : t("home.offline.lead")),
+        away ? null : h("p", { class: "home-offline-note" }, t("home.offline.always")),
+        away ? null : h("div", { class: "home-offline-actions" }, offlineButton("prepare", "btn-secondary")),
+      ];
+    } else {
+      content = [
+        away ? h("p", null, t("home.offline.now")) : null,
+        ...accounts.map((account) => {
+          const line = offlineLine(account, status.sessionSize);
+          return h("div", { class: "home-offline", "data-offline-account": `${account.provider}|${account.username}` },
+            h("p", { class: `home-offline-state${line.few ? " is-few" : ""}` }, line.text),
+            h("p", { class: "home-offline-games" }, t("home.offline.games", {
+              provider: providerName(account.provider), user: account.username, games: tCount("home.offline.count", account.games), when: L().util.formatRelativeDays(account.fetchedAt, lang()),
+            })),
+            h("div", { class: "home-offline-actions" },
+              h("button", {
+                type: "button", class: "btn btn-secondary", "data-fkey": `offline-play-${account.provider}-${account.username}`,
+                onclick: () => openOwnGames({ mode: "solo", provider: account.provider, username: account.username, prepared: true }),
+              }, icon("play", { size: 18 }), h("span", { class: "btn-label" }, t("home.offline.play"))),
+              offlineButton("more", "btn-ghost", account)));
+        }),
+        h("p", { class: "home-offline-note" }, t("home.offline.always")),
+      ];
+    }
+    return h("section", { class: "home-section", "aria-labelledby": "home-offline-title" },
+      h("h2", { class: "home-h2", id: "home-offline-title", tabindex: "-1" }, t("home.offline.title")),
+      h("div", { class: "home-offline" }, content));
+  }
+
+  function offlineButton(key, kind, account) {
+    return h("button", { type: "button", class: `btn ${kind}`, "data-fkey": `offline-${key}${account ? `-${account.provider}-${account.username}` : ""}`, onclick: () => openOfflineSetup(account) },
+      icon("download", { size: 18 }), h("span", { class: "btn-label" }, t(`home.offline.${key}`)));
+  }
+
+  function updateOfflineSlot() {
+    const slot = homeState.slots && homeState.slots.offline;
+    if (!homeState.mounted || !slot) return;
+    const active = getDoc() && getDoc().activeElement;
+    const hadFocus = focusKeyOf(active);
+    const inside = Boolean(active && typeof slot.contains === "function" && slot.contains(active));
+    if (!homeState.offline.job) homeState.offline.refs = null;
+    clear(slot);
+    const section = renderOffline();
+    if (section) slot.appendChild(section);
+    if (hadFocus) restoreFocus(hadFocus);
+    // The button that had the focus is gone (the preparation began or ended): on to "Stop", or to the heading.
+    if (inside && !slot.contains(getDoc().activeElement)) {
+      const next = slot.querySelector('[data-fkey="offline-cancel"]') || slot.querySelector("h2");
+      if (next && typeof next.focus === "function") next.focus({ preventScroll: true });
+    }
+  }
+
+  async function prepareOffline(options) {
+    homeState.offline.stopped = false;
+    const result = await offlineApi().prepare(options);
+    if (result.status === "stopped" && homeState.offline.stopped) toast(t("home.offline.stopped"), "info");
+    if (result.status === "failed") {
+      toast(result.message, "error");
+    } else if (result.status === "ready") {
+      if (result.note) toast(t("home.offline.saved"), "info");
+      toast(tCount(result.exhausted ? "home.offline.exhausted" : "home.offline.done", result.ready), "success");
+    }
+    return result;
+  }
+
+  // Which site, whose games and how many positions. The preparation itself runs in the section of the home screen.
+  function openOfflineSetup(account) {
+    const ui = L().ui;
+    const api = offlineApi();
+    if (!api || !ui || typeof ui.modal !== "function" || homeState.offline.open) return null;
+    const last = api.lastUser();
+    const status = homeState.offline.status;
+    // What the chosen account has ready already: "+60" is on top of that.
+    const readyNow = () => {
+      const name = String(user.value || "").trim().toLowerCase();
+      const found = status && status.accounts.find((entry) => entry.provider === form.provider && entry.username.toLowerCase() === name);
+      return found ? found.ready : 0;
+    };
+    const countLabels = OFFLINE_COUNTS.map(() => h("span"));
+    const paintCounts = () => countLabels.forEach((label, index) => {
+      label.textContent = `${readyNow() ? "+" : ""}${OFFLINE_COUNTS[index]}`;
+    });
+    const form = { provider: account ? account.provider : last.provider, count: OFFLINE_COUNTS[1] };
+    const uid = `offline-${Math.floor(Math.random() * 1e6)}`;
+    const user = h("input", {
+      id: `${uid}-user`, class: "input", type: "text", value: account ? account.username : last.username, maxlength: "120",
+      autocomplete: "off", autocapitalize: "none", autocorrect: "off", spellcheck: "false", "aria-describedby": `${uid}-error`,
+    });
+    const error = h("p", { class: "field-error", id: `${uid}-error`, role: "alert", hidden: true });
+    let handle = null;
+    function start() {
+      const username = String(user.value || "").trim();
+      const problem = api.check(form.provider, username);
+      if (problem) {
+        error.textContent = problem;
+        error.hidden = false;
+        error.removeAttribute("hidden");
+        user.setAttribute("aria-invalid", "true");
+        user.focus();
+        return;
+      }
+      handle.close("start");
+      prepareOffline({ provider: form.provider, username, target: readyNow() + form.count });
+    }
+    user.addEventListener("input", () => {
+      error.hidden = true;
+      error.setAttribute("hidden", "");
+      user.removeAttribute("aria-invalid");
+      paintCounts();
+    });
+    paintCounts();
+    user.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") start();
+    });
+    const body = h("div", { class: "duel-form" },
+      h("p", { class: "modal-text" }, t("home.offline.modal.body")),
+      h("fieldset", { class: "duel-fieldset" },
+        h("legend", { class: "duel-legend" }, t("home.offline.modal.site")),
+        h("div", { class: "duel-sources" }, ["lichess", "chesscom"].map((provider) =>
+          radioOption(`${uid}-site`, provider, providerName(provider), "", provider === form.provider, (value) => {
+            const typed = String(user.value || "").trim();
+            if (!typed || typed === last.users[form.provider]) user.value = last.users[value] || "";
+            form.provider = value;
+            paintCounts();
+          })))),
+      h("div", { class: "field" }, h("label", { for: `${uid}-user` }, t("home.offline.modal.user")), user, error),
+      h("fieldset", { class: "duel-fieldset" },
+        h("legend", { class: "duel-legend" }, t("home.offline.modal.count")),
+        h("div", { class: "duel-counts segmented", role: "presentation" }, OFFLINE_COUNTS.map((n, index) => h("label", { class: `duel-count${n === form.count ? " is-selected" : ""}` },
+          h("input", {
+            type: "radio", name: `${uid}-count`, value: String(n), checked: n === form.count || null, class: "duel-count-input",
+            onchange: (event) => {
+              form.count = n;
+              Array.from(event.target.parentNode.parentNode.children).forEach((label) => label.classList.toggle("is-selected", label === event.target.parentNode));
+            },
+          }),
+          countLabels[index]))),
+        h("p", { class: "field-hint" }, t("home.offline.modal.count.hint", { n: (status && status.sessionSize) || 10 }))));
+    homeState.offline.open = true;
+    handle = ui.modal({
+      title: t("home.offline.modal.title"),
+      size: "md",
+      body,
+      actions: [
+        { label: t("home.offline.modal.start"), kind: "primary", icon: "download", onClick: () => { start(); return false; } },
+        { label: L().i18n.t("ui.cancel"), kind: "ghost", value: "cancel" },
+      ],
+      onClose: () => {
+        homeState.offline.open = false;
+      },
+    });
+    return handle;
+  }
+
   function tile(id, iconName, title, body) {
     return h("button", { type: "button", class: "home-tile", "data-fkey": `tile-${id}`, onclick: () => go(id) },
       h("span", { class: "home-tile-icon", "aria-hidden": "true" }, icon(iconName, { size: 22 })),
@@ -1302,6 +1642,8 @@
       status: h("div", { class: "home-slot-status" }, renderStatus(data)),
       daily: h("div", { class: "home-slot-daily" }, renderDaily(data)),
       modes: h("div", { class: "home-slot-modes" }, renderModes(data)),
+      offline: h("div", { class: "home-slot-offline" }, renderOffline()),
+      offlineLive: h("p", { class: "sr-only", role: "status" }),
       tiles: h("div", { class: "home-slot-tiles" }, renderTiles(data)),
       fact: h("div", { class: "home-slot-fact" }, renderFact()),
     };
@@ -1309,6 +1651,7 @@
     container.appendChild(h("div", { class: "home" },
       h("div", { class: "home-top" }, slots.hero, slots.daily),
       slots.modes,
+      h("div", null, slots.offline, slots.offlineLive),
       data.stats && data.stats.totalPositions ? slots.status : null,
       slots.tiles,
       slots.fact));
@@ -1582,7 +1925,9 @@
       homeState.mounted = true;
       render();
       const refresh = coalesced(() => {
-        if (homeState.mounted) render();
+        if (!homeState.mounted) return;
+        render();
+        if (homeState.visible) loadOffline();
       });
       on("language:changed", () => {
         render();
@@ -1590,6 +1935,18 @@
       on("profile:changed", refresh, homeState.offs);
       on("notebook:changed", refresh, homeState.offs);
       on("session:completed", refresh, homeState.offs);
+      on("offline:changed", (payload) => {
+        const job = payload && payload.job;
+        homeState.offline.job = job || null;
+        if (job) updateOfflineProgress(job);
+        else loadOffline();
+      }, homeState.offs);
+      if (typeof root.addEventListener === "function") {
+        ["online", "offline"].forEach((name) => {
+          root.addEventListener(name, updateOfflineSlot);
+          homeState.offs.push(() => root.removeEventListener(name, updateOfflineSlot));
+        });
+      }
       // Works whether or not the router was told to call show()/hide().
       on("screen:changed", (payload) => {
         if (payload && payload.id === "home") home.show();
@@ -1603,6 +1960,7 @@
       if (!homeState.mounted) return;
       render();
       loadDaily(false);
+      loadOffline();
     },
     hide() {
       homeState.visible = false;

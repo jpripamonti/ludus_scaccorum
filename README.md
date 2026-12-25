@@ -22,6 +22,7 @@ Everything runs in your browser. There is no server: Stockfish (WebAssembly) ana
 ### Ways to train
 
 - **Your games**: downloads your public games from Lichess or Chess.com, finds the positions where you erred and lets you replay them.
+- **Without a connection**: downloads up to 300 of your games once and finds your mistakes in advance; the start screen counts the positions that are ready and says when to connect again. They do not expire.
 - **Your openings**: names the opening of each of your downloaded games (from the bundled Lichess opening list), groups them by family and colour with your results, where the game leaves the book and the mistakes found in your first 12 moves, and trains those mistakes (with saved downloads from several Chess.com or Lichess accounts, a selector at the top picks which one); after each move the coach also shows the book moves from that position.
 - **Classic games**: ~29 famous games (Morphy, Anderssen, Capablanca, Fischer, Kasparov, Carlsen...) with a story, an interactive replay and training positions. You play the master's side and are scored against the engine's best move; the master's move and its story are revealed afterwards.
 - **Review**: your notebook of past mistakes, scheduled with spaced repetition.
@@ -47,7 +48,7 @@ Settings let you choose how the best move is decided and scored: engine strength
 ### Data and privacy
 
 - Downloads go directly from your browser to Lichess or Chess.com. Before the first download of a session for each provider and username the app asks you to confirm, saying who is asked and what is kept.
-- The downloaded PGN, your username and metadata are cached in the browser's IndexedDB for 7 days, together with what the mistake search concluded about each of your moves (so the next session does not analyze them again); a "Clear saved game data" button deletes that cache.
+- The downloaded PGN, your username and metadata are cached in the browser's IndexedDB for 7 days (until you delete them, if you prepared them to play without a connection), together with what the mistake search concluded about each of your moves (so the next session does not analyze them again); a "Clear saved game data" button deletes that cache.
 - Profiles, settings and the notebook are stored in the browser's `localStorage`. Nothing is sent anywhere else. Google sign-in, if enabled, loads Google's script only when you press the button.
 - **Usernames and game links.** When you train with your own Lichess or Chess.com games, every saved round keeps the players' names (your username and your opponent's) and the link to the game, and the session is titled with your username. They live in your local profile and notebook, in the export files you download and, if you turn on Google sync, in the hidden file in your own Google Drive. This app has no server, so none of it is ever sent to us. To remove it: delete the profile or use "Delete all my data" in Profiles and data, and clear the downloaded games in Settings > Privacy.
 
@@ -98,6 +99,7 @@ GPL-3.0-or-later, see [LICENSE](./LICENSE). The project bundles Stockfish.js / S
 ### Formas de entrenar
 
 - **Tus partidas**: descarga tus partidas públicas de Lichess o Chess.com, encuentra las posiciones donde te equivocaste y te deja rejugarlas.
+- **Sin conexión**: descarga una vez hasta 300 partidas tuyas y busca tus errores por adelantado; el inicio cuenta las posiciones listas y avisa cuándo conviene volver a conectarse. No vencen.
 - **Tus aperturas**: nombra la apertura de cada partida descargada (con la lista de aperturas de Lichess incluida en la app), las agrupa por familia y color con tus resultados, dónde la partida sale del libro y los errores encontrados en tus primeras 12 jugadas, y te hace entrenar esos errores; después de cada jugada el entrenador también muestra las jugadas del libro desde esa posición.
 - **Partidas clásicas**: unas 29 partidas famosas (Morphy, Anderssen, Capablanca, Fischer, Kaspárov, Carlsen...) con su historia, repetición interactiva y posiciones de entrenamiento. Jugás del lado del maestro y te puntúa contra la mejor jugada del motor; después se revela la jugada del maestro y su historia.
 - **Repaso**: tu cuaderno de errores con repetición espaciada.
@@ -123,7 +125,7 @@ En Ajustes elegís cómo se decide y se puntúa la mejor jugada: potencia del mo
 ### Datos y privacidad
 
 - Las descargas van directo de tu navegador a Lichess o Chess.com. Antes de la primera descarga de la sesión para cada proveedor y usuario, la app te pide confirmar y te dice a quién se le pide y qué se guarda.
-- El PGN descargado, tu usuario y metadatos se guardan en el IndexedDB del navegador durante 7 días, junto con lo que la búsqueda de errores concluyó sobre cada una de tus jugadas (así la próxima sesión no las vuelve a analizar); el botón "Borrar datos guardados de partidas" elimina esa caché.
+- El PGN descargado, tu usuario y metadatos se guardan en el IndexedDB del navegador durante 7 días (hasta que los borres, si los preparaste para jugar sin conexión), junto con lo que la búsqueda de errores concluyó sobre cada una de tus jugadas (así la próxima sesión no las vuelve a analizar); el botón "Borrar datos guardados de partidas" elimina esa caché.
 - Perfiles, ajustes y cuaderno se guardan en el `localStorage` del navegador. No se envía nada a ningún otro lado. Si se habilita el acceso con Google, el script de Google se carga solo cuando tocás el botón.
 - **Usuarios y enlaces a partidas.** Si entrenás con tus propias partidas de Lichess o Chess.com, cada ronda guardada conserva los nombres de los jugadores (tu usuario y el de tu rival) y el enlace a la partida, y la sesión lleva tu usuario como título. Quedan en tu perfil y tu cuaderno locales, en los archivos de exportación que descargues y, si activás la sincronización con Google, en el archivo oculto de tu propio Google Drive. Esta app no tiene servidor: nada de esto nos llega. Para borrarlo: eliminá el perfil o usá "Borrar todos mis datos" en Perfiles y datos, y borrá las partidas descargadas en Ajustes > Privacidad.
 

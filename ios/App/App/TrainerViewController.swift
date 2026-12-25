@@ -124,6 +124,8 @@ final class TrainerViewController: CAPBridgeViewController, WKScriptMessageHandl
             if let text = body["text"] as? String { ProgressBackup.save(text) }
         case "haptic":
             if let pattern = body["pattern"] as? [Double] { Haptics.play(pattern) }
+        case "awake":
+            UIApplication.shared.isIdleTimerDisabled = body["on"] as? Bool ?? false
         default:
             break
         }

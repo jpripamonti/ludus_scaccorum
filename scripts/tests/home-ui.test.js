@@ -177,6 +177,45 @@ test("terminology and spelling: American English, no contractions, no ASCII dots
   assert.ok(/points/i.test(en["ld.step2.points"]) && es["ld.step2.points"] === "Puntos", "the 0-10 score of a position is points");
 });
 
+// ---------- Playing without a connection ----------
+
+test("without a connection: the hub counts positions and sessions, says when to connect again, and never blocks", async () => {
+  const account = (ready) => ({ provider: "lichess", username: "ana", games: 300, fetchedAt: Date.now(), ready });
+  const show = async (language, accounts, { job = null } = {}) => {
+    const env = createEnv({ language });
+    const calls = [];
+    env.Ludus.game.openOwnGamesSetup = (options) => calls.push(options);
+    env.Ludus.game.offline = { status: async () => ({ keep: true, sessionSize: 10, accounts }), job: () => job, lastUser: () => ({ provider: "lichess", username: "", users: {} }), check: () => "" };
+    const el = await render(env);
+    if (job) { env.Ludus.bus.emit("offline:changed", { job }); await flush(); }
+    return { slot: findAll(el, byClass("home-slot-offline"))[0], calls };
+  };
+  const es = async (accounts, options) => text((await show("es", accounts, options)).slot);
+  assert.match(await es([]), /hasta 300 partidas tuyas de Lichess o Chess\.com, poné el teléfono en modo avión.*Preparar para jugar sin conexión/);
+  assert.match(await es([account(80)]), /Tenés 80 posiciones listas: unas 8 sesiones sin conexión\..*300 partidas/);
+  assert.match(await es([account(12)]), /12 posiciones listas: una sesión/);
+  assert.match(await es([account(7)]), /Te quedan 7 posiciones listas\. Prepará más antes de quedarte sin conexión\./);
+  assert.match(await es([account(1)]), /Te queda 1 posición lista\./);
+  assert.match(await es([account(0)]), /puede buscar más errores en ellas, incluso sin conexión/);
+  assert.match(await es([{ ...account(0), searched: true }]), /ya revisamos todas las jugadas.*Cuando juegues más partidas/);
+  assert.match(text((await show("en", [account(80)])).slot), /You have 80 positions ready: about 8 sessions/);
+  const job = { provider: "lichess", username: "ana", phase: "search", ready: 5, target: 60, checked: 40, total: 900 };
+  assert.match(await es([], { job }), /5 de 60 posiciones listas.*40 de 900 jugadas revisadas.*Detener/);
+  // The reports change the texts, never the button a finger may be on.
+  const env = createEnv({ language: "es" });
+  env.Ludus.game.offline = { status: async () => ({ keep: true, sessionSize: 10, accounts: [] }), cancel() {} };
+  const slotEl = findAll(await render(env), byClass("home-slot-offline"))[0];
+  const stop = () => findAll(slotEl, (node) => node.tagName === "BUTTON")[0];
+  env.Ludus.bus.emit("offline:changed", { job });
+  const first = stop();
+  env.Ludus.bus.emit("offline:changed", { job: { ...job, ready: 6, checked: 41 } });
+  assert.strictEqual(stop(), first);
+  assert.match(text(slotEl), /6 de 60 posiciones listas.*41 de 900/);
+  const { slot, calls } = await show("es", [account(3)]);
+  findAll(slot, (node) => node.tagName === "BUTTON" && /Entrenar/.test(node.textContent))[0].click();
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(calls)), [{ mode: "solo", provider: "lichess", username: "ana", prepared: true }]);
+});
+
 // ---------- PD-3: plural forms ----------
 
 test("plurals: one is singular, 0 and the rest plural, in both languages (PD-3)", () => {

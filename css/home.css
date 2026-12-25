@@ -322,6 +322,16 @@ button.home-mode:hover .home-mode-title, button.home-tile:hover .home-tile-title
 .home-tile-title { grid-area: title; }
 .home-tile-body { grid-area: body; }
 
+/* Playing the person's own games without a connection */
+.home-offline { display: grid; gap: var(--space-3); }
+.home-offline p { max-width: 62ch; margin: 0; line-height: 1.45; text-wrap: pretty; }
+.home-offline-state { font-size: var(--text-lg); font-weight: 650; }
+.home-offline-state.is-few { padding-left: var(--space-3); border-left: 3px solid var(--color-info); }
+.home-offline-note { color: var(--color-text-muted); font-size: var(--text-base); }
+.home-offline-games { color: var(--color-text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.home-offline-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.home-offline .progress { max-width: 62ch; }
+
 /* Level and streak */
 .home-status { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-5) var(--space-8); }
 .home-status .home-h2 { grid-column: 1 / -1; }

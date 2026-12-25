@@ -271,6 +271,11 @@ const REMOTE_PGN_CACHE_STORE = "pgn";
 const MISTAKE_VERDICT_STORE = "verdicts";
 const REMOTE_PGN_CACHE_DB_VERSION = 2;
 const REMOTE_PGN_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+// "Play without a connection": how many games it downloads, how many slow ones it wants before completing with Blitz,
+// and for how long a prepared download is new enough not to ask the provider again.
+const OFFLINE_GAMES_MAX = 300;
+const OFFLINE_SLOW_GAMES_WANTED = 100;
+const OFFLINE_REUSE_MS = 60 * 60 * 1000;
 const REMOTE_FETCH_TIMEOUT_MS = 15000;
 const REMOTE_FETCH_RETRIES = 2;
 // A year of PGN (Lichess) or a month of JSON archives (Chess.com) for one
@@ -469,6 +474,11 @@ const TRANSLATIONS = {
     "download.cancelled": "Cancelaste la descarga. No guardamos nada.",
     "download.cancelledSearch": "Cancelaste la búsqueda.",
     "download.lastUser": "Usuario recordado en este navegador. Se borra con «Borrar datos guardados de partidas».",
+    "privacy.remoteFetchConfirmOffline": "Vamos a pedirle a {provider} las partidas públicas de {user}. Quedan guardadas en este navegador hasta que las borres, junto con tu usuario y lo que encuentre el análisis.",
+    "offline.error.keepOff": "Para jugar sin conexión hay que guardar tus partidas. Prendé «Recordar mis partidas descargadas» en Ajustes y probá de nuevo.",
+    "offline.error.busy": "Hay una sesión en curso. Terminala o salí de ella y probá de nuevo.",
+    "offline.error.engine": "El motor de análisis no está listo, así que no pudimos preparar posiciones. Tus partidas quedaron guardadas. Probá de nuevo en un rato.",
+    "offline.error.storage": "No pudimos guardar tus partidas en este navegador. Puede faltar espacio.",
     "privacy.remoteFetchConfirm": "Vamos a pedirle a {provider} las partidas públicas de {user}. Quedan guardadas en este navegador hasta 7 días, junto con tu usuario y lo que encuentre el análisis.",
     "privacy.remoteFetchMore": "El pedido sale directo de tu navegador a ese sitio: esta app no tiene servidor propio. Podés borrar las partidas cuando quieras con «Borrar datos guardados de partidas». Si entrenás con ellas, tu perfil también guarda los nombres de quienes jugaron y el enlace de cada partida; eso lo borrás desde Perfiles y datos. En una computadora compartida, otra persona podría verlas.",
     "privacy.remoteFetchMoreLabel": "Más detalles",
@@ -765,6 +775,11 @@ const TRANSLATIONS = {
     "download.cancelled": "You canceled the download. Nothing was saved.",
     "download.cancelledSearch": "You canceled the search.",
     "download.lastUser": "Username remembered in this browser. It is removed with “Clear saved game data”.",
+    "privacy.remoteFetchConfirmOffline": "We are going to ask {provider} for the public games of {user}. They are kept in this browser until you delete them, along with your username and what the analysis finds.",
+    "offline.error.keepOff": "Playing without a connection means keeping your games here. Turn on “Remember my downloaded games” in Settings and try again.",
+    "offline.error.busy": "A session is in progress. Finish it or leave it, and try again.",
+    "offline.error.engine": "The analysis engine is not ready, so we could not prepare positions. Your games are saved. Try again in a little while.",
+    "offline.error.storage": "We could not save your games in this browser. It may be out of space.",
     "privacy.remoteFetchConfirm": "We are going to ask {provider} for the public games of {user}. They are kept in this browser for up to 7 days, along with your username and what the analysis finds.",
     "privacy.remoteFetchMore": "The request goes straight from your browser to that site: this app has no server of its own. You can delete the games whenever you like with “Clear saved game data”. If you train with them, your profile also keeps the players' names and the link to each game; you can delete that from Profiles and data. On a shared computer, someone else could see them.",
     "privacy.remoteFetchMoreLabel": "More details",
@@ -4271,6 +4286,8 @@ function openOwnGamesSetup(options = {}) {
   STATE.setupWizard.profileIds = mode === "duel" && Array.isArray(opts.profileIds)
     ? [0, 1].map((index) => (typeof opts.profileIds[index] === "string" ? opts.profileIds[index] : null))
     : null;
+  // From the games kept to play without a connection: whose they are is known, so only the last step is left.
+  if (opts.prepared && getConfiguredRemoteUsername()) goToWizardStep(3);
 }
 
 // The landing page's start button: it marks the page as seen and goes home,
@@ -4410,6 +4427,9 @@ async function readResponseTextWithLimit(response, maxBytes = REMOTE_RESPONSE_MA
     const decoder = new TextDecoder("utf-8");
     let received = 0;
     let result = "";
+    // A cancellation stops the body too (the request's own signal only covers it until the headers arrive).
+    const stopReading = () => void reader.cancel().catch(() => {});
+    if (signal) signal.addEventListener("abort", stopReading, { once: true });
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -4424,6 +4444,8 @@ async function readResponseTextWithLimit(response, maxBytes = REMOTE_RESPONSE_MA
       }
       result += decoder.decode(value, { stream: true });
     }
+    if (signal) signal.removeEventListener("abort", stopReading);
+    if (signal?.aborted) throw new RemoteFetchError("cancelled");
     result += decoder.decode();
     return result;
   } catch (error) {
@@ -4501,6 +4523,12 @@ function remoteBaseCacheKey(provider, username, settings) {
   }));
 }
 
+// A saved download is good for 7 days; the one prepared to play without a connection (entry.offline: { gameKeys }), until
+// the person deletes it or prepares a newer one.
+function savedDownloadIsFresh(entry, now = Date.now()) {
+  return Boolean(entry && entry.offline) || now - Number(entry?.fetchedAt || 0) <= REMOTE_PGN_CACHE_TTL_MS;
+}
+
 async function readCachedRemotePgn(cacheKey, options = {}) {
   const db = await openRemotePgnCacheDb();
   if (!db) return null;
@@ -4513,8 +4541,7 @@ async function readCachedRemotePgn(cacheKey, options = {}) {
         resolve(null);
         return;
       }
-      const ageMs = Date.now() - Number(entry.fetchedAt || 0);
-      if (!options.allowStale && ageMs > REMOTE_PGN_CACHE_TTL_MS) {
+      if (!options.allowStale && !savedDownloadIsFresh(entry)) {
         resolve(null);
         return;
       }
@@ -4530,28 +4557,68 @@ async function readCachedRemotePgn(cacheKey, options = {}) {
   });
 }
 
-async function writeCachedRemotePgn(cacheKey, source) {
+// options.offline: keep it until the person deletes it (with the keys of its games, whose verdicts are kept as long);
+// options.searched: the settings (verdict signature) whose search has already looked at every move;
+// options.fetchedAt: when the games were downloaded, when that is not now.
+async function writeCachedRemotePgn(cacheKey, source, options = {}) {
+  const offline = options.offline
+    ? { gameKeys: parsePgnSourcesToGames([source]).map(mistakeVerdictGameKey), searched: options.searched || "" }
+    : null;
+  const generation = mistakeVerdictGeneration;
   const db = await openRemotePgnCacheDb();
   if (!db || !source?.text) return;
+  // Cleared while the database was opening: a download that was on its way is not kept either.
+  if (generation !== mistakeVerdictGeneration) {
+    db.close();
+    return;
+  }
   await new Promise((resolve) => {
     const tx = db.transaction(REMOTE_PGN_CACHE_STORE, "readwrite");
     tx.objectStore(REMOTE_PGN_CACHE_STORE).put({
       key: cacheKey,
-      fetchedAt: Date.now(),
+      fetchedAt: Number(options.fetchedAt) || Date.now(),
       source,
+      ...(offline ? { offline } : {}),
     });
     tx.oncomplete = () => {
       db.close();
       resolve();
     };
-    tx.onerror = () => {
+    // A full disk ends the transaction with "abort", not with "error".
+    tx.onerror = tx.onabort = () => {
       db.close();
       resolve();
     };
   });
 }
 
+// Everything in one of the two stores ([] when it cannot be read).
+async function readAllSaved(storeName) {
+  const db = await openRemotePgnCacheDb();
+  if (!db) return [];
+  const entries = await new Promise((resolve) => {
+    let tx;
+    try {
+      tx = db.transaction(storeName, "readonly");
+    } catch (error) {
+      resolve([]);
+      return;
+    }
+    const request = tx.objectStore(storeName).getAll();
+    request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
+    request.onerror = () => resolve([]);
+  });
+  db.close();
+  return entries;
+}
+
+// The games prepared to play without a connection: what the search learned about them does not expire.
+function offlineGameKeys(savedDownloads) {
+  return new Set(savedDownloads.flatMap((entry) => (entry && entry.offline && Array.isArray(entry.offline.gameKeys) ? entry.offline.gameKeys : [])));
+}
+
 async function purgeExpiredRemotePgnCache() {
+  const offlineKeys = offlineGameKeys(await readAllSaved(REMOTE_PGN_CACHE_STORE));
   const db = await openRemotePgnCacheDb();
   if (!db) return;
   await new Promise((resolve) => {
@@ -4563,10 +4630,8 @@ async function purgeExpiredRemotePgnCache() {
         const cursor = cursorRequest.result;
         if (!cursor) return;
         const entry = cursor.value;
-        const ageMs = Date.now() - Number(entry?.fetchedAt || 0);
-        if (ageMs > REMOTE_PGN_CACHE_TTL_MS) {
-          cursor.delete();
-        }
+        const kept = name === MISTAKE_VERDICT_STORE && offlineKeys.has(verdictGameKeyOf(entry?.key));
+        if (!kept && !savedDownloadIsFresh(entry)) cursor.delete();
         cursor.continue();
       };
     });
@@ -4574,7 +4639,8 @@ async function purgeExpiredRemotePgnCache() {
       db.close();
       resolve();
     };
-    tx.onerror = () => {
+    // A full disk ends the transaction with "abort", not with "error".
+    tx.onerror = tx.onabort = () => {
       db.close();
       resolve();
     };
@@ -4583,6 +4649,7 @@ async function purgeExpiredRemotePgnCache() {
 
 // "Clear saved game data": the games, and everything the mistake search learned about them (in this tab too).
 async function clearAllRemotePgnCache() {
+  cancelOfflinePreparation();
   forgetMistakeVerdictsInMemory();
   const db = await openRemotePgnCacheDb();
   if (!db) return;
@@ -4594,7 +4661,8 @@ async function clearAllRemotePgnCache() {
       db.close();
       resolve();
     };
-    tx.onerror = () => {
+    // A full disk ends the transaction with "abort", not with "error".
+    tx.onerror = tx.onabort = () => {
       db.close();
       resolve();
     };
@@ -4621,14 +4689,18 @@ function mistakeVerdictEngineId() {
 
 // Everything that changes what the search would say about a move: the sensitivity, the screening time, the budget of
 // the confirming analysis and the engine. A change of any of them starts from nothing.
-function mistakeVerdictSignature(config) {
+function verdictBudgetId() {
   const budget = engineBudgetFromSettings();
+  return `r${budget.movetimeMs}x${budget.multiPv}`;
+}
+
+function mistakeVerdictSignature(config) {
   return [
     `v${MISTAKE_VERDICT_VERSION}`,
     mistakeVerdictEngineId(),
     `t${Math.round(Number(config?.thresholdCp) || 0)}`,
     `s${Math.round(Number(config?.moveTimeMs) || 0)}`,
-    `r${budget.movetimeMs}x${budget.multiPv}`,
+    verdictBudgetId(),
   ].join("|");
 }
 
@@ -4646,6 +4718,11 @@ function mistakeVerdictKey(signature, gameKey, ply) {
   return `${signature}|${gameKey}|${ply}`;
 }
 
+// The game of a verdict's key (`signature|game|ply`; the signature has separators of its own).
+function verdictGameKeyOf(key) {
+  return String(key || "").split("|").slice(-2)[0];
+}
+
 function readMistakeVerdict(ctx, game, ply) {
   if (!ctx?.verdictSignature || !game?.verdictKey) return null;
   return mistakeVerdictMemory.get(mistakeVerdictKey(ctx.verdictSignature, game.verdictKey, ply)) || null;
@@ -4653,6 +4730,9 @@ function readMistakeVerdict(ctx, game, ply) {
 
 function recordMistakeVerdict(ctx, game, ply, verdict, data) {
   if (!ctx?.verdictSignature || !game?.verdictKey) return;
+  // The analysis setting changed while this move was looked at, or the saved games were deleted: it is not that verdict.
+  if (!ctx.verdictSignature.endsWith(`|${verdictBudgetId()}`)) return;
+  if (Number.isInteger(ctx.verdictGeneration) && ctx.verdictGeneration !== mistakeVerdictGeneration) return;
   const entry = { key: mistakeVerdictKey(ctx.verdictSignature, game.verdictKey, ply), fetchedAt: Date.now(), verdict };
   if (data) entry.data = data;
   mistakeVerdictMemory.set(entry.key, entry);
@@ -4691,38 +4771,26 @@ async function flushMistakeVerdicts() {
       db.close();
       resolve();
     };
-    tx.onerror = () => {
+    // A full disk ends the transaction with "abort", not with "error".
+    tx.onerror = tx.onabort = () => {
       db.close();
       resolve();
     };
   });
 }
 
-// Brings the saved verdicts of these settings into this tab (the 7 days of the games apply).
+// Brings the saved verdicts of these settings into this tab (they last as long as the games they are about).
 async function loadMistakeVerdicts(signature) {
   if (!signature || loadNoPersistDownloadsPreference()) return;
-  const db = await openRemotePgnCacheDb();
-  if (!db) return;
   const generation = mistakeVerdictGeneration;
-  const entries = await new Promise((resolve) => {
-    let tx;
-    try {
-      tx = db.transaction(MISTAKE_VERDICT_STORE, "readonly");
-    } catch (error) {
-      resolve([]);
-      return;
-    }
-    const request = tx.objectStore(MISTAKE_VERDICT_STORE).getAll();
-    request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
-    request.onerror = () => resolve([]);
-  });
-  db.close();
+  const offlineKeys = offlineGameKeys(await readAllSaved(REMOTE_PGN_CACHE_STORE));
+  const entries = await readAllSaved(MISTAKE_VERDICT_STORE);
   if (generation !== mistakeVerdictGeneration) return;
   const prefix = `${signature}|`;
   const now = Date.now();
   entries.forEach((entry) => {
     if (!entry || typeof entry.key !== "string" || !entry.key.startsWith(prefix)) return;
-    if (now - Number(entry.fetchedAt || 0) > REMOTE_PGN_CACHE_TTL_MS) return;
+    if (!savedDownloadIsFresh(entry, now) && !offlineKeys.has(verdictGameKeyOf(entry.key))) return;
     if (entry.verdict !== "clean" && !(entry.verdict === "mistake" && entry.data && Array.isArray(entry.data.lines) && entry.data.lines.length)) return;
     if (!mistakeVerdictMemory.has(entry.key)) mistakeVerdictMemory.set(entry.key, entry);
   });
@@ -4828,7 +4896,7 @@ function remoteFetchThrottleBlock(provider) {
   writeRemoteFetchLog(recent);
 
   const lastAt = recent.length ? Math.max(...recent) : 0;
-  if (lastAt && now - lastAt < REMOTE_FETCH_MIN_GAP_MS) {
+  if (lastAt && lastAt !== preparationFetchAt && now - lastAt < REMOTE_FETCH_MIN_GAP_MS) {
     const seconds = Math.max(1, Math.ceil((REMOTE_FETCH_MIN_GAP_MS - (now - lastAt)) / 1000));
     return { key: "provider.throttleWait", params: { seconds }, seconds };
   }
@@ -4840,8 +4908,12 @@ function remoteFetchThrottleBlock(provider) {
   return null;
 }
 
-function recordRemoteFetch() {
+// The download of a preparation that has not finished: a session that takes over does not have to wait for it.
+let preparationFetchAt = 0;
+
+function recordRemoteFetch(forPreparation = false) {
   const now = Date.now();
+  preparationFetchAt = forPreparation ? now : 0;
   const recent = readRemoteFetchLog().filter((at) => now - at < REMOTE_FETCH_WINDOW_MS && at <= now);
   recent.push(now);
   writeRemoteFetchLog(recent);
@@ -4965,12 +5037,13 @@ function consentKey(provider, username) {
   return `${provider}|${normalizeName(username)}`;
 }
 
-function confirmRemoteFetchConsent(provider, username) {
-  const key = consentKey(provider, username);
+// options.offline: the games will be kept until the person deletes them, which is a question of its own.
+function confirmRemoteFetchConsent(provider, username, options = {}) {
+  const key = `${options.offline ? "offline|" : ""}${consentKey(provider, username)}`;
   if (STATE.remoteConsent[key]) return Promise.resolve(true);
   return showConfirmModal({
     title: t("privacy.remoteFetchTitle"),
-    body: t("privacy.remoteFetchConfirm", {
+    body: t(options.offline ? "privacy.remoteFetchConfirmOffline" : "privacy.remoteFetchConfirm", {
       provider: providerLabel(provider),
       user: username,
     }),
@@ -4980,6 +5053,8 @@ function confirmRemoteFetchConsent(provider, username) {
     more: t("privacy.remoteFetchMore"),
   }).then((accepted) => {
     if (accepted) STATE.remoteConsent[key] = true;
+    // Yes to keeping them for good is also yes to the ordinary 7 days.
+    if (accepted) STATE.remoteConsent[consentKey(provider, username)] = true;
     return accepted;
   });
 }
@@ -6647,6 +6722,9 @@ async function searchNextMistake(ctx, options = {}) {
       if (cancelled()) break;
 
       ctx.cursor += 1;
+      // Already confirmed by an earlier search: it is served as it comes (the queue has mixed the games), instead of
+      // searching other games with the engine for the sake of variety.
+      const known = readMistakeVerdict(ctx, ctx.games && ctx.games[candidate.gameIdx], candidate.ply);
       const mistake = await evaluateCandidateForMistake(candidate, ctx);
       ctx.analyzed += 1;
       if (cancelled()) {
@@ -6664,7 +6742,7 @@ async function searchNextMistake(ctx, options = {}) {
         const alreadyUsed = usedGames ? usedGames.has(gameIdx) : false;
         const canStillDiversify = usedGames && uniqueGameCount > 0 && usedGames.size < uniqueGameCount;
 
-        if (!alreadyUsed || !canStillDiversify) {
+        if (known || !alreadyUsed || !canStillDiversify) {
           if (usedGames) usedGames.add(gameIdx);
           ctx.detected += 1;
           updateAnalysisProgress(ctx.analyzed, ctx.total, ctx.detected, t("analysis.extra.detected"));
@@ -9707,11 +9785,44 @@ async function beginRemoteDownload(provider, rawUser, cacheKey, settings) {
     setDownloadFailure(remoteErrorView(new RemoteFetchError("consentUnavailable"), provider, rawUser));
     return { finished: true, result: false };
   }
-  if (!(await confirmRemoteFetchConsent(provider, rawUser))) {
+  if (!(await confirmRemoteFetchConsent(provider, rawUser, { offline: settings.offline }))) {
     setDownloadFailure({ kind: "consent", key: "privacy.remoteFetchCancelled", params: { provider: providerLabel(provider) } });
     return { finished: true, result: false };
   }
   return { finished: false };
+}
+
+// The settings of a download that must last without a connection: the most games, completed with Blitz when there are few
+// slow ones (Bullet only when even so there would be next to nothing). Also those of any later download of an account
+// that is already prepared: a smaller one would take its place and leave the person with fewer games than they counted on.
+async function withOfflineSettings(settings, cacheKey, wanted) {
+  const saved = wanted ? null : await readCachedRemotePgn(cacheKey);
+  if (!wanted && !(saved && saved.offline)) return settings;
+  return { ...settings, maxGames: OFFLINE_GAMES_MAX, minSlowGames: OFFLINE_SLOW_GAMES_WANTED, minGamesBeforeBullet: settings.minSlowGames, offline: true };
+}
+
+// A newer download of a prepared account takes the place of the old one, but not of what the person counts on: the old
+// games it does not bring (too old by now, or of a month that could not be read) stay when they still have positions to
+// play, and the others while there is room.
+async function keepPreparedGames(source, cacheKey) {
+  const saved = await readCachedRemotePgn(cacheKey, { allowStale: true });
+  if (!saved || !saved.offline) return;
+  const signature = currentVerdictSignature();
+  await loadMistakeVerdicts(signature);
+  const here = new Set(parsePgnSourcesToGames([source]).map(mistakeVerdictGameKey));
+  const useful = [];
+  const others = [];
+  splitGamesFromText(saved.source.text).forEach((text) => {
+    const game = parsePgnSourcesToGames([{ text }])[0];
+    const key = game ? mistakeVerdictGameKey(game) : "";
+    if (!key || here.has(key)) return;
+    here.add(key);
+    (readyOfflinePositions([key], signature).size ? useful : others).push(text.trim());
+  });
+  const kept = useful.concat(others.slice(0, Math.max(0, OFFLINE_GAMES_MAX - source.games - useful.length)));
+  if (!kept.length) return;
+  source.text = `${source.text.trim()}\n\n${kept.join("\n\n")}\n`;
+  source.games += kept.length;
 }
 
 // The ready line of a finished download, with how it was made up.
@@ -9733,7 +9844,7 @@ function downloadReadyText({ bulletGames, blitzGames, qualityWarning, totalGames
   return t("provider.readyPreferred", { total: totalGames, user: rawUser, preferred: preferredLabel });
 }
 
-async function fetchLichessPgn() {
+async function fetchLichessPgn(options = {}) {
   const provider = "lichess";
   setDownloadFailure(null);
   const rawUser = getConfiguredRemoteUsername();
@@ -9742,12 +9853,13 @@ async function fetchLichessPgn() {
     return false;
   }
 
-  const settings = getLichessFetchSettings();
+  let settings = getLichessFetchSettings();
   const nowMs = Date.now();
   const oneYearMs = 365 * 24 * 60 * 60 * 1000;
   const sinceMs = nowMs - oneYearMs;
   const preferredLabel = joinPreferredTimeClasses(settings.preferredPerf);
   const cacheKey = remoteBaseCacheKey(provider, rawUser, settings);
+  settings = await withOfflineSettings(settings, cacheKey, options.offline);
 
   const start = await beginRemoteDownload(provider, rawUser, cacheKey, settings);
   if (start.finished) return start.result;
@@ -9785,7 +9897,7 @@ async function fetchLichessPgn() {
     // A download that reached the provider and was answered counts for the courtesy limit; one it refused does not.
     if (!counted) {
       counted = true;
-      recordRemoteFetch();
+      recordRemoteFetch(options.offline);
     }
     const text = await readResponseTextWithLimit(response, undefined, downloadSignal);
     return { text, games: countPgnGames(text) };
@@ -9815,7 +9927,7 @@ async function fetchLichessPgn() {
       }
     }
 
-    if (settings.fallbackBullet && totalGames < settings.minSlowGames && totalGames < settings.maxGames) {
+    if (settings.fallbackBullet && totalGames < (settings.minGamesBeforeBullet || settings.minSlowGames) && totalGames < settings.maxGames) {
       const remaining = settings.maxGames - totalGames;
       const warningContext = blitzGames > 0
         ? t("provider.bulletContextStillShort", { user: rawUser, preferred: preferredLabel })
@@ -9855,12 +9967,17 @@ async function fetchLichessPgn() {
       },
     };
 
+    if (downloadSignal?.aborted) throw new RemoteFetchError("cancelled");
+    if (settings.offline) await keepPreparedGames(source, cacheKey);
+    if (downloadSignal?.aborted) throw new RemoteFetchError("cancelled");
     const installed = installRemotePgnSource(source);
     // Respects the "don't keep downloaded games after this session"
     // preference: the base still lives in STATE for this session (via
     // installRemotePgnSource above), it just never reaches IndexedDB.
     if (!loadNoPersistDownloadsPreference()) {
-      void writeCachedRemotePgn(cacheKey, source).then(forgetSavedGamesLookup);
+      const saving = writeCachedRemotePgn(cacheKey, source, { offline: settings.offline }).then(forgetSavedGamesLookup);
+      if (settings.offline) await saving;
+      preparationFetchAt = 0;
     }
     if (!installed) return false;
     rememberLastUsername(provider, rawUser);
@@ -9912,7 +10029,7 @@ function isArchiveInLastTwelveMonths(year, month) {
   return monthDate >= cutoff;
 }
 
-async function fetchChessComPgn() {
+async function fetchChessComPgn(options = {}) {
   const provider = "chesscom";
   setDownloadFailure(null);
   const rawUser = getConfiguredRemoteUsername();
@@ -9921,9 +10038,10 @@ async function fetchChessComPgn() {
     return false;
   }
 
-  const settings = getChessComFetchSettings();
+  let settings = getChessComFetchSettings();
   const preferredLabel = joinPreferredTimeClasses(settings.preferredSlowClasses);
   const cacheKey = remoteBaseCacheKey(provider, rawUser, settings);
+  settings = await withOfflineSettings(settings, cacheKey, options.offline);
 
   const start = await beginRemoteDownload(provider, rawUser, cacheKey, settings);
   if (start.finished) return start.result;
@@ -10009,7 +10127,7 @@ async function fetchChessComPgn() {
     });
     if (!archivesResponse.ok) throw remoteStatusError(archivesResponse);
     // The provider answered: this download counts for the courtesy limit from here on.
-    recordRemoteFetch();
+    recordRemoteFetch(options.offline);
     const archivesPayload = await readResponseJsonWithLimit(archivesResponse, undefined, downloadSignal);
     const archives = (Array.isArray(archivesPayload?.archives) ? archivesPayload.archives : [])
       .map((entry) => parseChessComArchiveUrl(entry, rawUser))
@@ -10070,7 +10188,7 @@ async function fetchChessComPgn() {
     }
 
     let warningContext = "";
-    if (settings.fallbackBullet && totalGames < settings.minSlowGames && totalGames < settings.maxGames && withinBudget()) {
+    if (settings.fallbackBullet && totalGames < (settings.minGamesBeforeBullet || settings.minSlowGames) && totalGames < settings.maxGames && withinBudget()) {
       const remaining = settings.maxGames - totalGames;
       warningContext = blitzGames > 0
         ? t("provider.bulletContextStillShort", { user: rawUser, preferred: preferredLabel })
@@ -10105,12 +10223,17 @@ async function fetchChessComPgn() {
       },
     };
 
+    if (downloadSignal?.aborted) throw new RemoteFetchError("cancelled");
+    if (settings.offline) await keepPreparedGames(source, cacheKey);
+    if (downloadSignal?.aborted) throw new RemoteFetchError("cancelled");
     const installed = installRemotePgnSource(source);
     // Respects the "don't keep downloaded games after this session"
     // preference: the base still lives in STATE for this session (via
     // installRemotePgnSource above), it just never reaches IndexedDB.
     if (!loadNoPersistDownloadsPreference()) {
-      void writeCachedRemotePgn(cacheKey, source).then(forgetSavedGamesLookup);
+      const saving = writeCachedRemotePgn(cacheKey, source, { offline: settings.offline }).then(forgetSavedGamesLookup);
+      if (settings.offline) await saving;
+      preparationFetchAt = 0;
     }
     if (!installed) return false;
     rememberLastUsername(provider, rawUser);
@@ -10362,24 +10485,8 @@ async function openingsSearchScope(games, targetName) {
 
 // Every saved download that is still fresh (any provider and user), newest first.
 async function readFreshCachedRemotePgns() {
-  const db = await openRemotePgnCacheDb();
-  if (!db) return [];
-  const entries = await new Promise((resolve) => {
-    let tx;
-    try {
-      tx = db.transaction(REMOTE_PGN_CACHE_STORE, "readonly");
-    } catch (error) {
-      resolve([]);
-      return;
-    }
-    const request = tx.objectStore(REMOTE_PGN_CACHE_STORE).getAll();
-    request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
-    request.onerror = () => resolve([]);
-  });
-  db.close();
-  const now = Date.now();
-  return entries
-    .filter((entry) => entry && entry.source && entry.source.text && now - Number(entry.fetchedAt || 0) <= REMOTE_PGN_CACHE_TTL_MS)
+  return (await readAllSaved(REMOTE_PGN_CACHE_STORE))
+    .filter((entry) => entry && entry.source && entry.source.text && savedDownloadIsFresh(entry))
     .sort((a, b) => Number(b.fetchedAt || 0) - Number(a.fetchedAt || 0));
 }
 
@@ -10462,6 +10569,240 @@ async function ownOpeningsReport(choice) {
     accounts: accounts.map((account) => ({ provider: account.provider, username: account.username, fetchedAt: account.fetchedAt })),
     games: rows,
   };
+}
+
+// ---------- Without a connection ----------
+// Ludus.game.offline: the person's own games, ready to play with the connection off. prepare() downloads up to
+// OFFLINE_GAMES_MAX games (the same consent, courtesy limits and errors as any download), keeps them until the person
+// deletes them, and looks for mistakes in them beforehand, because the honest answer to "how long can I go without a
+// connection?" is a number of positions. A position is ready when the search confirmed it with the current settings (its
+// saved verdict: a session serves it first and without searching) and the active profile has not played it.
+
+// The preparation under way: { token, cancelled, progress }. A session that starts takes over (its token is another):
+// what was found so far is saved, and the preparation can go on later from there.
+let offlineJob = null;
+
+function offlineJobStopped(job) {
+  return job.cancelled || !isCurrentSessionWork(job.token);
+}
+
+function reportOfflineProgress(job, changes) {
+  Object.assign(job.progress, changes);
+  busEmit("offline:changed", { job: { ...job.progress } });
+}
+
+function cancelOfflinePreparation() {
+  if (!offlineJob) return;
+  offlineJob.cancelled = true;
+  abortActiveRemoteDownload();
+}
+
+// Nothing dims or locks while it works: a locked phone stops the search.
+async function keepScreenAwake() {
+  const native = window.LudusNative;
+  if (native && typeof native.keepAwake === "function") {
+    native.keepAwake(true);
+    return () => native.keepAwake(false);
+  }
+  // A browser lets go of the lock when the page is hidden: it is asked for again on the way back.
+  let lock = null;
+  let over = false;
+  const ask = async () => {
+    if (over || document.visibilityState === "hidden") return;
+    try {
+      lock = await navigator.wakeLock.request("screen");
+      if (over) await lock.release();
+    } catch (error) {
+      // Not supported or not allowed now.
+    }
+  };
+  document.addEventListener("visibilitychange", ask);
+  void ask();
+  return () => {
+    over = true;
+    document.removeEventListener("visibilitychange", ask);
+    if (lock) void lock.release().catch(() => {});
+  };
+}
+
+// Asks the browser not to delete this site's data by itself when space runs short (it may say no).
+function askForLastingStorage() {
+  try {
+    void navigator.storage.persist().catch(() => {});
+  } catch (error) {
+    // Not supported.
+  }
+}
+
+function currentVerdictSignature() {
+  const config = getEffectiveAnalysisConfig();
+  return mistakeVerdictSignature({ thresholdCp: config.thresholdCp, moveTimeMs: config.moveTimeMs });
+}
+
+// The positions ready in some prepared games, as a set of FENs (the same position in two games counts once).
+function readyOfflinePositions(gameKeys, signature) {
+  const keys = new Set(gameKeys);
+  const played = playedPositionTest();
+  const ready = new Set();
+  const prefix = `${signature}|`;
+  mistakeVerdictMemory.forEach((entry) => {
+    if (entry.verdict !== "mistake" || !entry.key.startsWith(prefix) || !keys.has(verdictGameKeyOf(entry.key))) return;
+    if (entry.data && entry.data.fen && !played(entry.data.fen)) ready.add(entry.data.fen);
+  });
+  return ready;
+}
+
+// -> { keep, sessionSize, accounts: [{ provider, username, games, fetchedAt, ready, searched }] }, the newest download first.
+async function offlineStatus() {
+  const keep = !loadNoPersistDownloadsPreference();
+  const accounts = [];
+  if (keep) {
+    const signature = currentVerdictSignature();
+    const saved = (await readFreshCachedRemotePgns()).filter((entry) => entry.offline);
+    if (saved.length) await loadMistakeVerdicts(signature);
+    saved.forEach(({ source, offline, fetchedAt }) => {
+      accounts.push({
+        provider: getRemoteProvider(source),
+        username: String(source.username || ""),
+        games: offline.gameKeys.length,
+        fetchedAt,
+        ready: readyOfflinePositions(offline.gameKeys, signature).size,
+        searched: offline.searched === signature,
+      });
+    });
+  }
+  return { keep, sessionSize: collectWizardConfig().sessionSize, accounts };
+}
+
+// prepare({ provider, username, target }): target = how many ready positions to stop at. Never rejects. ->
+//   { status: "ready", ready, exhausted, note }  the target was reached, or (exhausted) every move was looked at;
+//                                                note: why the saved games were used instead of new ones, or ""
+//   { status: "stopped", ready }                 cancelled, or a session started
+//   { status: "failed", message, ready }         nothing could be prepared; message says why, in the page language
+async function prepareOffline({ provider, username, target } = {}) {
+  const failed = (key, params) => ({ status: "failed", message: t(key, params), ready: 0 });
+  const site = provider === "chesscom" ? "chesscom" : "lichess";
+  const user = sanitizeWizardUsername(username);
+  if (offlineJob || isSessionActive() || STATE.ui.setupAnalyzing) return failed("offline.error.busy");
+  if (loadNoPersistDownloadsPreference()) return failed("offline.error.keepOff");
+  if (!remoteUsernameIsValid(user, site)) return { status: "failed", message: usernameRuleText(site), ready: 0, field: "username" };
+
+  const job = {
+    token: beginSessionWork(),
+    cancelled: false,
+    progress: { provider: site, username: user, phase: "download", ready: 0, target: clamp(Math.round(Number(target)) || 60, 1, 300), checked: 0, total: 0 },
+  };
+  offlineJob = job;
+  reportOfflineProgress(job, {});
+  askForLastingStorage();
+  const letSleep = await keepScreenAwake();
+  try {
+    return await runOfflinePreparation(job);
+  } catch (error) {
+    console.error("[Ludus] the games could not be prepared", error);
+    return failed("download.error.unknown", { provider: providerLabel(site), user });
+  } finally {
+    letSleep();
+    await flushMistakeVerdicts();
+    offlineJob = null;
+    busEmit("offline:changed", { job: null });
+  }
+}
+
+async function runOfflinePreparation(job) {
+  const { provider, username } = job.progress;
+  // The downloads read the site and the person from the wizard, like a session.
+  setSourceMode(provider);
+  STATE.setupWizard.platform = provider;
+  if (onlineUserInputEl) onlineUserInputEl.value = username;
+  STATE.setupWizard.username = username;
+
+  const cacheKey = remoteBaseCacheKey(provider, username, provider === "chesscom" ? getChessComFetchSettings() : getLichessFetchSettings());
+  let saved = await readCachedRemotePgn(cacheKey, { allowStale: true, minRequested: OFFLINE_GAMES_MAX });
+  let note = "";
+  const hadPrepared = Boolean(saved && saved.offline);
+  const recent = hadPrepared && Date.now() - Number(saved.fetchedAt || 0) <= OFFLINE_REUSE_MS;
+  // Without a connection the prepared games can still be searched for more positions: nothing is asked for.
+  const offlineNow = hadPrepared && typeof navigator !== "undefined" && navigator.onLine === false;
+  if (offlineNow) note = t("download.error.offline", { provider: providerLabel(provider), user: username });
+  if (!recent && !offlineNow) {
+    const before = saved ? Number(saved.fetchedAt) : 0;
+    STATE.setupWizard.freshGamesFor = consentKey(provider, username);
+    setDownloadFailure(null);
+    const downloaded = await (provider === "chesscom" ? fetchChessComPgn({ offline: true }) : fetchLichessPgn({ offline: true }));
+    const failure = STATE.setupWizard.downloadFailure;
+    setDownloadFailure(null);
+    STATE.setupWizard.freshGamesFor = "";
+    if (offlineJobStopped(job)) return { status: "stopped", ready: 0 };
+    saved = await readCachedRemotePgn(cacheKey, { allowStale: true, minRequested: OFFLINE_GAMES_MAX });
+    if (failure && failure.kind === "consent") return { status: "stopped", ready: 0 };
+    if (!saved) return { status: "failed", message: failure ? t(failure.key, failure.params) : t("offline.error.storage"), ready: 0 };
+    // No new games (no connection, a pause the site asked for): the prepared ones are still here to look at.
+    if (!downloaded || Number(saved.fetchedAt) === before) {
+      note = failure ? t(failure.key, failure.params) : "";
+      if (!hadPrepared && failure) return { status: "failed", message: note, ready: 0 };
+      if (!note) note = "saved";
+    }
+  }
+  if (!saved.offline) await writeCachedRemotePgn(cacheKey, saved.source, { offline: true, fetchedAt: saved.fetchedAt });
+  if (offlineJobStopped(job)) return { status: "stopped", ready: 0 };
+
+  reportOfflineProgress(job, { phase: "engine" });
+  const engineReady = ensureEngineForSession().then(() => true);
+  while (!offlineJobStopped(job) && !(await Promise.race([engineReady, sleepMs(200)])));
+  if (offlineJobStopped(job)) return { status: "stopped", ready: 0 };
+  if (engineSourceName() !== "stockfish") return { status: "failed", message: t("offline.error.engine"), ready: 0 };
+
+  const games = parsePgnSourcesToGames([saved.source]);
+  games.forEach((game) => {
+    game.verdictKey = mistakeVerdictGameKey(game);
+  });
+  let result = null;
+  while (!result) result = await searchOfflinePositions(job, games);
+  if (result.status === "ready") {
+    if (result.exhausted) await writeCachedRemotePgn(cacheKey, saved.source, { offline: true, fetchedAt: saved.fetchedAt, searched: result.signature });
+    return { status: "ready", ready: result.ready, exhausted: result.exhausted, note };
+  }
+  return result;
+}
+
+// Looks for mistakes in the prepared games until the target is reached. -> null when the settings or the profile changed
+// on the way: what counts as ready is another thing now, and the search starts again from what is saved.
+async function searchOfflinePositions(job, games) {
+  const { username, target } = job.progress;
+  const config = getEffectiveAnalysisConfig();
+  const signature = currentVerdictSignature();
+  const profileId = activeProfileId();
+  const generation = mistakeVerdictGeneration;
+  await loadMistakeVerdicts(signature);
+  const player = resolveTargetPlayerName(games, username).name;
+  const ctx = {
+    games, targetName: player, moveTimeMs: config.moveTimeMs, thresholdCp: config.thresholdCp, verdictSignature: signature, verdictGeneration: generation,
+  };
+  const known = (gameIdx, ply) => readMistakeVerdict(ctx, games[gameIdx], ply);
+  const candidates = buildRandomCandidateQueue(games, player, { thresholdCp: config.thresholdCp, verdictFor: known })
+    .filter((candidate) => !known(candidate.gameIdx, candidate.ply));
+  const played = playedPositionTest();
+  const ready = readyOfflinePositions(games.map((game) => game.verdictKey), signature);
+
+  reportOfflineProgress(job, { phase: "search", ready: ready.size, checked: 0, total: candidates.length });
+  let checked = 0;
+  while (ready.size < target && checked < candidates.length) {
+    if (offlineJobStopped(job)) return { status: "stopped", ready: ready.size };
+    if (currentVerdictSignature() !== signature || activeProfileId() !== profileId) return null;
+    // The backup engine's opinion is not kept: without the strong one there is nothing to prepare.
+    if (engineSourceName() !== "stockfish") return { status: "failed", message: t("offline.error.engine"), ready: ready.size };
+    const candidate = candidates[checked];
+    const mistake = await evaluateCandidateForMistake(candidate, ctx);
+    checked += 1;
+    const verdict = known(candidate.gameIdx, candidate.ply);
+    if (mistake && verdict && verdict.verdict === "mistake" && !played(mistake.fen)) ready.add(mistake.fen);
+    reportOfflineProgress(job, { ready: ready.size, checked });
+    await yieldToUi();
+  }
+  if (offlineJobStopped(job)) return { status: "stopped", ready: ready.size };
+  if (currentVerdictSignature() !== signature || activeProfileId() !== profileId) return null;
+  return { status: "ready", ready: ready.size, exhausted: ready.size < target, signature };
 }
 
 // An opening name in the page language (Openings.displayName); the English one, the key, when that is not possible.
@@ -11439,6 +11780,20 @@ function exposeGameApi() {
     leave: leaveSession,
     openOwnGamesSetup,
     openingsReport: ownOpeningsReport,
+    // Playing the person's own games without a connection (home): see "Without a connection" above.
+    offline: {
+      status: offlineStatus,
+      // Why that username cannot be right on that site (a text), or "".
+      check: (provider, username) => (remoteUsernameIsValid(sanitizeWizardUsername(username), provider) ? "" : usernameRuleText(provider)),
+      prepare: prepareOffline,
+      cancel: cancelOfflinePreparation,
+      job: () => (offlineJob ? { ...offlineJob.progress } : null),
+      lastUser: () => {
+        const users = readLastUsers();
+        const provider = users.last === "chesscom" ? "chesscom" : "lichess";
+        return { provider, username: typeof users[provider] === "string" ? users[provider] : "", users: { lichess: users.lichess || "", chesscom: users.chesscom || "" } };
+      },
+    },
     // The API asks for the next level whatever the taps before it (no slip protection: a script knows what it asks).
     hint: () => requestHint(),
     session: () => publicSessionInfo(STATE.session),

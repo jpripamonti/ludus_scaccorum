@@ -59,6 +59,10 @@ const ROOT = path.resolve(__dirname, "..", "..");
   win.window = win;
   ["texts.js", "native.js"].forEach((name) => vm.runInNewContext(fs.readFileSync(path.join(ROOT, "ios", name), "utf8"), win));
 
+  assert.strictEqual(JSON.stringify(posted.splice(0)), JSON.stringify([{ type: "awake", on: false }]), "a page that starts lets the phone lock again");
+  win.LudusNative.keepAwake(true);
+  assert.strictEqual(JSON.stringify(posted.splice(0)), JSON.stringify([{ type: "awake", on: true }]));
+
   assert.strictEqual(win.LUDUS_CONFIG.googleClientId, "", "the website's Google client id is not used in the app");
   assert.strictEqual(win.LudusNative.icloud, undefined, "a build without the iCloud permission does not offer it");
   assert.strictEqual(win.LUDUS_CONFIG.features.daily, true, "the rest of config.js is kept");

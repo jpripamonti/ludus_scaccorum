@@ -78,7 +78,12 @@
 
   // ---------- Files: a web view cannot download, so the system share sheet saves them ----------
 
+  post({ type: "awake", on: false }); // a page that was reloaded while it kept the screen on
   root.LudusNative = {
+    // The screen stays on while the page is preparing positions (js: keepScreenAwake in app.js).
+    keepAwake(on) {
+      post({ type: "awake", on: Boolean(on) });
+    },
     // Resolves true when the file was handed over, false when the person closed the sheet; rejects on failure.
     shareFile(fileName, text) {
       const file = new root.File([text], fileName, { type: "application/json" });

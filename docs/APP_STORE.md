@@ -37,9 +37,13 @@ What to paste in App Store Connect. The app is free, with no purchases and no ad
 
 ## Description (Spanish)
 
-Black Pawn te muestra posiciones de partidas reales y te pide una jugada. Cuanto más cerca estés de la mejor, más puntos ganás. Después te explica por qué.
+Entrená con tus propias partidas de Lichess y Chess.com. Después poné el teléfono en modo avión y seguí mejorando.
 
-- Entrená con posiciones de partidas clásicas, o con los errores de tus propias partidas públicas de Lichess o Chess.com.
+Black Pawn baja hasta 300 partidas públicas tuyas, busca dónde te equivocaste y te deja esas posiciones listas para jugar sin conexión. Te dice cuántas te quedan y cuándo conviene conectarte de nuevo. Mientras tanto, nada te interrumpe.
+
+En cada posición te pide una jugada. Cuanto más cerca estés de la mejor, más puntos ganás. Después te explica por qué.
+
+- Tus partidas, tu cuaderno y 29 partidas clásicas, siempre a mano y sin internet.
 - Las posiciones que fallaste vuelven más tarde, hasta que las sepas.
 - Seguí tus puntos, niveles y puntos débiles.
 - Jugá un duelo con otra persona en el mismo iPhone.
@@ -53,9 +57,13 @@ Black Pawn es software libre (GPL-3.0); su código está en https://github.com/j
 
 ## Description (English)
 
-Black Pawn shows you positions from real games and asks for a move. The closer you get to the best one, the more points you earn. Then it explains why.
+Train with your own games from Lichess and Chess.com. Then switch your phone to airplane mode and keep improving.
 
-- Train with positions from classic games, or with the mistakes in your own public games from Lichess or Chess.com.
+Black Pawn downloads up to 300 of your public games, finds where you went wrong and gets those positions ready to play without a connection. It tells you how many you have left and when it is time to connect again. Until then, nothing interrupts you.
+
+In every position it asks for a move. The closer you get to the best one, the more points you earn. Then it explains why.
+
+- Your games, your notebook and 29 classic games, always at hand and without internet.
 - The positions you missed come back later, until you know them.
 - Follow your points, levels and weak spots.
 - Play a duel with another person on the same iPhone.
@@ -89,7 +97,9 @@ No sign-in is needed. From a clean install:
 5. Tap "Start session". The app asks before downloading anything: tap "Download games".
 6. The app downloads that account's public games and looks for mistakes in them, which can take a minute. Then it opens the first position.
 
-"Your games" and "Your openings" need the internet. Everything else works offline: the chess engine, "Classic games",
+To try it without a connection: on the home screen, under "Play without a connection", tap "Prepare to play offline", choose "Lichess", type <username>, choose 30 positions and tap "Prepare". Leave the app open while it looks for mistakes. Then turn on airplane mode and tap "Train".
+
+Only downloading games needs the internet. Everything else works offline: the chess engine, "Classic games",
 "Notebook", "Progress", "Duel" and "History and curiosities".
 
 External services: the public game downloads of Lichess and Chess.com, used only when the person asks for their own games, and the person's own iCloud, if they choose it. There is no server of ours, no analytics, no ads and no AI service. There are no purchases. The app works the same in every region, in Spanish and English.
