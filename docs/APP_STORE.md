@@ -26,8 +26,9 @@ What to paste in App Store Connect. The app is free, with no purchases and no ad
 - EU trader status: App Store Connect asks for it; see "Trader status in the European Union" below.
 - Encryption: only the system's HTTPS (already declared in `Info.plist`).
 
-- App Store Connect: app 6852209738, SKU `blackpawn`, languages English (U.S.) and Spanish (Mexico). Version 1.0 (build 1), tag `ios-1.0`,
-  uploaded on 2026-12-25. The lists of its forms ignore values set by script: focus them and type the first letters.
+- App Store Connect: app 6852209738, SKU `blackpawn`, languages English (U.S.) and Spanish (Mexico). Version 1.0: build 1 (tag `ios-1.0`,
+  2026-12-25) and build 2, with offline play (commit `bf4df2f`, uploaded on 2026-12-26, no tag yet). The reviewer notes cannot be saved while the contact (telephone included) is
+  empty, and a failed save blocks the whole page: save the other changes first. The lists of its forms ignore values set by script: focus them and type the first letters.
 - Loaded there on 2026-12-25: free; 173 countries (all but mainland China, which asks for a security assessment and a declaration
   about AI content, and Vietnam, which asks for a [game licence](https://developer.apple.com/news/?id=06h4gf33)); not offered on Macs or Apple Vision Pro (never tried there); "Data Not Collected"; third-party content, with the rights; not a trader (the whole account); age 9+
   (12+ in Korea, A12 in Brazil; Apple does not offer it in Afghanistan and Morocco with these answers).
